@@ -227,4 +227,5 @@
     clearTimeout(timer);
     timer = setTimeout(inject, 250);
   }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(inject, 400);
 })();
