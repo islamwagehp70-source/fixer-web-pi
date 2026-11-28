@@ -1,13 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <path d="M20 54 L60 20 L100 54" fill="none" stroke="#002048" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 50 V74 H88 V50" fill="none" stroke="#002048" stroke-width="7" stroke-linejoin="round"/>
-  <rect x="50" y="38" width="20" height="20" rx="2.5" fill="#002048"/>
+  <defs>
+    <linearGradient id="lgNavy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12325E"/>
+      <stop offset="0.55" stop-color="#002048"/>
+      <stop offset="1" stop-color="#001838"/>
+    </linearGradient>
+    <linearGradient id="lgGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC53D"/>
+      <stop offset="0.6" stop-color="#F8B020"/>
+      <stop offset="1" stop-color="#E89800"/>
+    </linearGradient>
+    <linearGradient id="lgWin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B3E6E"/>
+      <stop offset="1" stop-color="#002048"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="103" rx="36" ry="6.5" fill="#002048" opacity="0.14"/>
+  <path d="M20 54 L60 20 L100 54" fill="none" stroke="url(#lgNavy)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.5 52.5 L60 21.5 L97.5 52.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 50 V74 H88 V50" fill="none" stroke="url(#lgNavy)" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="50" y="38" width="20" height="20" rx="2.5" fill="url(#lgWin)"/>
   <path d="M60 38 V58 M50 48 H70" stroke="#FFFFFF" stroke-width="2.6"/>
-  <path d="M28 82 C36 98 84 98 92 82 C95 76 89 71 84 75 C76 84 66 86 60 86 C54 86 44 84 36 75 C31 71 25 76 28 82 Z" fill="#F8B020"/>
+  <path d="M53 41 h6" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>
+  <path d="M28 82 C36 98 84 98 92 82 C95 76 89 71 84 75 C76 84 66 86 60 86 C54 86 44 84 36 75 C31 71 25 76 28 82 Z" fill="url(#lgGold)"/>
+  <path d="M30 79.5 C34 86 40 90 46 92" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M34 79 C40 88 52 91 60 91" fill="none" stroke="#E89800" stroke-width="3" stroke-linecap="round"/>
   <g transform="translate(78,66) rotate(42)">
-    <rect x="-4" y="-2" width="8" height="26" rx="4" fill="#002048"/>
-    <circle cx="0" cy="-9" r="9" fill="#002048"/>
+    <rect x="-4" y="-2" width="8" height="26" rx="4" fill="url(#lgNavy)"/>
+    <circle cx="0" cy="-9" r="9" fill="url(#lgNavy)"/>
     <rect x="-3.5" y="-18" width="7" height="9" fill="#FFFFFF"/>
+    <rect x="-3.5" y="-18" width="2.2" height="9" fill="#D5E0F0"/>
   </g>
 </svg>
