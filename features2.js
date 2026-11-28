@@ -5,17 +5,23 @@
 
   // ---------- ستايلات الدفعة ----------
   const css = `
-  .fx2-splash { position: fixed; inset: 0; z-index: 999; background: #FFFFFF;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    transition: opacity .5s ease; }
+  .fx2-splash { position: fixed; inset: 0; z-index: 999; background: linear-gradient(180deg, #FFFFFF 55%, #F2F5FB 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    transition: opacity .5s ease; padding: 24px; text-align: center; }
   .fx2-splash.hide { opacity: 0; pointer-events: none; }
-  .fx2-splash img { width: 110px; height: 110px; }
-  .fx2-splash .fx2-word { color: #002048; font-size: 40px; font-weight: 800; letter-spacing: .5px; }
-  .fx2-splash .fx2-tag { color: #E89800; font-size: 15px; font-weight: 700; }
-  .fx2-splash .fx2-pin { font-size: 26px; margin-top: 6px; }
-  .fx2-splash .fx2-start { margin-top: 18px; background: #002048; color: #fff; border: none; border-radius: 999px;
-    padding: 13px 44px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
-    box-shadow: 0 8px 20px rgba(0,32,72,.35); }
+  .fx2-splash .fx2-hero { width: min(66vw, 280px); border-radius: 30px; border: 3px solid #FFFFFF;
+    outline: 1.5px solid #E8EEF7; object-fit: cover;
+    box-shadow: 0 22px 44px rgba(0,32,72,.24), 0 5px 12px rgba(0,32,72,.12), inset 0 1px 0 #fff; }
+  .fx2-splash .fx2-logo { width: 64px; height: 64px; filter: drop-shadow(0 6px 12px rgba(0,32,72,.25)); }
+  .fx2-splash .fx2-word { color: #002048; font-size: 26px; font-weight: 800; letter-spacing: .3px; }
+  .fx2-splash .fx2-tag { color: #B07500; font-size: 14px; font-weight: 700; max-width: 320px; line-height: 1.7; }
+  .fx2-splash .fx2-start { margin-top: 14px; background: linear-gradient(180deg, #12325E, #002048);
+    color: #fff; border: none; border-radius: 999px; border-bottom: 4px solid #001228;
+    padding: 13px 52px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
+    box-shadow: 0 12px 26px rgba(0,32,72,.35), inset 0 1px 0 rgba(255,255,255,.22);
+    transition: transform .12s, box-shadow .12s; }
+  .fx2-splash .fx2-start:active { transform: translateY(3px); border-bottom-width: 1px;
+    box-shadow: 0 4px 10px rgba(0,32,72,.3), inset 0 1px 0 rgba(255,255,255,.22); }
   .fx2-splash .fx2-load { width: 34px; height: 34px; border-radius: 50%; border: 3.5px solid #E8EEF7;
     border-top-color: #F8B020; animation: fx2spin 1s linear infinite; margin-top: 14px; }
   @keyframes fx2spin { to { transform: rotate(360deg); } }
@@ -27,10 +33,13 @@
   .fx2-role-card h2 { color: #002048; font-size: 21px; margin: 4px 0 2px; }
   .fx2-role-card p { color: #666; font-size: 13.5px; margin-bottom: 18px; }
   .fx2-role-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; cursor: pointer;
-    border: 2px solid #E8EEF7; background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 12px;
-    font-family: inherit; transition: border-color .15s, transform .1s; position: relative; }
-  .fx2-role-opt:active { transform: scale(.98); }
-  .fx2-role-opt:hover { border-color: #002048; }
+    border: 1px solid #E8EEF7; border-bottom: 3px solid #D5E0F0; background: linear-gradient(180deg, #FFFFFF, #F6F9FE);
+    border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    box-shadow: 0 10px 22px rgba(0,32,72,.10), 0 2px 6px rgba(0,32,72,.06), inset 0 1px 0 #FFFFFF;
+    font-family: inherit; transition: border-color .15s, transform .1s, box-shadow .15s; position: relative; }
+  .fx2-role-opt:active { transform: translateY(2px); box-shadow: 0 4px 10px rgba(0,32,72,.12), inset 0 1px 0 #fff; }
+  .fx2-role-opt:hover { border-color: #002048; box-shadow: 0 16px 30px rgba(0,32,72,.16), inset 0 1px 0 #fff; }
+  .fx2-role-opt .ico { filter: drop-shadow(0 4px 8px rgba(0,32,72,.20)); }
   .fx2-role-opt .ico { width: 62px; height: 62px; flex-shrink: 0; }
   .fx2-role-opt .ico svg { width: 100%; height: 100%; }
   .fx2-role-opt b { display: block; color: #002048; font-size: 16.5px; }
@@ -72,11 +81,12 @@
     sessionStorage.setItem("fx2_splash", "1");
     const d = document.createElement("div");
     d.className = "fx2-splash";
-    d.innerHTML = `<img src="logo.svg" alt="FIXER">
-      <div class="fx2-word">${t("المُنقذ", "FIXER")}</div>
-      <div class="fx2-tag">${t("كل خدمات المنزل في مكان واحد", "All home services in one place")}</div>
-      <div class="fx2-pin">📍</div>
-      <button class="fx2-start" id="fx2-start">${t("ابدأ الآن", "Get started")}</button>
+    const heroSrc = window.WELCOME_TECH_SRC || "assets/welcome-tech.jpg";
+    d.innerHTML = `<img class="fx2-hero" src="${heroSrc}" onerror="this.style.display='none'" alt="${t("فني المُنقذ", "FIXER technician")}">
+      <img class="fx2-logo" src="logo.svg" alt="FIXER">
+      <div class="fx2-word">${t("مرحبًا بك في المُنقذ", "Welcome to FIXER")}</div>
+      <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
+      <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>
       <div class="fx2-load"></div>`;
     document.body.appendChild(d);
     const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); maybeShowRole(); };
