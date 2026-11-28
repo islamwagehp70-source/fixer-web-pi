@@ -43,7 +43,8 @@ const App = {
     document.getElementById("btn-pi-login").onclick = async () => {
       try {
         if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
-        const piUser = await PiAuth.authenticate();
+        // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
+        const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
         await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
       } catch (e) { toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
     };
@@ -72,6 +73,7 @@ const App = {
       <button data-r="orders">طلباتي</button>
       <button data-r="incoming">الطلبات الواردة</button>
       <button data-r="notifications">الإشعارات</button>
+      <button data-r="admin">الإدارة</button>
       <button data-r="profile">حسابي</button>`;
     nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
     document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
@@ -87,6 +89,7 @@ const App = {
       providers: () => this.viewProviders(arg),
       orders: () => this.viewOrders(),
       incoming: () => this.viewIncoming(),
+      admin: () => this.viewAdmin(),
       orderDetails: () => this.viewOrderDetails(arg),
       notifications: () => this.viewNotifications(),
       profile: () => this.viewProfile(),
@@ -247,6 +250,60 @@ const App = {
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
+  },
+
+  // ---------- لوحة الإدارة ----------
+  async viewAdmin() {
+    const s = document.getElementById("screen");
+    const ok = await Store.isAdmin(this.user.uid);
+    if (!ok) {
+      s.innerHTML = `<div class="empty-state">الصفحة دي للأدمن بس</div>`;
+      return;
+    }
+    s.innerHTML = `<div class="section-title">لوحة الإدارة</div><div id="admin-body"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const [stats, orders, rate] = await Promise.all([Store.adminStats(), Store.allOrders(), Store.getCommissionRate()]);
+    const body = document.getElementById("admin-body");
+    body.innerHTML = `
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin-bottom:18px">
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800">${stats.total}</div><div class="meta" style="color:var(--muted);font-size:12px">كل الطلبات</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--warn)">${stats.pending}</div><div style="color:var(--muted);font-size:12px">قيد الانتظار</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800;color:#60a5fa">${stats.inProgress}</div><div style="color:var(--muted);font-size:12px">جارٍ التنفيذ</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--ok)">${stats.completed}</div><div style="color:var(--muted);font-size:12px">مكتمل</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800">${stats.paidCount}</div><div style="color:var(--muted);font-size:12px">مدفوع</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--pi-gold)">${stats.commission} π</div><div style="color:var(--muted);font-size:12px">عمولات محصلة</div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="order-head" style="margin-bottom:10px"><b>نسبة العمولة</b><span id="rate-cur" style="color:var(--pi-gold);font-weight:700">${Math.round(rate * 1000) / 10}%</span></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="rate-input" type="number" min="0" max="50" step="0.5" value="${Math.round(rate * 1000) / 10}" style="width:110px;background:var(--card-2);border:1px solid #38316a;border-radius:10px;color:var(--text);padding:9px 12px">
+          <button class="btn btn-pi btn-sm" id="rate-save">حفظ النسبة</button>
+        </div>
+        <div style="color:var(--muted);font-size:12px;margin-top:8px">بتتطبق على الطلبات الجديدة بس. الافتراضي 5% زي ما اتفقنا.</div>
+      </div>
+      <div class="section-title">آخر الطلبات</div>
+      <div class="list">
+        ${orders.slice(0, 20).map(o => {
+          const svc = serviceByKey(o.specialtyKey);
+          const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+          return `
+          <div class="card">
+            <div class="order-head">
+              <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "")} ← ${esc(o.providerName || "")}</div>
+              <span class="st ${st.css}">${st.ar}</span>
+            </div>
+            <div class="order-meta">${fmtDate(o.createdAt)} · ${o.price} π · عمولة ${o.commissionAmount} π · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "مدفوع" : "غير مدفوع"}</span></div>
+          </div>`;
+        }).join("") || `<div class="empty-state">مفيش طلبات</div>`}
+      </div>`;
+    document.getElementById("rate-save").onclick = async () => {
+      const pct = parseFloat(document.getElementById("rate-input").value);
+      if (!(pct >= 0 && pct <= 50)) { toast("النسبة لازم تكون بين 0 و 50", "err"); return; }
+      try {
+        await Store.setCommissionRate(pct / 100);
+        document.getElementById("rate-cur").textContent = pct + "%";
+        toast("اتحفظت النسبة ✅", "ok");
+      } catch (e) { toast("فشل الحفظ: " + e.message, "err"); }
+    };
   },
 
   // ---------- الطلبات الواردة (شاشة الفني) ----------
