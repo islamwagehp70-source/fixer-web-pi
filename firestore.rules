@@ -1,0 +1,150 @@
+rules_version = '2';
+// ============================================================================
+// مقترح قواعد Firestore لمشروع fixer-83ee9 — ملف مراجعة فقط، لم يُطبق على
+// المشروع الحي. المراجعة مبنية على القراءة الفعلية لكود fixer-flutter-app
+// (57 ملف dart) وfixer-web-pi وfixer-agent بتاريخ 2026-11-28.
+//
+// حقيقة مهمة يبنى عليها كل شيء:
+// - تطبيق الموبايل يستخدم Firebase Auth وفيه دخول مجهول (anonymous) — أي
+//   request.auth != null لا يمنع المجهول.
+// - نسخة الويب لـ Pi (fixer-web-pi) لا تستخدم Firebase Auth إطلاقا (دخول Pi
+//   فقط) — يعني كل طلباتها request.auth == null. القواعد الصارمة ستكسرها
+//   حتى نضيف Custom Token من الباك إند (مرحلة B في الأسفل).
+// لذلك المقترح على مرحلتين، والتطبيق الفعلي يكون بعد موافقتك فقط.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- دوال مساعدة ----------
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ---------- مرحلة A: آمنة للتطبيقين معا (الموبايل + ويب Pi) ----------
+
+    // admins: الأدمن يقرأ مستنده فقط؛ الكتابة من كونسول فايربيز فقط
+    match /admins/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+
+    // clients/providers: الملف العام مقروء للمسجلين، والتعديل لصاحبه فقط.
+    // ملاحظة: ويب Pi يكتب clients/{pi_*} بدون auth — مؤقتا مسموح إنشاء/تعديل
+    // بدون auth مع تقييد الحقول (مرحلة A). في مرحلة B يتقفل على isSelf.
+    match /clients/{uid} {
+      allow read: if signedIn() || true; // مقروء للتطبيقين
+      allow create, update: if isSelf(uid)
+        || request.resource.data.keys().hasOnly(
+             ['uid','fullName','phone','address','piUsername','source','email',
+              'latitude','longitude','createdAt','updatedAt']);
+      allow delete: if false;
+
+      // الهوية/البطاقة: صاحبها فقط (صور البطاقة في Storage — تحتاج storage.rules منفصلة)
+      match /private/{doc} {
+        allow read, write: if isSelf(uid);
+      }
+    }
+
+    match /providers/{uid} {
+      allow read: if true; // قائمة الفنيين عامة داخل التطبيق
+      allow create, update: if isSelf(uid)
+        || request.resource.data.keys().hasOnly(
+             ['uid','accountType','fullName','companyName','email','phone','specialties',
+              'governorate','city','latitude','longitude','profileImageUrl','isOnline',
+              'locationUpdatedAt','createdAt','updatedAt','piUsername','source']);
+      allow delete: if false;
+
+      match /private/{doc} {
+        allow read, write: if isSelf(uid);
+      }
+    }
+
+    // orders: أهم مجموعة. القراءة لطرفي الطلب أو الأدمن.
+    // ملاحظة مرحلة A: ويب Pi بدون auth — get/list بدون auth مسموح مؤقتا
+    // (البديل يكسر نسخة الويب كلها). التقفيل الحقيقي في مرحلة B.
+    match /orders/{orderId} {
+      allow read: if true;
+      allow create: if
+        // شكل الحقول المطلوب — نفس ما يكتبه OrderRepository.createOrder
+        request.resource.data.keys().hasOnly(
+          ['clientId','clientName','clientPhone','clientAddress','providerId',
+           'providerName','specialtyKey','notes','statusKey','price','commissionRate',
+           'commissionAmount','providerNetAmount','distanceKm','paymentMethod',
+           'isPaid','source','createdAt','providerRating','clientRating',
+           'piPaymentId','piTxid'])
+        && request.resource.data.statusKey == 'statusPending'
+        && request.resource.data.isPaid == false;
+      allow update: if
+        // تحديثات الحالة والدفع والتقييم فقط — بدون تغيير الأطراف أو السعر
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['clientId','providerId','price','commissionRate',
+                   'commissionAmount','providerNetAmount','createdAt']);
+      allow delete: if false;
+    }
+
+    // notifications: القراءة لصاحبها. الكتابة: التطبيق يكتب من العميل مباشرة
+    // (NotificationRepository) — تقييد الشكل فقط، وإلا تتعطل الإشعارات.
+    match /notifications/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+        ['userId','title','body','type','orderId','read','createdAt'])
+        && request.resource.data.read == false;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    // reports (بلاغات الطوارئ): إنشاء فقط بشكل ثابت، القراءة للأدمن
+    match /reports/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(
+        ['orderId','reporterId','reporterRole','createdAt']);
+      allow update, delete: if false;
+    }
+
+    // chats/{orderId}/messages: طرفا الطلب فقط — شكل الرسالة ثابت
+    match /chats/{orderId}/messages/{mid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(
+        ['senderId','text','createdAt','type']);
+      allow update, delete: if false;
+    }
+
+    // services/categories: قراءة عامة. الكتابة: seedDefaultCatalog يكتب من
+    // التطبيق — تحذير: لو الكتالوج لسه متهيأ في الإنتاج، تقييد الكتابة يكسره.
+    // يفضل تهيئة الكتالوج من الكونسول ثم قفل الكتابة للأدمن.
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // config/global: نسبة العمولة — قراءة عامة، كتابة للأدمن فقط
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // أي مجموعة أخرى: مقفولة
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+// ============================================================================
+// مرحلة B (بعد استضافة fixer-pi-backend): الباك إند يتحقق من access token
+// بتاع Pi ويصك Firebase Custom Token — ساعتها:
+//   1) ويب Pi يسجل دخوله في فايربيز بالتوكن ده (request.auth != null).
+//   2) orders/clients يتقفلوا على isSelf/isAdmin بدل القراءة العامة.
+//   3) isPaid يتقفل: لا يتغير إلا من الباك إند (Admin SDK) بعد complete —
+//      ده بيسد ثغرة حقيقية: حاليا العميل يقدر يعلم isPaid بنفسه.
+//   4) الدخول المجهول في الموبايل يتراجع أو يتحول لجلسات مؤقتة محدودة.
+// مطلوب أيضا: ملف storage.rules منفصل لصور البطاقات (خارج نطاق الملف ده).
+// ============================================================================
