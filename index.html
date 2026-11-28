@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIXER × Pi — خدمات منزلية بعملة Pi</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar" class="hidden">
+    <div class="brand">FIXER <span class="pi-badge">π</span></div>
+    <nav id="main-nav"></nav>
+    <div id="user-chip"></div>
+  </header>
+
+  <main id="screen"></main>
+
+  <div id="toast" class="hidden"></div>
+
+  <div id="modal-backdrop" class="hidden">
+    <div id="modal"></div>
+  </div>
+</div>
+
+<!-- Pi Network SDK -->
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<!-- Firebase compat SDKs (CDN) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script src="pi.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
