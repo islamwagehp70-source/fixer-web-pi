@@ -307,6 +307,10 @@
   .fx2-role-opt .fx2-chev{display:none}
   .fx2-role-opt b{font-size:15.5px}
   .fx2-role-opt span{font-size:11.5px}
+  /* تباين الوضع الداكن */
+  [data-theme="dark"] .fx2-stat b{color:#fff}
+  [data-theme="dark"] .fx2-role-opt b{color:#EAF0F8}
+  [data-theme="dark"] .fx2-role-opt span{color:#9db2cc}
   `;
   const stEl = document.createElement("style"); stEl.textContent = css; document.head.appendChild(stEl);
 
