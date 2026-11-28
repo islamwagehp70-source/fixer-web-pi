@@ -79,4 +79,13 @@ const PiAuth = {
     });
     if (!res.ok) throw new Error("فشل complete من السيرفر");
   },
+
+  // دفعة سابقة غير مكتملة اتلاقت عند الدخول: نكملها لو عندها txid، وإلا نسيبها للباك إند يلغيها
+  async handleIncompletePayment(payment) {
+    console.log("دفعة غير مكتملة:", payment && payment.identifier);
+    try {
+      const txid = payment && payment.transaction && payment.transaction.txid;
+      if (txid) await this._backendComplete(payment.identifier, txid);
+    } catch (e) { console.warn("تعذر استكمال الدفعة غير المكتملة:", e && e.message); }
+  },
 };
