@@ -366,3 +366,89 @@
     }).catch(() => {});
   };
 })();
+
+// مرحلة 5د: تقييم الفني بعد إتمام الطلب + محفظة العميل في حسابي
+(function () {
+  const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+  const escH2 = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- تقييم الفني: بيظهر في تفاصيل الطلب المكتمل المدفوع ----------
+  const origDetails = App.viewOrderDetails.bind(App);
+  App.viewOrderDetails = async function (orderId) {
+    await origDetails(orderId);
+    try {
+      const o = await Store.getOrder(orderId);
+      if (!o || o.statusKey !== "statusCompleted" || !o.isPaid) return;
+      if ((App.user && App.user.uid) !== o.clientId) return;
+      const s = document.getElementById("screen");
+      if (!s || document.getElementById("fx2-rate-card")) return;
+      const card = document.createElement("div");
+      card.className = "card";
+      card.id = "fx2-rate-card";
+      card.style.marginTop = "12px";
+      if (o.rating) {
+        card.innerHTML = `<div class="section-title">${t("تقييمك", "Your rating")}</div>
+          <div style="font-size:20px;color:#B07500">${"★".repeat(o.rating.stars)}${"☆".repeat(5 - o.rating.stars)}</div>
+          ${o.rating.comment ? `<div style="color:#777;font-size:13px;margin-top:4px">${escH2(o.rating.comment)}</div>` : ""}`;
+      } else {
+        card.innerHTML = `<div class="section-title">${t("قيّم الفني", "Rate the technician")}</div>
+          <div id="fx2-stars" style="font-size:26px;cursor:pointer;letter-spacing:4px;color:#B07500">☆☆☆☆☆</div>
+          <div class="field" style="margin-top:8px"><textarea id="fx2-rate-comment" rows="2" placeholder="${t("تعليق اختياري", "Optional comment")}"></textarea></div>
+          <button class="btn btn-pi btn-block" id="fx2-rate-send">${t("إرسال التقييم", "Submit rating")}</button>`;
+      }
+      s.appendChild(card);
+      let stars = 0;
+      const paint = () => { const el = document.getElementById("fx2-stars"); if (el) el.textContent = "★".repeat(stars) + "☆".repeat(5 - stars); };
+      const starsEl = document.getElementById("fx2-stars");
+      if (starsEl) starsEl.onclick = e => {
+        const r = starsEl.getBoundingClientRect();
+        const rtl = document.dir === "rtl" || document.documentElement.dir === "rtl";
+        const frac = rtl ? (r.right - e.clientX) / r.width : (e.clientX - r.left) / r.width;
+        stars = Math.min(5, Math.max(1, Math.ceil(frac * 5)));
+        paint();
+      };
+      const send = document.getElementById("fx2-rate-send");
+      if (send) send.onclick = async () => {
+        if (!stars) { toast(t("اختار عدد النجوم", "Pick the stars"), "err"); return; }
+        const comment = document.getElementById("fx2-rate-comment").value.trim();
+        const rating = { stars, comment, at: new Date().toISOString() };
+        const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+        try {
+          if (demo) {
+            const ord = Store._demo.orders.find(x => x.id === orderId);
+            if (ord) ord.rating = rating;
+          } else {
+            await db().collection("orders").doc(orderId).update({ rating });
+          }
+          toast(t("شكراً! وصل تقييمك ✅", "Thanks! Rating received ✅"), "ok");
+          App.viewOrderDetails(orderId);
+        } catch (e) { toast(t("فشل حفظ التقييم: ", "Rating save failed: ") + e.message, "err"); }
+      };
+      // نضيف قسم التقييم مرة واحدة بس — شيل أي نسخة قديمة من الرندر الأصلي
+      document.querySelectorAll("#fx2-rate-card").forEach((el, i, all) => { if (i < all.length - 1) el.remove(); });
+    } catch (_) {}
+  };
+
+  // ---------- محفظة العميل في حسابي ----------
+  const origProfile3 = App.viewProfile.bind(App);
+  App.viewProfile = function () {
+    origProfile3();
+    Store.myOrders(App.user && App.user.uid).then(orders => {
+      if (!document.getElementById("p-save") || document.getElementById("fx2-cwallet")) return;
+      const paid = orders.filter(o => o.isPaid);
+      const spent = Math.round(paid.reduce((s2, o) => s2 + (Number(o.price) || 0), 0) * 100) / 100;
+      const s = document.getElementById("screen");
+      const card = document.createElement("div");
+      card.className = "card";
+      card.id = "fx2-cwallet";
+      card.style.marginTop = "14px";
+      card.innerHTML = `<div class="section-title">💰 ${t("محفظتي", "My wallet")}</div>
+        <div style="display:flex;justify-content:space-between;font-size:13.5px">
+          <span>${t("مدفوعاتي بـ Pi", "My Pi payments")}: <b style="color:#B07500">${spent} π</b></span>
+          <span>${t("عدد الطلبات المدفوعة", "Paid orders")}: <b>${paid.length}</b></span>
+        </div>
+        <div style="color:#999;font-size:12px;margin-top:6px">${t("كل المدفوعات بتتم جوه Pi وبتوثق على البلوكتشين.", "All payments go through Pi and are recorded on-chain.")}</div>`;
+      s.appendChild(card);
+    }).catch(() => {});
+  };
+})();
