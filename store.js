@@ -24,6 +24,30 @@ const Store = {
       jobsDone: 12 + i * 7,
       isOnline: i % 2 === 0,
     }));
+    // طلب وارد تجريبي للعرض في شاشة الفني
+    if (!this._demo.orders.length) {
+      this._demo.orders.push({
+        id: "demo-incoming-1",
+        clientId: "pi_demo_client_2",
+        clientName: "سارة أحمد",
+        clientPhone: "01055544433",
+        clientAddress: "السويس، حي الجناين، شارع 10، عمارة 4",
+        providerId: "pi_demo_client",
+        providerName: "demo_user",
+        specialtyKey: "plumbing",
+        notes: "في تسريب في الحنفية بتاعة المطبخ",
+        statusKey: "statusPending",
+        price: 200,
+        commissionRate: 0.05,
+        commissionAmount: 10,
+        providerNetAmount: 190,
+        distanceKm: null,
+        paymentMethod: "pi",
+        isPaid: false,
+        source: "piWeb",
+        createdAt: new Date().toISOString(),
+      });
+    }
   },
 
   // ---------- مقدمو الخدمة ----------
@@ -97,7 +121,7 @@ const Store = {
   },
 
   async myOrders(clientUid) {
-    if (DEMO_MODE || !db()) return this._demo.orders.filter(o => o.clientId === clientUid);
+    if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.filter(o => o.clientId === clientUid); }
     const snap = await db().collection("orders").where("clientId", "==", clientUid).get();
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -109,29 +133,57 @@ const Store = {
     return d.exists ? { id: d.id, ...d.data() } : null;
   },
 
-  async updateOrderStatus(orderId, statusKey) {
+  async providerOrders(providerUid) {
+    if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.filter(o => o.providerId === providerUid); }
+    const snap = await db().collection("orders").where("providerId", "==", providerUid).get();
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  },
+
+  // نفس منطق updateStatus في التطبيق: تحديث الحالة + إشعار الطرف التاني
+  async updateOrderStatus(orderId, statusKey, actorUid) {
     if (DEMO_MODE || !db()) {
       const o = this._demo.orders.find(x => x.id === orderId);
       if (o) o.statusKey = statusKey;
+      if (o) {
+        const target = actorUid === o.clientId ? o.providerId : o.clientId;
+        await this.notify(target, STR.orderUpdated, STR.orderUpdatedBody, "statusUpdate", orderId);
+      }
       return;
     }
     await db().collection("orders").doc(orderId).update({ statusKey });
+    try {
+      const d = await db().collection("orders").doc(orderId).get();
+      const data = d.data() || {};
+      const target = actorUid === data.clientId ? data.providerId : data.clientId;
+      await this.notify(target, STR.orderUpdated, STR.orderUpdatedBody, "statusUpdate", orderId);
+    } catch (_) { /* الإشعار مش ضروري يوقف الحفظ */ }
   },
 
-  async markPaid(orderId, paymentId, txid) {
+  async markPaid(orderId, paymentId, txid, actorUid) {
     const fields = { isPaid: true };
     if (paymentId) fields.piPaymentId = paymentId;
     if (txid) fields.piTxid = txid;
     if (DEMO_MODE || !db()) {
       const o = this._demo.orders.find(x => x.id === orderId);
       if (o) Object.assign(o, fields);
+      if (o && actorUid) {
+        const target = actorUid === o.clientId ? o.providerId : o.clientId;
+        await this.notify(target, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
+      }
       return;
     }
     await db().collection("orders").doc(orderId).update(fields);
+    try {
+      const d = await db().collection("orders").doc(orderId).get();
+      const data = d.data() || {};
+      const target = actorUid === data.clientId ? data.providerId : data.clientId;
+      await this.notify(target, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
+    } catch (_) {}
   },
 
-  async cancelOrder(orderId) {
-    await this.updateOrderStatus(orderId, "statusCancelled");
+  async cancelOrder(orderId, actorUid) {
+    await this.updateOrderStatus(orderId, "statusCancelled", actorUid);
   },
 
   // ---------- الإشعارات — نفس NotificationRepository ----------
