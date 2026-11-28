@@ -70,12 +70,16 @@ const App = {
   renderShell() {
     document.getElementById("topbar").classList.remove("hidden");
     const nav = document.getElementById("main-nav");
-    nav.innerHTML = `
-      <button data-r="home">الخدمات</button>
-      <button data-r="orders">طلباتي</button>
+    const isProv = localStorage.getItem("fixer_role") === "provider";
+    nav.innerHTML = isProv ? `
+      <button data-r="home">الرئيسية</button>
       <button data-r="incoming">الطلبات الواردة</button>
       <button data-r="notifications">الإشعارات</button>
+      <button data-r="profile">حسابي</button>` : `
+      <button data-r="home">الخدمات</button>
       <button data-r="myServices">خدماتي</button>
+      <button data-r="orders">طلباتي</button>
+      <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>`;
     nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
     document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
@@ -102,6 +106,8 @@ const App = {
 
   // ---------- الخدمات ----------
   viewHome() {
+    // فصل الأدوار: الفني ليه لوحته الخاصة، العميل يشوف شبكة الخدمات
+    if (localStorage.getItem("fixer_role") === "provider" && typeof App.viewProviderHome === "function") { App.viewProviderHome(); return; }
     const s = document.getElementById("screen");
     const tt = (typeof t === "function") ? t : (ar, en) => ar;
     const photo = (typeof App.svcPhoto === "function")
@@ -444,7 +450,15 @@ const App = {
         <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
         <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
         <button class="btn btn-pi" id="p-save">حفظ</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="field"><label>نوع الحساب</label><input value="${localStorage.getItem("fixer_role") === "provider" ? "مقدم خدمة 🧰" : "عميل 👤"}" disabled></div>
+        <button class="btn btn-ghost btn-block" id="p-switch-role">🔄 تبديل نوع الحساب (عميل / مقدم خدمة)</button>
       </div>`;
+    document.getElementById("p-switch-role").onclick = () => {
+      localStorage.removeItem("fixer_role");
+      location.reload();
+    };
     document.getElementById("p-save").onclick = async () => {
       u.fullName = document.getElementById("p-name").value.trim();
       u.phone = document.getElementById("p-phone").value.trim();
