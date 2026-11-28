@@ -88,7 +88,7 @@ body {
 #main-nav button[data-r="orders"]::before { content: "📋"; }
 #main-nav button[data-r="incoming"]::before { content: "📥"; }
 #main-nav button[data-r="notifications"]::before { content: "🔔"; }
-#main-nav button[data-r="admin"]::before { content: "⚙️"; }
+#main-nav button[data-r="myServices"]::before { content: "🧰"; }
 #main-nav button[data-r="profile"]::before { content: "👤"; }
 
 main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
