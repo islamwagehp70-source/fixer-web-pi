@@ -108,7 +108,7 @@ const App = {
       <div class="grid">
         ${SERVICE_CATALOG.map(svc => `
           <div class="svc-card" data-key="${svc.key}">
-            <div class="icon">${svc.icon}</div>
+            <div class="icon">${svcIconImg(svc)}</div>
             <div class="name">${svc.ar}</div>
             <div class="price">يبدأ من ${svc.basePrice} π</div>
           </div>`).join("")}
@@ -121,7 +121,7 @@ const App = {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
     s.innerHTML = `<button class="back-link" id="back">→ رجوع للخدمات</button>
-      <div class="section-title">${svc.icon} ${svc.ar}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+      <div class="section-title">${svcIconImg(svc, "sm")} ${svc.ar}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
     document.getElementById("back").onclick = () => this.go("home");
 
     const providers = await Store.listProviders(specialtyKey);
@@ -152,7 +152,7 @@ const App = {
     const price = priceFor(svc.key);
     const commission = price * COMMISSION_RATE;
     openModal(`
-      <h3>طلب ${svc.icon} ${svc.ar}</h3>
+      <h3>طلب ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
       <div class="card" style="margin-bottom:14px">
         <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
         <div class="summary-row"><span>سعر الخدمة</span><span>${price} π</span></div>
@@ -237,7 +237,7 @@ const App = {
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -290,7 +290,7 @@ const App = {
           return `
           <div class="card">
             <div class="order-head">
-              <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "")} ← ${esc(o.providerName || "")}</div>
+              <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "")} ← ${esc(o.providerName || "")}</div>
               <span class="st ${st.css}">${st.ar}</span>
             </div>
             <div class="order-meta">${fmtDate(o.createdAt)} · ${o.price} π · عمولة ${o.commissionAmount} π · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "مدفوع" : "غير مدفوع"}</span></div>
@@ -323,7 +323,7 @@ const App = {
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "عميل")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "عميل")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -364,7 +364,7 @@ const App = {
     const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
     s.innerHTML = `
       <button class="back-link" id="back">→ رجوع لطلباتي</button>
-      <div class="section-title">${svc ? svc.icon + " " + svc.ar : ""} — تفاصيل الطلب</div>
+      <div class="section-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : ""} — تفاصيل الطلب</div>
       <div class="card">
         <div class="order-head" style="margin-bottom:12px">
           <div class="order-title">${esc(o.providerName || "")}</div>
@@ -377,6 +377,15 @@ const App = {
         <div class="summary-row"><span>السعر</span><span>${o.price} π</span></div>
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
         <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
+      </div>
+      <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
+      <div class="card">
+        <div class="timeline">
+          ${orderTimeline(o).map(h => {
+            const hs = ORDER_STATUSES[h.key] || ORDER_STATUSES.statusPending;
+            return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b><div class="tl-time">${h.done ? (h.at ? fmtDate(h.at) : "الحالة الحالية") : "قادم"}</div></div></div>`;
+          }).join("")}
+        </div>
       </div>
       <div class="modal-actions" style="margin-top:16px">
         ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
@@ -443,6 +452,31 @@ const App = {
 };
 
 // ---------- أدوات مساعدة ----------
+// أيقونة الخدمة — SVG أصلي من مكتبة الرموز، مع إيموجي احتياطي داخل title
+function svcIconImg(svc, cls) {
+  if (!svc) return "";
+  return `<svg class="svc-svg ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${svc.ar}"><title>${svc.ar}</title><use href="assets/icons.svg#i-${svc.key}"></use></svg>`;
+}
+
+// سجل حالة الطلب — يقرأ orders/{id}/history لو موجود، وإلا يبني سجل مبدئي من الحالة الحالية (بيانات تجريبية)
+function orderTimeline(o) {
+  const seq = ["statusPending", "statusInProgress", "statusCompleted"];
+  const steps = [];
+  if (Array.isArray(o.statusHistory) && o.statusHistory.length) {
+    o.statusHistory.forEach(h => steps.push({ key: h.statusKey, at: h.at, done: true }));
+  } else {
+    steps.push({ key: "statusPending", at: o.createdAt, done: true });
+    const cur = o.statusKey || "statusPending";
+    if (cur === "statusCancelled") steps.push({ key: "statusCancelled", at: o.updatedAt, done: true });
+    else {
+      const idx = seq.indexOf(cur);
+      for (let i = 1; i <= idx; i++) steps.push({ key: seq[i], at: i === idx ? o.updatedAt : null, done: true });
+      for (let i = idx + 1; i < seq.length; i++) steps.push({ key: seq[i], at: null, done: false });
+    }
+  }
+  return steps;
+}
+
 function esc(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
