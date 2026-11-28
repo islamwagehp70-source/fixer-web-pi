@@ -70,6 +70,7 @@ const App = {
     nav.innerHTML = `
       <button data-r="home">الخدمات</button>
       <button data-r="orders">طلباتي</button>
+      <button data-r="incoming">الطلبات الواردة</button>
       <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>`;
     nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
@@ -85,6 +86,7 @@ const App = {
       home: () => this.viewHome(),
       providers: () => this.viewProviders(arg),
       orders: () => this.viewOrders(),
+      incoming: () => this.viewIncoming(),
       orderDetails: () => this.viewOrderDetails(arg),
       notifications: () => this.viewNotifications(),
       profile: () => this.viewProfile(),
@@ -203,7 +205,7 @@ const App = {
           { amount: price, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
           {}
         );
-        await Store.markPaid(orderId, pay.paymentId, pay.txid);
+        await Store.markPaid(orderId, pay.paymentId, pay.txid, this.user.uid);
         await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
         closeModal();
         toast("تم الدفع بـ Pi بنجاح ✅", "ok");
@@ -247,6 +249,53 @@ const App = {
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
   },
 
+  // ---------- الطلبات الواردة (شاشة الفني) ----------
+  async viewIncoming() {
+    const s = document.getElementById("screen");
+    s.innerHTML = `<div class="section-title">الطلبات الواردة ليك كفني</div><div class="list" id="ilist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const orders = await Store.providerOrders(this.user.uid);
+    const list = document.getElementById("ilist");
+    if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش طلبات واردة لحسابك حاليا</div>`; return; }
+    list.innerHTML = orders.map(o => {
+      const svc = serviceByKey(o.specialtyKey);
+      const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      const canAccept = o.statusKey === "statusPending";
+      const canComplete = o.statusKey === "statusInProgress";
+      return `
+      <div class="card order-card" data-id="${o.id}">
+        <div class="order-head">
+          <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "عميل")}</div>
+          <span class="st ${st.css}">${st.ar}</span>
+        </div>
+        <div class="order-meta">
+          ${esc(o.clientAddress || "")}<br>
+          تليفون العميل: <bdi>${esc(o.clientPhone || "")}</bdi><br>
+          ${o.notes ? "ملاحظات: " + esc(o.notes) + "<br>" : ""}
+          ${fmtDate(o.createdAt)}
+          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
+        </div>
+        <div class="order-head" style="margin-top:10px">
+          <span class="order-price">صافيك ${o.providerNetAmount != null ? o.providerNetAmount : o.price} π</span>
+          <span>
+            ${canAccept ? `<button class="btn btn-pi btn-sm" data-act="accept">قبول الطلب</button>` : ""}
+            ${canComplete ? `<button class="btn btn-gold btn-sm" data-act="complete">تم الإتمام</button>` : ""}
+            ${canAccept ? `<button class="btn btn-danger btn-sm" data-act="reject">اعتذار</button>` : ""}
+          </span>
+        </div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = async (e) => {
+      e.stopPropagation();
+      const id = btn.closest(".order-card").dataset.id;
+      const act = btn.dataset.act;
+      btn.disabled = true;
+      if (act === "accept") { await Store.updateOrderStatus(id, "statusInProgress", this.user.uid); toast("قبلت الطلب ✅", "ok"); }
+      if (act === "complete") { await Store.updateOrderStatus(id, "statusCompleted", this.user.uid); toast("اتسجل إن الشغل خلص — في انتظار دفع العميل", "ok"); }
+      if (act === "reject") { await Store.cancelOrder(id, this.user.uid); toast("اتعتذر عن الطلب", "ok"); }
+      this.viewIncoming();
+    });
+  },
+
   // ---------- تفاصيل الطلب ----------
   async viewOrderDetails(orderId) {
     const o = await Store.getOrder(orderId);
@@ -281,7 +330,7 @@ const App = {
       try {
         const pay = await PiAuth.createPayment(
           { amount: o.price, memo: `FIXER — ${svc ? svc.ar : o.specialtyKey}`, metadata: { orderId: o.id, service: o.specialtyKey, source: "fixer_web_pi" } }, {});
-        await Store.markPaid(o.id, pay.paymentId, pay.txid);
+        await Store.markPaid(o.id, pay.paymentId, pay.txid, this.user.uid);
         toast("تم الدفع بـ Pi بنجاح ✅", "ok");
       } catch (e) {
         toast(e && e.cancelled ? "الدفع اتلغى" : "الدفع بـ Pi بيشتغل من جوه Pi Browser", "err");
@@ -291,7 +340,7 @@ const App = {
 
     const cancelBtn = document.getElementById("d-cancel");
     if (cancelBtn) cancelBtn.onclick = async () => {
-      await Store.cancelOrder(o.id);
+      await Store.cancelOrder(o.id, this.user.uid);
       toast("اتلغى الطلب", "ok");
       this.viewOrderDetails(orderId);
     };
