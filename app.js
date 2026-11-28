@@ -1,0 +1,367 @@
+// التطبيق — توجيه الشاشات والعرض (نسخة Pi الويب من فيكسر)
+
+const App = {
+  user: null,        // { uid: "pi_...", piUid, username, fullName, phone, address }
+  route: "home",
+  routeArg: null,
+
+  async boot() {
+    const piReady = PiAuth.init();
+    const fbReady = initFirebase();
+    // وضع العرض: لو Pi SDK مش متاح، أو لو ?demo=1 موجود (للتطوير والتصوير فقط)
+    const forceDemo = new URLSearchParams(location.search).get("demo") === "1";
+    DEMO_MODE = !piReady || forceDemo;
+    if (DEMO_MODE) console.warn("وضع العرض التجريبي — Pi SDK غير متاح أو demo=1");
+
+    // للتطوير فقط: ?demo=1 يدخل وضع العرض تلقائيا
+    if (forceDemo) {
+      await this.finishLogin("pi_demo_client", "demo_user");
+      return;
+    }
+    this.renderLogin();
+  },
+
+  // ---------- دخول ----------
+  renderLogin() {
+    document.getElementById("topbar").classList.add("hidden");
+    const s = document.getElementById("screen");
+    s.innerHTML = `
+      <div class="login-wrap">
+        <div class="login-hero">🛠️</div>
+        <h1>FIXER <span style="color:var(--pi-purple)">×</span> π</h1>
+        <div class="tagline">${STR.appTagline}</div>
+        <div class="login-card">
+          <button class="btn btn-pi btn-block" id="btn-pi-login">π تسجيل الدخول بحساب Pi</button>
+          ${DEMO_MODE ? `<button class="btn btn-ghost btn-block" id="btn-demo-login">🧪 دخول وضع العرض (للتجربة فقط)</button>` : ""}
+          <div class="login-note">
+            الدخول بحساب Pi فقط — مفيش إيميل أو باسورد.
+            ${DEMO_MODE ? "وضع العرض بيستخدم بيانات تجريبية محلية وبيشتغل بره Pi Browser للتطوير." : "هيفتح Pi Browser يأكد هويتك."}
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById("btn-pi-login").onclick = async () => {
+      try {
+        if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
+        const piUser = await PiAuth.authenticate();
+        await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
+      } catch (e) { toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
+    };
+
+    const demoBtn = document.getElementById("btn-demo-login");
+    if (demoBtn) demoBtn.onclick = () => this.finishLogin("pi_demo_client", "demo_user");
+  },
+
+  async finishLogin(uid, username) {
+    this.user = { uid, piUid: uid, username };
+    const profile = await Store.getClient(uid);
+    if (profile) Object.assign(this.user, profile);
+    this.renderShell();
+    // للتطوير: استعادة الشاشة من الـ hash (مثال: #/providers/plumbing)
+    const m = location.hash.match(/^#\/(\w+)(?:\/(.+))?$/);
+    if (m && m[1] !== "home") this.go(m[1], m[2] ? decodeURIComponent(m[2]) : null);
+    else this.go("home");
+  },
+
+  // ---------- الهيكل ----------
+  renderShell() {
+    document.getElementById("topbar").classList.remove("hidden");
+    const nav = document.getElementById("main-nav");
+    nav.innerHTML = `
+      <button data-r="home">الخدمات</button>
+      <button data-r="orders">طلباتي</button>
+      <button data-r="notifications">الإشعارات</button>
+      <button data-r="profile">حسابي</button>`;
+    nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
+    document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
+  },
+
+  go(route, arg) {
+    this.route = route; this.routeArg = arg;
+    try { location.hash = "/" + route + (arg ? "/" + encodeURIComponent(arg) : ""); } catch (_) {}
+    document.querySelectorAll("#main-nav button").forEach(b =>
+      b.classList.toggle("active", b.dataset.r === route));
+    const fn = {
+      home: () => this.viewHome(),
+      providers: () => this.viewProviders(arg),
+      orders: () => this.viewOrders(),
+      orderDetails: () => this.viewOrderDetails(arg),
+      notifications: () => this.viewNotifications(),
+      profile: () => this.viewProfile(),
+    }[route];
+    if (fn) fn();
+  },
+
+  // ---------- الخدمات ----------
+  viewHome() {
+    const s = document.getElementById("screen");
+    s.innerHTML = `
+      ${DEMO_MODE ? `<div class="demo-banner">🧪 وضع العرض التجريبي — البيانات مش حقيقية</div>` : ""}
+      <div class="section-title">اختار الخدمة اللي محتاجها</div>
+      <div class="grid">
+        ${SERVICE_CATALOG.map(svc => `
+          <div class="svc-card" data-key="${svc.key}">
+            <div class="icon">${svc.icon}</div>
+            <div class="name">${svc.ar}</div>
+            <div class="price">يبدأ من ${svc.basePrice} π</div>
+          </div>`).join("")}
+      </div>`;
+    s.querySelectorAll(".svc-card").forEach(c => c.onclick = () => this.go("providers", c.dataset.key));
+  },
+
+  // ---------- مقدمو الخدمة ----------
+  async viewProviders(specialtyKey) {
+    const svc = serviceByKey(specialtyKey);
+    const s = document.getElementById("screen");
+    s.innerHTML = `<button class="back-link" id="back">→ رجوع للخدمات</button>
+      <div class="section-title">${svc.icon} ${svc.ar}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    document.getElementById("back").onclick = () => this.go("home");
+
+    const providers = await Store.listProviders(specialtyKey);
+    const list = document.getElementById("plist");
+    if (!providers.length) {
+      list.innerHTML = `<div class="empty-state">مفيش فنيين متاحين للخدمة دي حاليا</div>`;
+      return;
+    }
+    list.innerHTML = providers.map((p, i) => `
+      <div class="card provider-card" data-i="${i}">
+        <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
+        <div class="info">
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}</div>
+          <div class="meta">
+            <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
+            · ${esc(p.city || "")}${p.governorate ? "، " + esc(p.governorate) : ""}
+            ${p.jobsDone ? ` · ${p.jobsDone} طلب مكتمل` : ""}
+          </div>
+        </div>
+        <button class="btn btn-pi btn-sm">اطلب</button>
+      </div>`).join("");
+    list.querySelectorAll(".provider-card").forEach(c =>
+      c.onclick = () => this.openOrderModal(providers[+c.dataset.i], svc));
+  },
+
+  // ---------- إنشاء طلب ----------
+  openOrderModal(provider, svc) {
+    const price = priceFor(svc.key);
+    const commission = price * COMMISSION_RATE;
+    openModal(`
+      <h3>طلب ${svc.icon} ${svc.ar}</h3>
+      <div class="card" style="margin-bottom:14px">
+        <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
+        <div class="summary-row"><span>سعر الخدمة</span><span>${price} π</span></div>
+        <div class="summary-row"><span>عمولة التطبيق (${COMMISSION_RATE * 100}%)</span><span>${commission} π</span></div>
+        <div class="summary-row total"><span>صافي الفني</span><span>${price - commission} π</span></div>
+      </div>
+      <div class="field">
+        <label>العنوان بالتفصيل</label>
+        <input id="o-address" placeholder="الشارع، العمارة، الدور…" value="${esc(this.user.address || "")}">
+      </div>
+      <div class="field">
+        <label>رقم تليفون للتواصل</label>
+        <input id="o-phone" placeholder="01xxxxxxxxx" value="${esc(this.user.phone || "")}">
+      </div>
+      <div class="field">
+        <label>ملاحظات للفني (اختياري)</label>
+        <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${price} π</button>
+        <button class="btn btn-ghost" id="o-just">اطلب بدون دفع دلوقتي</button>
+        <button class="btn btn-danger" id="o-cancel">إلغاء</button>
+      </div>`);
+
+    document.getElementById("o-cancel").onclick = closeModal;
+    const buildOrder = async () => {
+      const address = document.getElementById("o-address").value.trim();
+      const phone = document.getElementById("o-phone").value.trim();
+      if (!address || !phone) { toast("اكتب العنوان ورقم التليفون", "err"); return null; }
+      Object.assign(this.user, { address, phone, fullName: this.user.fullName || this.user.username });
+      await Store.saveClientProfile(this.user.uid, this.user);
+      const orderId = await Store.createOrder({
+        client: { ...this.user, fullName: this.user.fullName || this.user.username },
+        providerId: provider.uid,
+        providerName: provider.fullName || provider.companyName || "",
+        specialtyKey: svc.key,
+        notes: document.getElementById("o-notes").value.trim(),
+      });
+      return orderId;
+    };
+
+    document.getElementById("o-just").onclick = async () => {
+      const orderId = await buildOrder();
+      if (!orderId) return;
+      closeModal();
+      toast("اتبعت الطلب للفني — هتدفع بـ Pi لما يخلص", "ok");
+      this.go("orderDetails", orderId);
+    };
+
+    document.getElementById("o-pay").onclick = async () => {
+      const orderId = await buildOrder();
+      if (!orderId) return;
+      try {
+        const pay = await PiAuth.createPayment(
+          { amount: price, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
+          {}
+        );
+        await Store.markPaid(orderId, pay.paymentId, pay.txid);
+        await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
+        closeModal();
+        toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+      } catch (e) {
+        if (e && e.cancelled) toast("الدفع اتلغى — الطلب محفوظ وتقدر تدفع بعدين", "err");
+        else if (!PiAuth.available) toast("الدفع بـ Pi بيشتغل من جوه Pi Browser — الطلب اتحفظ", "err");
+        else toast("حصل خطأ في الدفع — الطلب اتحفظ", "err");
+      }
+      closeModal();
+      this.go("orderDetails", orderId);
+    };
+  },
+
+  // ---------- طلباتي ----------
+  async viewOrders() {
+    const s = document.getElementById("screen");
+    s.innerHTML = `<div class="section-title">طلباتي</div><div class="list" id="olist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const orders = await Store.myOrders(this.user.uid);
+    const list = document.getElementById("olist");
+    if (!orders.length) { list.innerHTML = `<div class="empty-state">لسه مفيش طلبات — اطلب أول خدمة من الصفحة الرئيسية</div>`; return; }
+    list.innerHTML = orders.map(o => {
+      const svc = serviceByKey(o.specialtyKey);
+      const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      return `
+      <div class="card order-card" data-id="${o.id}">
+        <div class="order-head">
+          <div class="order-title">${svc ? svc.icon + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "")}</div>
+          <span class="st ${st.css}">${st.ar}</span>
+        </div>
+        <div class="order-meta">
+          ${esc(o.clientAddress || "")}<br>
+          ${fmtDate(o.createdAt)}
+          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
+        </div>
+        <div class="order-head" style="margin-top:8px">
+          <span class="order-price">${o.price} π</span>
+          <button class="btn btn-ghost btn-sm">التفاصيل</button>
+        </div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
+  },
+
+  // ---------- تفاصيل الطلب ----------
+  async viewOrderDetails(orderId) {
+    const o = await Store.getOrder(orderId);
+    const s = document.getElementById("screen");
+    if (!o) { s.innerHTML = `<div class="empty-state">الطلب مش موجود</div>`; return; }
+    const svc = serviceByKey(o.specialtyKey);
+    const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+    s.innerHTML = `
+      <button class="back-link" id="back">→ رجوع لطلباتي</button>
+      <div class="section-title">${svc ? svc.icon + " " + svc.ar : ""} — تفاصيل الطلب</div>
+      <div class="card">
+        <div class="order-head" style="margin-bottom:12px">
+          <div class="order-title">${esc(o.providerName || "")}</div>
+          <span class="st ${st.css}">${st.ar}</span>
+        </div>
+        <div class="summary-row"><span>العنوان</span><span>${esc(o.clientAddress || "")}</span></div>
+        <div class="summary-row"><span>التليفون</span><span>${esc(o.clientPhone || "")}</span></div>
+        ${o.notes ? `<div class="summary-row"><span>ملاحظات</span><span>${esc(o.notes)}</span></div>` : ""}
+        <div class="summary-row"><span>التاريخ</span><span>${fmtDate(o.createdAt)}</span></div>
+        <div class="summary-row"><span>السعر</span><span>${o.price} π</span></div>
+        <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
+        <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
+      </div>
+      <div class="modal-actions" style="margin-top:16px">
+        ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
+        ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
+      </div>`;
+    document.getElementById("back").onclick = () => this.go("orders");
+
+    const payBtn = document.getElementById("d-pay");
+    if (payBtn) payBtn.onclick = async () => {
+      try {
+        const pay = await PiAuth.createPayment(
+          { amount: o.price, memo: `FIXER — ${svc ? svc.ar : o.specialtyKey}`, metadata: { orderId: o.id, service: o.specialtyKey, source: "fixer_web_pi" } }, {});
+        await Store.markPaid(o.id, pay.paymentId, pay.txid);
+        toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+      } catch (e) {
+        toast(e && e.cancelled ? "الدفع اتلغى" : "الدفع بـ Pi بيشتغل من جوه Pi Browser", "err");
+      }
+      this.viewOrderDetails(orderId);
+    };
+
+    const cancelBtn = document.getElementById("d-cancel");
+    if (cancelBtn) cancelBtn.onclick = async () => {
+      await Store.cancelOrder(o.id);
+      toast("اتلغى الطلب", "ok");
+      this.viewOrderDetails(orderId);
+    };
+  },
+
+  // ---------- الإشعارات ----------
+  async viewNotifications() {
+    const s = document.getElementById("screen");
+    s.innerHTML = `<div class="section-title">الإشعارات</div><div class="list" id="nlist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const notifs = await Store.myNotifications(this.user.uid);
+    const list = document.getElementById("nlist");
+    if (!notifs.length) { list.innerHTML = `<div class="empty-state">مفيش إشعارات</div>`; return; }
+    list.innerHTML = notifs.map(n => `
+      <div class="card notif-card ${n.read ? "" : "unread"}">
+        <div class="n-title">${esc(n.title || "")}</div>
+        <div class="n-body">${esc(n.body || "")} · ${fmtDate(n.createdAt)}</div>
+      </div>`).join("");
+  },
+
+  // ---------- حسابي ----------
+  viewProfile() {
+    const u = this.user;
+    const s = document.getElementById("screen");
+    s.innerHTML = `
+      <div class="section-title">حسابي</div>
+      <div class="card">
+        <div class="field"><label>اسم المستخدم في Pi</label><input value="@${esc(u.username || "")}" disabled dir="ltr" style="text-align:left"></div>
+        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
+        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
+        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
+        <button class="btn btn-pi" id="p-save">حفظ</button>
+      </div>`;
+    document.getElementById("p-save").onclick = async () => {
+      u.fullName = document.getElementById("p-name").value.trim();
+      u.phone = document.getElementById("p-phone").value.trim();
+      u.address = document.getElementById("p-address").value.trim();
+      await Store.saveClientProfile(u.uid, u);
+      toast("اتحفظ ✅", "ok");
+    };
+  },
+};
+
+// ---------- أدوات مساعدة ----------
+function esc(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtDate(v) {
+  try {
+    const d = v && v.toDate ? v.toDate() : new Date(v);
+    if (isNaN(d)) return "";
+    return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+  } catch { return ""; }
+}
+function toast(msg, kind) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = kind || "";
+  t.classList.remove("hidden");
+  setTimeout(() => t.classList.add("hidden"), 3200);
+}
+function openModal(html) {
+  document.getElementById("modal").innerHTML = html;
+  document.getElementById("modal-backdrop").classList.remove("hidden");
+}
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.add("hidden");
+  document.getElementById("modal").innerHTML = "";
+}
+document.getElementById("modal-backdrop").addEventListener("click", e => {
+  if (e.target.id === "modal-backdrop") closeModal();
+});
+
+window.addEventListener("load", () => App.boot());
