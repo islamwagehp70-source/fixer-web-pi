@@ -26,6 +26,13 @@ const SERVICE_CATALOG = [
   { key: "emergencyPlumber",    ar: "سباك طوارئ ٢٤ ساعة",    en: "24h Emergency Plumber",       icon: "🚨", basePrice: 350, isLive: true },
   { key: "emergencyElectrician",ar: "كهربائي طوارئ ٢٤ ساعة", en: "24h Emergency Electrician",   icon: "⚡", basePrice: 350, isLive: true },
   { key: "locksmith",           ar: "نجار أقفال",            en: "Locksmith",                   icon: "🔑", basePrice: 200, isLive: true },
+  // الست خدمات الجداد — بطلب المستخدم 29 نوف (صورهم من المستخدم نفسه)
+  { key: "interiorDesign",      ar: "تصميم داخلي وديكور",    en: "Interior Design",             icon: "🛋️", basePrice: 600, isLive: true },
+  { key: "elevators",           ar: "صيانة مصاعد",           en: "Elevator Maintenance",        icon: "🛗", basePrice: 500, isLive: true },
+  { key: "cctv",                ar: "كاميرات مراقبة",        en: "Security Cameras",            icon: "📹", basePrice: 400, isLive: true },
+  { key: "roofing",             ar: "عزل وإصلاح أسطح",       en: "Roofing & Waterproofing",     icon: "🏠", basePrice: 450, isLive: true },
+  { key: "poolMaintenance",     ar: "صيانة حمامات سباحة",    en: "Pool Maintenance",            icon: "🏊", basePrice: 350, isLive: true },
+  { key: "parquet",             ar: "تركيب وصيانة باركيه",   en: "Parquet Flooring",            icon: "🪵", basePrice: 400, isLive: true },
 ];
 
 if (USE_FLAT_PRICE) SERVICE_CATALOG.forEach(s => { s.basePrice = FLAT_PRICE_PI; });
