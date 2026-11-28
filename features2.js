@@ -225,3 +225,112 @@
   setInterval(sync, 1200);
   setTimeout(sync, 500);
 })();
+
+// مرحلة 5ب: تبويب "خدماتي" (18 كارت بصور فنيين) + اقتراح خدمة + رابط الإدارة في حسابي
+(function () {
+  const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+
+  const css = `
+  .fx2-svc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+  .fx2-svc-card{background:var(--surface);border:1px solid var(--border);border-bottom:3px solid var(--depth-light);
+    border-radius:18px;overflow:hidden;cursor:pointer;box-shadow:0 10px 22px var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .1s}
+  .fx2-svc-card:active{transform:translateY(2px)}
+  [data-theme="dark"] .fx2-svc-card{box-shadow:0 10px 22px var(--shadow)}
+  .fx2-svc-photo{position:relative;aspect-ratio:4/3;background:#EAF0F8;overflow:hidden}
+  [data-theme="dark"] .fx2-svc-photo{background:#1B3050}
+  .fx2-svc-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
+  .fx2-svc-photo .fx2-svc-fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}
+  .fx2-svc-photo .fx2-svc-fb svg{width:64px;height:64px}
+  .fx2-svc-info{padding:10px 12px 12px}
+  .fx2-svc-info b{display:block;color:var(--text);font-size:14px}
+  .fx2-svc-info span{color:#B07500;font-size:12.5px;font-weight:700}
+  [data-theme="dark"] .fx2-svc-info span{color:var(--gold)}
+  .fx2-suggest{border:2px dashed #E8C56A;background:#FFFDF4;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:8px;min-height:180px;text-align:center;padding:16px}
+  [data-theme="dark"] .fx2-suggest{background:#241f0c;border-color:#5c4a12}
+  .fx2-suggest .fx2-plus{width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#F8B020,#E89800);
+    color:#3a2800;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 14px rgba(232,152,0,.4)}
+  .fx2-suggest b{color:#8a5a00;font-size:13.5px}
+  [data-theme="dark"] .fx2-suggest b{color:#FFC53D}
+  .fx2-suggest span{color:#999;font-size:11.5px}
+  `;
+  const stEl = document.createElement("style"); stEl.textContent = css; document.head.appendChild(stEl);
+
+  function svcPhoto(key) {
+    const svc = serviceByKey(key);
+    const iconSvg = (svc && typeof svcIconImg === "function") ? svcIconImg(svc) : "🛠️";
+    const src = (typeof SVC_PHOTOS !== "undefined" && SVC_PHOTOS[key]) || ("assets/services/" + key + ".jpg");
+    return `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${iconSvg}</div><img src="${src}" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  }
+
+  App.viewMyServices = function () {
+    const s = document.getElementById("screen");
+    s.innerHTML = `
+      ${DEMO_MODE ? `<div class="demo-banner">🧪 وضع العرض التجريبي — البيانات مش حقيقية</div>` : ""}
+      <div class="section-title">${t("خدماتي", "My Services")}</div>
+      <div class="fx2-svc-grid">
+        ${SERVICE_CATALOG.map(svc => `
+          <div class="fx2-svc-card" data-key="${svc.key}">
+            ${svcPhoto(svc.key)}
+            <div class="fx2-svc-info"><b>${t(svc.ar, svc.en)}</b><span>${svc.basePrice} π</span></div>
+          </div>`).join("")}
+        <div class="fx2-svc-card fx2-suggest" id="fx2-suggest">
+          <div class="fx2-plus">+</div>
+          <b>${t("اقترح إضافة خدمة", "Suggest a service")}</b>
+          <span>${t("محتاج خدمة مش موجودة؟ قولنا", "Missing a service? Tell us")}</span>
+        </div>
+      </div>`;
+    s.querySelectorAll(".fx2-svc-card[data-key]").forEach(c => c.onclick = () => App.go("providers", c.dataset.key));
+    document.getElementById("fx2-suggest").onclick = openSuggest;
+  };
+
+  function openSuggest() {
+    openModal(`
+      <h3>${t("اقترح إضافة خدمة", "Suggest a service")}</h3>
+      <div class="field"><label>${t("اسم الخدمة", "Service name")}</label><input id="sg-name" placeholder="${t("مثال: صيانة سخانات", "e.g. Heater repair")}"></div>
+      <div class="field"><label>${t("وصف قصير", "Short description")}</label><textarea id="sg-desc" rows="3" placeholder="${t("ايه اللي محتاجه بالظبط؟", "What do you need exactly?")}"></textarea></div>
+      <button class="btn btn-pi btn-block" id="sg-send">${t("إرسال الاقتراح", "Send suggestion")}</button>`);
+    document.getElementById("sg-send").onclick = async () => {
+      const name = document.getElementById("sg-name").value.trim();
+      const desc = document.getElementById("sg-desc").value.trim();
+      if (!name) { toast(t("اكتب اسم الخدمة", "Write the service name"), "err"); return; }
+      const rec = { name, description: desc, suggestedBy: (App.user && App.user.uid) || null, username: (App.user && App.user.username) || null, createdAt: new Date().toISOString(), source: "piWeb" };
+      try {
+        const ls = JSON.parse(localStorage.getItem("fixer_suggestions") || "[]");
+        ls.unshift(rec); localStorage.setItem("fixer_suggestions", JSON.stringify(ls));
+      } catch (_) {}
+      const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+      if (demo) {
+        (Store._demo.suggestions = Store._demo.suggestions || []).unshift(rec);
+        closeModal(); toast(t("وصلنا اقتراحك ✅ شكراً", "Suggestion received ✅ Thanks"), "ok");
+        return;
+      }
+      try {
+        await db().collection("serviceSuggestions").add(rec);
+        closeModal(); toast(t("وصلنا اقتراحك ✅ شكراً", "Suggestion received ✅ Thanks"), "ok");
+      } catch (e) {
+        closeModal();
+        toast(t("اتحفظ محلي عندك — هيوصلنا أول ما الصلاحيات تتفعل", "Saved locally — will reach us once permissions are on"), "err");
+      }
+    };
+  }
+
+  // رابط لوحة الإدارة داخل "حسابي" للأدمن بس (مش في القائمة السفلية)
+  const origProfile = App.viewProfile.bind(App);
+  App.viewProfile = function () {
+    origProfile();
+    Store.isAdmin(App.user && App.user.uid).then(ok => {
+      if (!ok || !document.getElementById("p-save")) return;
+      const s = document.getElementById("screen");
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.marginTop = "14px";
+      card.innerHTML = `<div class="section-title">${t("الإدارة", "Administration")}</div>
+        <button class="btn btn-ghost btn-block" id="p-admin">🛠️ ${t("فتح لوحة الإدارة", "Open admin panel")}</button>`;
+      s.appendChild(card);
+      document.getElementById("p-admin").onclick = () => App.go("admin");
+    }).catch(() => {});
+  };
+})();
