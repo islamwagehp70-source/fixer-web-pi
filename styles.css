@@ -2,25 +2,25 @@
 
 /* ===== FIXER design system (لوحة التصميم + بنفسجي Pi) ===== */
 :root {
-  --primary: #7B3FF2;
-  --pi-purple: #723C93;
-  --primary-dark: #723C93;
-  --primary-light: #9966FF;
-  --gold: #FFB300;
-  --bg: #F3F0FF;
+  --primary: #6B21A8;
+  --pi-purple: #581C87;
+  --primary-dark: #581C87;
+  --primary-light: #A855F7;
+  --gold: #F59E0B;
+  --bg: #FFFFFF;
   --surface: #FFFFFF;
   --text: #1F1F1F;
   --text-2: #666666;
   --success: #4CAF50;
   --error: #FF6B6B;
-  --warning: #FFB300;
+  --warning: #F59E0B;
   --info: #2196F3;
   --border: #E0E0E0;
   --divider: #F0EEFA;
   --disabled: #BDBDBD;
   --shadow: rgba(60,30,90,.08);
-  --depth-primary: #5C2FB6;
-  --depth-gold: #BF8600;
+  --depth-primary: #4C1D95;
+  --depth-gold: #B45309;
   --depth-light: #D8D5E3;
   --depth-danger: #BF5050;
   --radius-card: 18px;
@@ -65,7 +65,7 @@ body {
 #main-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
   display: flex; justify-content: space-around; align-items: stretch;
-  background: #4A2560;
+  background: #3B0764;
   border-top: none;
   box-shadow: 0 -3px 14px rgba(40,15,60,.25);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -74,7 +74,7 @@ body {
   background: none; border: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 6px 4px 4px; min-width: 52px; flex: 1;
-  color: #C9B8DD; font-family: 'Tajawal', sans-serif;
+  color: #C4B5FD; font-family: 'Tajawal', sans-serif;
   font-size: 11px; font-weight: 700;
   border-radius: 14px;
 }
@@ -195,7 +195,7 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 .order-price { color: var(--primary); font-weight: 700; }
 
 .st { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-.st-pending { background: #FFF3D6; color: #8A6D00; }
+.st-pending { background: #FEF3C7; color: #92400E; }
 .st-progress { background: #E8F2FE; color: #1877D6; }
 .st-done { background: #E8F6EC; color: #2E9E4F; }
 .st-cancel { background: #FDECEC; color: #DE5252; }
@@ -247,7 +247,7 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 .summary-row:last-child { border-bottom: none; }
 .summary-row.total { font-weight: 800; color: var(--primary); font-size: 16px; }
 .demo-banner {
-  background: #FFF3D6; color: #8A6D00; border: 1px solid var(--gold);
+  background: #FEF3C7; color: #92400E; border: 1px solid var(--gold);
   border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 18px; text-align: center;
 }
 .notif-card.unread { border-inline-start: 3px solid var(--primary); }
@@ -256,15 +256,15 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 
 /* ===== مرحلة 4: شاشات لوحة التصميم ===== */
 .fx-urgent {
-  background: linear-gradient(135deg, var(--gold), #FFCA3A);
+  background: linear-gradient(135deg, var(--gold), #FBBF24);
   border-radius: 27px;
   box-shadow: 0 8px 18px rgba(255,179,0,.28);
   padding: 18px 20px; margin-bottom: 6px; cursor: pointer;
   transition: transform .15s;
 }
 .fx-urgent:hover { transform: translateY(-2px); }
-.fx-urgent-title { font-size: 17px; font-weight: 800; color: #3A2F00; }
-.fx-urgent-sub { font-size: 13px; color: #6B5310; margin-top: 3px; font-weight: 500; }
+.fx-urgent-title { font-size: 17px; font-weight: 800; color: #451A03; }
+.fx-urgent-sub { font-size: 13px; color: #78350F; margin-top: 3px; font-weight: 500; }
 
 .fx-nearby { display: grid; gap: 12px; }
 .fx-near-card { display: flex; align-items: center; gap: 12px; cursor: pointer; }
@@ -316,3 +316,9 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
   border-radius: 24px; padding: 11px 16px; font-size: 14px; font-family: inherit; color: var(--text);
 }
 .fx-chat-input input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+
+/* صور الفنيين — خانة دائرية تستقبل الصور الحقيقية (assets/techs/<uid>.jpg) مع بديل محايد */
+.fx-ava { position: relative; width: 54px; height: 54px; border-radius: 50%; overflow: hidden;
+  background: #EDE7FB; display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0; border: 2px solid #E2D9F7; }
+.fx-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
