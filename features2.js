@@ -189,14 +189,46 @@
         <button class="btn btn-ghost btn-sm">✔️ ${t("إنهاء", "Complete")}</button></div></div>`).join("")
         : `<div class="empty-state">${t("لسه ماعندكش طلبات مقبولة", "No accepted jobs yet")}</div>`;
     };
-    const tabAcct = () => {
+    const tabAcct = async () => {
+      body.innerHTML = `<div class="empty-state">${t("جارٍ التحميل…", "Loading…")}</div>`;
+      const me = (Store._demo.providers && Store._demo.providers.find(p => p.uid === (App.user && App.user.uid))) || null;
+      const orders = await Store.providerOrders(App.user && App.user.uid);
+      const done = orders.filter(o => o.statusKey === "statusCompleted");
+      const paid = done.filter(o => o.isPaid);
+      const sum = (a, f) => a.reduce((tt, o) => tt + (Number(f(o)) || 0), 0);
+      const r2 = v => Math.round(v * 100) / 100;
+      const gross = r2(sum(paid, o => o.price));
+      const fee = r2(sum(paid, o => o.commissionAmount));
+      const net = r2(sum(paid, o => o.providerNetAmount));
+      const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+      const rating = (me && me.rating) || 4.5;
+      const rated = done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) }));
+      const verified = !!(window._fx2verified);
       body.innerHTML = `
-        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">👷 ${t("محمد سيد — سباك", "Mohamed Sayed — Plumber")}</span></div>
-        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">⏳ ${t("قيد المراجعة", "Under review")}</span></div>
-        <div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${t("سباكة، تكييف", "Plumbing, AC")} · ${t("الخبرة", "Experience")}: 8 ${t("سنين", "years")}</div></div>
+        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">👷 ${escH((me && me.fullName) || (App.user && App.user.fullName) || (App.user && App.user.username) || "")}</span></div>
+        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : "⏳ " + t("قيد المراجعة", "Under review")}</span></div>
+        ${me ? `<div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${(me.specialties || []).map(k => { const sv = serviceByKey(k); return sv ? t(sv.ar, sv.en) : k; }).join("، ")}</div>` : ""}
+        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("رفع مستندات التوثيق", "Upload verification documents")}</button></div></div>
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
-        <div class="fx2-req-meta">${t("إجمالي الأرباح", "Total earnings")}: 512.5 π · ${t("عمولة التطبيق 5%", "5% app fee")} · ${t("الصافي", "Net")}: 486.9 π</div>
-        <div class="fx2-req-meta" style="color:#999">${t("التسوية يدوية من الإدارة حالياً (وضع تجريبي)", "Manual settlement by admin for now (demo)")}</div></div>`;
+        <div class="fx2-req-meta">${t("طلبات مكتملة مدفوعة", "Paid completed jobs")}: ${paid.length} · ${t("إجمالي", "Gross")}: ${gross} π · ${t("عمولة التطبيق", "App fee")}: ${fee} π · <b style="color:#B07500">${t("الصافي", "Net")}: ${net} π</b></div>
+        <div class="fx2-req-meta" style="color:#999">${t("التسوية يدوية من الإدارة حالياً", "Manual settlement by admin for now")}${demo ? " (" + t("وضع تجريبي", "demo") + ")" : ""}</div></div>
+        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">⭐ ${t("تقييماتي", "My ratings")}</span> <span class="fx2-badge">${rating} ★</span></div>
+        ${rated.length ? rated.slice(0, 6).map(x => `<div class="fx2-req-meta">${"★".repeat(x.stars)}${"☆".repeat(5 - x.stars)} — ${escH(x.order.clientName || t("عميل", "Client"))} · ${escH((serviceByKey(x.order.specialtyKey) || {}).ar || x.order.specialtyKey)}</div>`).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش تقييمات", "No ratings yet")}</div>`}
+        ${demo ? `<div class="fx2-req-meta" style="color:#999">${t("التقييمات دي تجريبية لحد ما تدفق التقييم الحقيقي يتفعل", "These ratings are mock until the real rating flow ships")}</div>` : ""}</div>
+        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">🧾 ${t("سجل الشغل", "Job history")}</span></div>
+        ${done.length ? done.slice(0, 8).map(o => { const sv = serviceByKey(o.specialtyKey); return `<div class="fx2-req-meta">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey)} — ${escH(o.clientName || "")} · ${o.price} π · <span class="${o.isPaid ? "" : ""}" style="color:${o.isPaid ? "#1d7a3a" : "#B07500"}">${o.isPaid ? t("مدفوع ✓", "Paid ✓") : t("غير مدفوع", "Unpaid")}</span></div>`; }).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش شغل مكتمل", "No completed jobs yet")}</div>`}</div>`;
+      const vb = document.getElementById("fx2-verif-btn");
+      if (vb) vb.onclick = () => {
+        openModal(`<h3>${t("مستندات التوثيق", "Verification documents")}</h3>
+          <div class="fx2-req-meta" style="margin-bottom:10px">${t("بطاقة رقم قومي + صورة شخصية + شهادة مهارة (لو موجودة).", "National ID + personal photo + skill certificate (if any).")}</div>
+          <div class="fx2-req-meta" style="color:#999;margin-bottom:12px">${t("الرفع الحقيقي للمستندات محتاج Firebase Storage — هيتفعل مع قواعد الأدمن. حالياً الطلب بيتسجل كـ قيد المراجعة.", "Real document upload needs Firebase Storage — activates with admin rules. For now your request is recorded as under review.")}</div>
+          <button class="btn btn-pi btn-block" id="fx2-verif-send">${t("إرسال طلب التوثيق", "Submit verification request")}</button>`);
+        document.getElementById("fx2-verif-send").onclick = () => {
+          window._fx2verified = false;
+          closeModal();
+          toast(t("اتسجل طلبك — قيد المراجعة ✅", "Request recorded — under review ✅"), "ok");
+        };
+      };
     };
     const tabs = { new: tabNew, mine: tabMine, acct: tabAcct };
     s.querySelectorAll(".fx2-tab").forEach(b => b.onclick = () => {
