@@ -376,9 +376,10 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 }
 [data-theme="dark"] .svc-card .icon,
 [data-theme="dark"] .avatar {
-  background: linear-gradient(145deg, #1B3050, #0E1D34);
-  box-shadow: inset 0 2px 3px rgba(255,255,255,.07), inset 0 -2px 4px rgba(0,0,0,.4), 0 5px 10px rgba(0,0,0,.4);
+  background: linear-gradient(145deg, #FFFFFF, #D5E0F0);
+  box-shadow: inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(0,32,72,.10), 0 5px 12px rgba(0,0,0,.5);
 }
+[data-theme="dark"] .svc-card .price { color: var(--gold); }
 [data-theme="dark"] .field input, [data-theme="dark"] .field textarea, [data-theme="dark"] .field select {
   background: #0E1D34; border-color: #22385A; color: var(--text);
 }
