@@ -5,11 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FIXER × Pi — خدمات منزلية بعملة Pi</title>
 <link rel="stylesheet" href="styles.css">
+<script>
+// الوضع الداكن: يتبع النظام افتراضياً، واختيار المستخدم يتخزن محلياً
+(function () {
+  try {
+    var t = localStorage.getItem("fixer_theme");
+    if (t === "dark" || (t !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.dataset.theme = "dark";
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <div id="app">
   <header id="topbar" class="hidden">
     <div class="brand">FIXER <span class="pi-badge">π</span></div>
+    <button id="theme-toggle" title="الوضع الداكن / Dark mode" aria-label="تبديل الوضع الداكن">🌙</button>
     <nav id="main-nav"></nav>
     <div id="user-chip"></div>
   </header>
@@ -30,6 +42,20 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
+<script>
+// زر الوضع الداكن
+(function () {
+  var b = document.getElementById("theme-toggle");
+  var paint = function () { b.textContent = document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙"; };
+  b.onclick = function () {
+    var dark = document.documentElement.dataset.theme === "dark";
+    if (dark) { delete document.documentElement.dataset.theme; localStorage.setItem("fixer_theme", "light"); }
+    else { document.documentElement.dataset.theme = "dark"; localStorage.setItem("fixer_theme", "dark"); }
+    paint();
+  };
+  paint();
+})();
+</script>
 <script src="firebase-config.js"></script>
 <script src="data.js"></script>
 <script src="pi.js"></script>
@@ -37,6 +63,7 @@
 <script src="app.js"></script>
 <script src="i18n.js"></script>
 <script src="features.js"></script>
+<script src="assets/welcome-tech.js"></script>
 <script src="features2.js"></script>
 </body>
 </html>
