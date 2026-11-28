@@ -103,18 +103,21 @@ const App = {
   // ---------- الخدمات ----------
   viewHome() {
     const s = document.getElementById("screen");
+    const tt = (typeof t === "function") ? t : (ar, en) => ar;
+    const photo = (typeof App.svcPhoto === "function")
+      ? App.svcPhoto
+      : (key) => `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${svcIconImg(serviceByKey(key) || { icon: "🛠️" })}</div></div>`;
     s.innerHTML = `
       ${DEMO_MODE ? `<div class="demo-banner">🧪 وضع العرض التجريبي — البيانات مش حقيقية</div>` : ""}
       <div class="section-title">اختار الخدمة اللي محتاجها</div>
-      <div class="grid">
+      <div class="grid fx2-svc-grid fx2-home-grid">
         ${SERVICE_CATALOG.map(svc => `
-          <div class="svc-card" data-key="${svc.key}">
-            <div class="icon">${svcIconImg(svc)}</div>
-            <div class="name">${svc.ar}</div>
-            <div class="price">يبدأ من ${svc.basePrice} π</div>
+          <div class="fx2-svc-card" data-key="${svc.key}">
+            ${photo(svc.key)}
+            <div class="fx2-svc-info"><b>${tt(svc.ar, svc.en)}</b><span>يبدأ من ${svc.basePrice} π</span></div>
           </div>`).join("")}
       </div>`;
-    s.querySelectorAll(".svc-card").forEach(c => c.onclick = () => this.go("providers", c.dataset.key));
+    s.querySelectorAll(".fx2-svc-card").forEach(c => c.onclick = () => this.go("providers", c.dataset.key));
   },
 
   // ---------- مقدمو الخدمة ----------
