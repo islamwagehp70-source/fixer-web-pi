@@ -3,6 +3,10 @@
 
 const COMMISSION_RATE = 0.05; // نفس ServiceCatalog.commissionRate — يتغير من الأدمن لاحقا
 
+// مؤقتًا للتجربة: سعر موحد 5π لكل الخدمات — للرجوع للأسعار الأصلية خلّي USE_FLAT_PRICE = false
+const USE_FLAT_PRICE = true;
+const FLAT_PRICE_PI = 5;
+
 const SERVICE_CATALOG = [
   { key: "cleaningWorkers",     ar: "عاملات نظافة",          en: "Cleaning Workers",            icon: "🧹", basePrice: 150, isLive: true },
   { key: "plumbing",            ar: "سباكة",                 en: "Plumbing",                    icon: "🔧", basePrice: 200, isLive: true },
@@ -23,6 +27,8 @@ const SERVICE_CATALOG = [
   { key: "emergencyElectrician",ar: "كهربائي طوارئ ٢٤ ساعة", en: "24h Emergency Electrician",   icon: "⚡", basePrice: 350, isLive: true },
   { key: "locksmith",           ar: "نجار أقفال",            en: "Locksmith",                   icon: "🔑", basePrice: 200, isLive: true },
 ];
+
+if (USE_FLAT_PRICE) SERVICE_CATALOG.forEach(s => { s.basePrice = FLAT_PRICE_PI; });
 
 // نفس منطق priceFor في التطبيق
 function priceFor(specialtyKey) {
