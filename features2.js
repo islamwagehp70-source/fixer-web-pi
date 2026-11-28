@@ -287,6 +287,12 @@
   .fx2-suggest b{color:#8a5a00;font-size:13.5px}
   [data-theme="dark"] .fx2-suggest b{color:#FFC53D}
   .fx2-suggest span{color:#999;font-size:11.5px}
+  /* نسخة أصغر للرئيسية — نفس الكروت بالصور */
+  .fx2-home-grid .fx2-svc-photo{aspect-ratio:16/10}
+  .fx2-home-grid .fx2-svc-fb svg{width:44px;height:44px}
+  .fx2-home-grid .fx2-svc-info{padding:8px 10px 10px}
+  .fx2-home-grid .fx2-svc-info b{font-size:13px}
+  .fx2-home-grid .fx2-svc-info span{font-size:11.5px}
   `;
   const stEl = document.createElement("style"); stEl.textContent = css; document.head.appendChild(stEl);
 
@@ -296,6 +302,8 @@
     const src = (typeof SVC_PHOTOS !== "undefined" && SVC_PHOTOS[key]) || ("assets/services/" + key + ".jpg");
     return `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${iconSvg}</div><img src="${src}" alt="" loading="lazy" onerror="this.remove()"></div>`;
   }
+
+  App.svcPhoto = svcPhoto; // مشاركة مع الصفحة الرئيسية (app.js viewHome)
 
   App.viewMyServices = function () {
     const s = document.getElementById("screen");
