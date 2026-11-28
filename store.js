@@ -98,7 +98,7 @@ const Store = {
       notes: notes || "",
       statusKey: "statusPending",
       price,
-      commissionRate: COMMISSION_RATE,
+      commissionRate,
       commissionAmount: commission,
       providerNetAmount: providerNet,
       distanceKm: distanceKm || null,
@@ -208,5 +208,55 @@ const Store = {
     const snap = await db().collection("notifications").where("userId", "==", userId).get();
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  },
+
+  // ---------- الإدارة ----------
+  // التحقق من الأدمن: مستند admins/{uid} — نفس نمط التطبيق
+  async isAdmin(uid) {
+    if (DEMO_MODE || !db()) return true; // وضع العرض: أدمن دائما للتجربة
+    try {
+      const d = await db().collection("admins").doc(uid).get();
+      return d.exists;
+    } catch (_) { return false; }
+  },
+
+  async allOrders() {
+    if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.slice(); }
+    const snap = await db().collection("orders").get();
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  },
+
+  async adminStats() {
+    const orders = await this.allOrders();
+    const done = orders.filter(o => o.statusKey === "statusCompleted");
+    const paid = orders.filter(o => o.isPaid);
+    const sum = (arr, f) => arr.reduce((t, o) => t + (Number(f(o)) || 0), 0);
+    return {
+      total: orders.length,
+      pending: orders.filter(o => o.statusKey === "statusPending").length,
+      inProgress: orders.filter(o => o.statusKey === "statusInProgress").length,
+      completed: done.length,
+      cancelled: orders.filter(o => o.statusKey === "statusCancelled").length,
+      paidCount: paid.length,
+      revenue: sum(paid, o => o.price),
+      commission: sum(paid, o => o.commissionAmount),
+    };
+  },
+
+  // نسبة العمولة من config/global — الافتراضي 5% زي التطبيق
+  async getCommissionRate() {
+    if (DEMO_MODE || !db()) return this._demo.commissionRate || COMMISSION_RATE;
+    try {
+      const d = await db().collection("config").doc("global").get();
+      const r = d.exists ? d.data().commissionRate : null;
+      return (typeof r === "number" && r >= 0 && r <= 0.5) ? r : COMMISSION_RATE;
+    } catch (_) { return COMMISSION_RATE; }
+  },
+
+  async setCommissionRate(rate) {
+    if (typeof rate !== "number" || !(rate >= 0 && rate <= 0.5)) throw new Error("نسبة غير صالحة");
+    if (DEMO_MODE || !db()) { this._demo.commissionRate = rate; return; }
+    await db().collection("config").doc("global").set({ commissionRate: rate, updatedAt: serverTimestamp() }, { merge: true });
   },
 };
