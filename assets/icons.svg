@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .n{fill:none;stroke:#002048;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .nf{fill:#002048;stroke:none}
+      .g{fill:#F8B020;stroke:none}
+      .gn{fill:none;stroke:#F8B020;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .w{fill:#FFFFFF;stroke:none}
+    </style>
+  </defs>
+
+  <symbol id="i-cleaningWorkers" viewBox="0 0 48 48">
+    <path class="n" d="M33 6 L20 25"/>
+    <path class="n" d="M14 24 h13 l3 14 c-4 4 -14 4 -17 0 z"/>
+    <path class="g" d="M14 24 h13 l1 4 h-15 z"/>
+    <path class="n" d="M16 34 l1 5 M21 34.5 l.5 5 M26 34 l-1 5"/>
+  </symbol>
+
+  <symbol id="i-plumbing" viewBox="0 0 48 48">
+    <path class="n" d="M13 38 L29 22"/>
+    <path class="n" d="M27 12 a9 9 0 1 0 9 9 l-6 1 -3 -3 1 -6 z"/>
+    <path class="g" d="M27.5 10.5 a9 9 0 0 1 9 9 l-2 .3 a7 7 0 0 0 -7 -7 z"/>
+  </symbol>
+
+  <symbol id="i-electrical" viewBox="0 0 48 48">
+    <path class="n" d="M24 7 a10 10 0 0 1 10 10 c0 4 -2.5 6 -4 8.5 -1 1.7 -1.5 3 -1.5 4.5 h-9 c0 -1.5 -.5 -2.8 -1.5 -4.5 -1.5 -2.5 -4 -4.5 -4 -8.5 a10 10 0 0 1 10 -10 z"/>
+    <path class="n" d="M20 34 h8 M21 38.5 h6 M23 43 h2"/>
+    <path class="g" d="M24 14 l-4 6 h4 l-2 6 6 -8 h-4 l2 -4 z"/>
+  </symbol>
+
+  <symbol id="i-carpentry" viewBox="0 0 48 48">
+    <path class="n" d="M6 34 L30 12 h12 v8 L22 38 l-3 -3 -2 3 -3 -3 -2 3 -3 -3 z"/>
+    <circle class="g" cx="33" cy="18" r="2.5"/>
+  </symbol>
+
+  <symbol id="i-hvac" viewBox="0 0 48 48">
+    <path class="n" d="M24 6 V42 M8.4 15 L39.6 33 M8.4 33 L39.6 15"/>
+    <path class="n" d="M19 9.5 L24 14 L29 9.5 M19 38.5 L24 34 L29 38.5"/>
+    <path class="n" d="M12.5 20 L19 20.5 L16.5 14 M35.5 28 L29 27.5 L31.5 34 M16.5 34 L19 27.5 L12.5 28 M31.5 14 L29 20.5 L35.5 20"/>
+    <circle class="g" cx="24" cy="24" r="3.5"/>
+  </symbol>
+
+  <symbol id="i-painting" viewBox="0 0 48 48">
+    <rect class="n" x="6" y="8" width="24" height="10" rx="3"/>
+    <path class="g" d="M7 9.5 h22 a2 2 0 0 1 2 2 v2 h-26 v-2 a2 2 0 0 1 2 -2 z"/>
+    <path class="n" d="M30 13 h6 v8 l-10 4 v5"/>
+    <rect class="n" x="22" y="30" width="8" height="12" rx="3"/>
+  </symbol>
+
+  <symbol id="i-applianceRepair" viewBox="0 0 48 48">
+    <rect class="n" x="9" y="6" width="30" height="36" rx="4"/>
+    <path class="n" d="M9 14 h30"/>
+    <circle class="n" cx="24" cy="27" r="8"/>
+    <path class="n" d="M20 27 c1.5 -2.5 6.5 -2.5 8 0"/>
+    <circle class="g" cx="14" cy="10" r="1.8"/>
+    <circle class="g" cx="20" cy="10" r="1.8"/>
+  </symbol>
+
+  <symbol id="i-glassAluminum" viewBox="0 0 48 48">
+    <rect class="n" x="8" y="6" width="32" height="36" rx="2"/>
+    <path class="n" d="M24 6 V42 M8 24 H40"/>
+    <path class="gn" d="M13 19 l5 -8 M29 19 l5 -8"/>
+  </symbol>
+
+  <symbol id="i-carpetCleaning" viewBox="0 0 48 48">
+    <circle class="n" cx="18" cy="24" r="12"/>
+    <path class="n" d="M18 16 a8 8 0 1 1 -8 8"/>
+    <path class="n" d="M18 21 a3 3 0 1 0 3 3"/>
+    <path class="n" d="M30 12 h10 M30 20 h10 M30 28 h10 M30 36 h10"/>
+    <circle class="g" cx="36" cy="12" r="2"/><circle class="g" cx="36" cy="20" r="2"/><circle class="g" cx="36" cy="28" r="2"/><circle class="g" cx="36" cy="36" r="2"/>
+  </symbol>
+
+  <symbol id="i-facadeCleaning" viewBox="0 0 48 48">
+    <path class="n" d="M10 42 V14 l10 -8 10 8 v28"/>
+    <path class="n" d="M6 42 h28"/>
+    <path class="n" d="M16 20 h4 M24 20 h4 M16 27 h4 M24 27 h4 M16 34 h4 M24 34 h4"/>
+    <path class="g" d="M38 8 l1.6 4.2 4.2 1.6 -4.2 1.6 -1.6 4.2 -1.6 -4.2 -4.2 -1.6 4.2 -1.6 z"/>
+    <path class="n" d="M34 30 l6 6 M40 30 l-6 6"/>
+  </symbol>
+
+  <symbol id="i-waterTankCleaning" viewBox="0 0 48 48">
+    <ellipse class="n" cx="24" cy="10" rx="13" ry="4"/>
+    <path class="n" d="M11 10 v26 c0 2.2 5.8 4 13 4 s13 -1.8 13 -4 V10"/>
+    <path class="n" d="M11 24 c4 2 8 -2 13 0 s9 -2 13 0"/>
+    <path class="g" d="M24 16 c2.5 3 4 5 4 7 a4 4 0 1 1 -8 0 c0 -2 1.5 -4 4 -7 z"/>
+  </symbol>
+
+  <symbol id="i-pestControl" viewBox="0 0 48 48">
+    <ellipse class="n" cx="24" cy="28" rx="9" ry="11"/>
+    <circle class="n" cx="24" cy="13" r="4"/>
+    <path class="n" d="M24 19 V39"/>
+    <path class="n" d="M15 24 l-7 -3 M15 30 l-8 2 M16 36 l-6 5 M33 24 l7 -3 M33 30 l8 2 M32 36 l6 5"/>
+    <path class="n" d="M21 10 l-3 -4 M27 10 l3 -4"/>
+    <path class="g" d="M20 24 h8 v3 h-8 z"/>
+  </symbol>
+
+  <symbol id="i-moving" viewBox="0 0 48 48">
+    <path class="n" d="M4 12 h24 v20 H4 z"/>
+    <path class="n" d="M28 18 h9 l7 7 v7 h-16 z"/>
+    <path class="n" d="M37 18 v7 h7"/>
+    <circle class="n" cx="12" cy="34" r="4"/>
+    <circle class="n" cx="36" cy="34" r="4"/>
+    <circle class="g" cx="12" cy="34" r="1.6"/><circle class="g" cx="36" cy="34" r="1.6"/>
+  </symbol>
+
+  <symbol id="i-gardenMaintenance" viewBox="0 0 48 48">
+    <path class="n" d="M24 42 V22"/>
+    <path class="n" d="M24 22 C24 12 32 6 42 6 C42 18 34 24 24 22 z"/>
+    <path class="n" d="M24 30 C24 22 18 17 9 17 C9 26 16 31 24 30 z"/>
+    <path class="gn" d="M28 18 l8 -7"/>
+  </symbol>
+
+  <symbol id="i-carWash" viewBox="0 0 48 48">
+    <path class="n" d="M8 30 l3 -10 c.5 -1.5 1.5 -2 3 -2 h20 c1.5 0 2.5 .5 3 2 l3 10"/>
+    <path class="n" d="M6 30 h36 v8 H6 z"/>
+    <path class="n" d="M14 34 h4 M30 34 h4"/>
+    <circle class="gn" cx="14" cy="9" r="2.5"/><circle class="gn" cx="26" cy="6" r="2"/><circle class="gn" cx="35" cy="10" r="2.5"/>
+  </symbol>
+
+  <symbol id="i-emergencyPlumber" viewBox="0 0 48 48">
+    <path class="n" d="M9 40 L23 26"/>
+    <path class="n" d="M22 15 a7.5 7.5 0 1 0 7.5 7.5 l-5 1 -2.5 -2.5 1 -5 z"/>
+    <circle class="n" cx="35" cy="35" r="8"/>
+    <path class="n" d="M35 30 v5 l3.5 2"/>
+    <circle class="g" cx="35" cy="35" r="1.6"/>
+  </symbol>
+
+  <symbol id="i-emergencyElectrician" viewBox="0 0 48 48">
+    <path class="g" d="M26 4 L12 26 h8 l-4 18 16 -24 h-9 l6 -16 z"/>
+    <path class="n" d="M26 4 L12 26 h8 l-4 18 16 -24 h-9 l6 -16 z"/>
+    <path class="n" d="M40 10 a8 8 0 0 1 0 12 M40 16 a4 4 0 0 1 0 4"/>
+  </symbol>
+
+  <symbol id="i-locksmith" viewBox="0 0 48 48">
+    <circle class="n" cx="15" cy="15" r="8"/>
+    <circle class="g" cx="15" cy="15" r="2.5"/>
+    <path class="n" d="M21 21 L38 38"/>
+    <path class="n" d="M31 32 l5 -5 M35 36 l4 -4"/>
+  </symbol>
+</svg>
