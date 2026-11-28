@@ -6,8 +6,8 @@
 const SANDBOX_MODE = true;
 
 // رابط الباك إند الخاص بمدفوعات Pi (fixer-pi-backend.-) — approve/complete
-// يتحدد عند النشر؛ فاضي الآن لحد ما يتستضاف
-const PI_BACKEND_URL = "";
+// منشور على Vercel (خطة مجانية) — https://fixer-pi-backend.vercel.app
+const PI_BACKEND_URL = "https://fixer-pi-backend.vercel.app";
 
 const PiAuth = {
   available: false,
