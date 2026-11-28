@@ -118,7 +118,7 @@
       localStorage.setItem("fixer_role", b.dataset.role);
       d.classList.add("hide");
       setTimeout(() => d.remove(), 300);
-      if (b.dataset.role === "provider") renderProvider();
+      if (window.App && App.renderShell) { App.renderShell(); App.go("home"); }
     });
   }
 
@@ -147,6 +147,14 @@
         <div class="fx2-stat"><b id="fx2-acc-count">${accepted.length}</b><span>${t("طلباتي الجارية", "My active jobs")}</span></div>
         <div class="fx2-stat"><b>142.5 π</b><span>${t("أرباح الأسبوع", "This week's earnings")}</span></div>
         <div class="fx2-stat"><b>⭐ 4.8</b><span>${t("تقييمي", "My rating")}</span></div>
+      </div>
+      <div class="fx2-home-cards">
+        <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
+        <button data-tb="mine"><span class="ci">📋</span>${t("شغلي", "My jobs")}</button>
+        <button data-tb="acct"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
+        <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
+        <button data-tb="acct"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
+        <button data-go="myServices"><span class="ci">🧰</span>${t("خدماتي", "My services")}</button>
       </div>
       <div class="fx2-tabs">
         <button class="fx2-tab active" data-tab="new">${t("طلبات جديدة", "New")}</button>
@@ -235,27 +243,17 @@
       s.querySelectorAll(".fx2-tab").forEach(x => x.classList.toggle("active", x === b));
       tabs[b.dataset.tab]();
     });
+    s.querySelectorAll(".fx2-home-cards [data-go]").forEach(b => b.onclick = () => App.go(b.dataset.go));
+    s.querySelectorAll(".fx2-home-cards [data-tb]").forEach(b => b.onclick = () => {
+      const tb = s.querySelector(`.fx2-tab[data-tab="${b.dataset.tb}"]`);
+      if (tb) tb.click();
+    });
     tabNew();
   }
+  App.viewProviderHome = renderProvider;
 
-  // ---------- التكامل مع دورة الرسم ----------
-  let busy2 = false;
-  function sync() {
-    if (busy2) return;
-    busy2 = true;
-    try {
-      if (isProvider() && document.querySelector("#screen .grid")) {
-        document.querySelectorAll(".fx-urgent").forEach(x => x.remove());
-        const nb = document.getElementById("fx-nearby");
-        if (nb) nb.closest(".fx").remove();
-        renderProvider();
-      }
-    } finally { busy2 = false; }
-  }
-
+  // اختيار الدور بقى موجّه من الراوتينج نفسه (viewHome بيفصل عميل/فني) — مفيش خطف للشاشة
   showSplash();
-  setInterval(sync, 1200);
-  setTimeout(sync, 500);
 })();
 
 // مرحلة 5ب: تبويب "خدماتي" (18 كارت بصور فنيين) + اقتراح خدمة + رابط الإدارة في حسابي
@@ -293,6 +291,22 @@
   .fx2-home-grid .fx2-svc-info{padding:8px 10px 10px}
   .fx2-home-grid .fx2-svc-info b{font-size:13px}
   .fx2-home-grid .fx2-svc-info span{font-size:11.5px}
+  /* كروت دور الفني في لوحته */
+  .fx2-home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .fx2-home-cards button{background:var(--surface);border:1px solid var(--border);border-bottom:3px solid var(--depth-light);
+    border-radius:16px;padding:12px 6px;font-family:inherit;font-size:12px;font-weight:800;color:var(--text);
+    cursor:pointer;box-shadow:0 8px 18px var(--shadow);display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .1s}
+  .fx2-home-cards button:active{transform:translateY(2px)}
+  .fx2-home-cards .ci{font-size:22px}
+  /* اختيار الدور: كارتين كبار */
+  .fx2-role-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px}
+  .fx2-role-card h2,.fx2-role-card p{grid-column:1/-1;text-align:center}
+  .fx2-role-card p{margin-bottom:6px}
+  .fx2-role-opt{flex-direction:column;justify-content:center;text-align:center;padding:18px 8px;gap:10px}
+  .fx2-role-opt .ico{width:84px;height:84px}
+  .fx2-role-opt .fx2-chev{display:none}
+  .fx2-role-opt b{font-size:15.5px}
+  .fx2-role-opt span{font-size:11.5px}
   `;
   const stEl = document.createElement("style"); stEl.textContent = css; document.head.appendChild(stEl);
 
