@@ -2,25 +2,25 @@
 
 /* ===== FIXER design system (لوحة التصميم + بنفسجي Pi) ===== */
 :root {
-  --primary: #6B21A8;
-  --pi-purple: #581C87;
-  --primary-dark: #581C87;
-  --primary-light: #A855F7;
-  --gold: #F59E0B;
+  --primary: #002048;
+  --pi-purple: #001838;
+  --primary-dark: #001838;
+  --primary-light: #4A6FA5;
+  --gold: #F8B020;
   --bg: #FFFFFF;
   --surface: #FFFFFF;
   --text: #1F1F1F;
   --text-2: #666666;
   --success: #4CAF50;
   --error: #FF6B6B;
-  --warning: #F59E0B;
+  --warning: #F8B020;
   --info: #2196F3;
   --border: #E0E0E0;
-  --divider: #F0EEFA;
+  --divider: #F2F5FB;
   --disabled: #BDBDBD;
   --shadow: rgba(60,30,90,.08);
-  --depth-primary: #4C1D95;
-  --depth-gold: #B45309;
+  --depth-primary: #12325E;
+  --depth-gold: #C07F00;
   --depth-light: #D8D5E3;
   --depth-danger: #BF5050;
   --radius-card: 18px;
@@ -58,14 +58,14 @@ body {
   background: var(--gold);
   color: var(--pi-purple); font-size: 15px; font-weight: 700;
 }
-#user-chip { font-size: 13px; color: #E9E2FA; margin-inline-start: auto; }
+#user-chip { font-size: 13px; color: #E4EAF6; margin-inline-start: auto; }
 #user-chip b { color: var(--gold); }
 
 /* ===== شريط التنقل السفلي ===== */
 #main-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
   display: flex; justify-content: space-around; align-items: stretch;
-  background: #3B0764;
+  background: #001228;
   border-top: none;
   box-shadow: 0 -3px 14px rgba(40,15,60,.25);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -74,7 +74,7 @@ body {
   background: none; border: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 6px 4px 4px; min-width: 52px; flex: 1;
-  color: #C4B5FD; font-family: 'Tajawal', sans-serif;
+  color: #B9C8E4; font-family: 'Tajawal', sans-serif;
   font-size: 11px; font-weight: 700;
   border-radius: 14px;
 }
@@ -195,7 +195,7 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 .order-price { color: var(--primary); font-weight: 700; }
 
 .st { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-.st-pending { background: #FEF3C7; color: #92400E; }
+.st-pending { background: #FEF0C8; color: #B07500; }
 .st-progress { background: #E8F2FE; color: #1877D6; }
 .st-done { background: #E8F6EC; color: #2E9E4F; }
 .st-cancel { background: #FDECEC; color: #DE5252; }
@@ -247,7 +247,7 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 .summary-row:last-child { border-bottom: none; }
 .summary-row.total { font-weight: 800; color: var(--primary); font-size: 16px; }
 .demo-banner {
-  background: #FEF3C7; color: #92400E; border: 1px solid var(--gold);
+  background: #FEF0C8; color: #B07500; border: 1px solid var(--gold);
   border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 18px; text-align: center;
 }
 .notif-card.unread { border-inline-start: 3px solid var(--primary); }
@@ -256,15 +256,15 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 
 /* ===== مرحلة 4: شاشات لوحة التصميم ===== */
 .fx-urgent {
-  background: linear-gradient(135deg, var(--gold), #FBBF24);
+  background: linear-gradient(135deg, var(--gold), #FFC53D);
   border-radius: 27px;
   box-shadow: 0 8px 18px rgba(255,179,0,.28);
   padding: 18px 20px; margin-bottom: 6px; cursor: pointer;
   transition: transform .15s;
 }
 .fx-urgent:hover { transform: translateY(-2px); }
-.fx-urgent-title { font-size: 17px; font-weight: 800; color: #451A03; }
-.fx-urgent-sub { font-size: 13px; color: #78350F; margin-top: 3px; font-weight: 500; }
+.fx-urgent-title { font-size: 17px; font-weight: 800; color: #4A3000; }
+.fx-urgent-sub { font-size: 13px; color: #7A5200; margin-top: 3px; font-weight: 500; }
 
 .fx-nearby { display: grid; gap: 12px; }
 .fx-near-card { display: flex; align-items: center; gap: 12px; cursor: pointer; }
@@ -285,7 +285,7 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 .fx-chat-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .fx-map {
   position: relative; height: 140px; border-radius: 18px; overflow: hidden;
-  background: linear-gradient(135deg, #EDE7FB, #E2D9F7);
+  background: linear-gradient(135deg, #E8EEF7, #D5E0F0);
   border: 1px solid var(--divider); margin-bottom: 14px;
 }
 .fx-map-label {
@@ -319,6 +319,6 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 
 /* صور الفنيين — خانة دائرية تستقبل الصور الحقيقية (assets/techs/<uid>.jpg) مع بديل محايد */
 .fx-ava { position: relative; width: 54px; height: 54px; border-radius: 50%; overflow: hidden;
-  background: #EDE7FB; display: flex; align-items: center; justify-content: center;
-  font-size: 24px; flex-shrink: 0; border: 2px solid #E2D9F7; }
+  background: #E8EEF7; display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0; border: 2px solid #D5E0F0; }
 .fx-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
