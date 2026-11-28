@@ -98,7 +98,7 @@ const Store = {
       notes: notes || "",
       statusKey: "statusPending",
       price,
-      commissionRate,
+      commissionRate: COMMISSION_RATE,
       commissionAmount: commission,
       providerNetAmount: providerNet,
       distanceKm: distanceKm || null,
