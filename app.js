@@ -45,6 +45,8 @@ const App = {
         if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
         // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
         const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
+        // دخول Firebase بتوكن مخصص من الباك إند (pi_<uid>) — مطلوب لقواعد Firestore قبل أي قراءة
+                await PiAuth.signInToFirebase();
         await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
       } catch (e) { toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
     };
