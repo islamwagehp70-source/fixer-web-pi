@@ -75,7 +75,7 @@ const App = {
       <button data-r="orders">طلباتي</button>
       <button data-r="incoming">الطلبات الواردة</button>
       <button data-r="notifications">الإشعارات</button>
-      <button data-r="admin">الإدارة</button>
+      <button data-r="myServices">خدماتي</button>
       <button data-r="profile">حسابي</button>`;
     nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
     document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
@@ -88,6 +88,7 @@ const App = {
       b.classList.toggle("active", b.dataset.r === route));
     const fn = {
       home: () => this.viewHome(),
+      myServices: () => this.viewMyServices(),
       providers: () => this.viewProviders(arg),
       orders: () => this.viewOrders(),
       incoming: () => this.viewIncoming(),
