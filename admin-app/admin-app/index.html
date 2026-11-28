@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة إدارة المُنقذ</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{min-height:100vh;background:var(--bg,#F4F6FB)}
+  #screen{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+  .adm-login{max-width:380px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--border);
+    border-bottom:3px solid var(--depth-light);border-radius:20px;padding:26px 22px;
+    box-shadow:0 14px 30px var(--shadow)}
+  .adm-login h1{font-size:20px;color:var(--primary);margin:0 0 4px;text-align:center}
+  .adm-login .adm-sub{text-align:center;color:#8a8f9c;font-size:12.5px;margin-bottom:18px}
+  .adm-login .field{margin-bottom:12px}
+  .adm-login label{display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--text)}
+  .adm-login input{width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:12px;
+    padding:11px 13px;font-size:14px;font-family:inherit;background:var(--bg);color:var(--text);direction:ltr;text-align:left}
+  .adm-login input:focus{outline:none;border-color:var(--primary)}
+  .adm-login button{width:100%;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:800;
+    font-family:inherit;cursor:pointer;background:linear-gradient(180deg,#12325E,#002048);color:#fff;
+    border-bottom:3px solid #001228}
+  .adm-login button:active{transform:translateY(2px);border-bottom-width:1px}
+  #adm-topbar{max-width:860px;margin:0 auto;padding:14px 14px 0;display:flex;align-items:center;justify-content:space-between}
+  #adm-topbar .brand{font-weight:800;font-size:17px;color:var(--primary)}
+  #adm-topbar .brand span{color:#E89800}
+  #adm-signout{background:none;border:1px solid var(--border);border-radius:999px;padding:6px 14px;
+    font-size:12px;font-weight:700;cursor:pointer;color:#8a8f9c;font-family:inherit}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="adm-login" id="adm-login">
+  <h1>🛠️ لوحة إدارة <span style="color:#E89800">المُنقذ</span></h1>
+  <div class="adm-sub">دخول المالك فقط — مفيش تسجيل جديد</div>
+  <div class="field"><label>البريد الإلكتروني</label><input id="adm-email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+  <div class="field"><label>كلمة السر</label><input id="adm-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <button id="adm-go">دخول</button>
+</div>
+<div id="adm-topbar" class="hidden">
+  <div class="brand">🛠️ إدارة <span>المُنقذ</span></div>
+  <button id="adm-signout">تسجيل خروج</button>
+</div>
+<div id="screen"></div>
+<div id="toast" class="hidden"></div>
+<div id="modal-backdrop" class="hidden"><div id="modal"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="admin-shell.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
