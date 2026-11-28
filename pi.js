@@ -12,6 +12,7 @@ const PI_BACKEND_URL = "https://fixer-pi-backend.vercel.app";
 const PiAuth = {
   available: false,
   user: null, // { uid, username }
+  accessToken: null,
 
   init() {
     try {
@@ -33,11 +34,27 @@ const PiAuth = {
       if (!this.available) return reject(new Error("Pi SDK غير متاح — افتح التطبيق من Pi Browser"));
       Pi.authenticate(["payments", "username"], onIncompletePaymentFound || (() => {}))
         .then(auth => {
+          this.accessToken = auth.accessToken || null;
           this.user = { uid: auth.user.uid, username: auth.user.username };
           resolve(this.user);
         })
         .catch(reject);
     });
+  },
+
+  // المرحلة ب: استبدال accessToken بتاع Pi بتوكن Firebase مخصص من الباك إند
+  // ودخول Firebase بنفس المُعرّف pi_<uid> عشان قواعد Firestore تشتغل زي تطبيق الموبايل
+  async signInToFirebase() {
+    if (!this.accessToken) throw new Error("مفيش accessToken من Pi — سجل الدخول الأول");
+    const res = await fetch(PI_BACKEND_URL + "/auth/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: this.accessToken }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.firebaseToken) {
+      throw new Error("فشل التحقق من الهوية على السيرفر (" + (data.error || res.status) + ")");
+    }
+    await firebase.auth().signInWithCustomToken(data.firebaseToken);
   },
 
   // إنشاء دفعة Pi — نفس callbacks صفحة التجربة
