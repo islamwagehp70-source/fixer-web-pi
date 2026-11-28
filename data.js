@@ -1,0 +1,54 @@
+// كتالوج الخدمات والنصوص — منقول حرفيا من fixer-flutter-app:
+// lib/features/services/data/service_catalog.dart + lib/core/localization/app_strings.dart
+
+const COMMISSION_RATE = 0.05; // نفس ServiceCatalog.commissionRate — يتغير من الأدمن لاحقا
+
+const SERVICE_CATALOG = [
+  { key: "cleaningWorkers",     ar: "عاملات نظافة",          en: "Cleaning Workers",            icon: "🧹", basePrice: 150, isLive: true },
+  { key: "plumbing",            ar: "سباكة",                 en: "Plumbing",                    icon: "🔧", basePrice: 200, isLive: true },
+  { key: "electrical",          ar: "كهرباء",                en: "Electrical",                  icon: "💡", basePrice: 200, isLive: true },
+  { key: "carpentry",           ar: "نجارة",                 en: "Carpentry",                   icon: "🪚", basePrice: 250, isLive: true },
+  { key: "hvac",                ar: "تكييف وتبريد",          en: "AC & Cooling",                icon: "❄️", basePrice: 300, isLive: true },
+  { key: "painting",            ar: "دهانات وديكور",         en: "Painting & Decor",            icon: "🎨", basePrice: 400, isLive: true },
+  { key: "applianceRepair",     ar: "صيانة أجهزة كهربائية",  en: "Appliance Repair",            icon: "🔌", basePrice: 250, isLive: true },
+  { key: "glassAluminum",       ar: "زجاج وألوميتال",        en: "Glass & Aluminum",            icon: "🪟", basePrice: 350, isLive: true },
+  { key: "carpetCleaning",      ar: "تنظيف سجاد وموكيت",     en: "Carpet Cleaning",             icon: "🧶", basePrice: 200, isLive: true },
+  { key: "facadeCleaning",      ar: "تنظيف واجهات وزجاج",    en: "Facade & Window Cleaning",    icon: "🏢", basePrice: 300, isLive: true },
+  { key: "waterTankCleaning",   ar: "تنظيف خزانات",          en: "Water Tank Cleaning",         icon: "🛢️", basePrice: 250, isLive: true },
+  { key: "pestControl",         ar: "مكافحة حشرات",          en: "Pest Control",                icon: "🐜", basePrice: 300, isLive: true },
+  { key: "moving",              ar: "نقل وتركيب عفش",        en: "Moving & Furniture Assembly", icon: "🚚", basePrice: 500, isLive: true },
+  { key: "gardenMaintenance",   ar: "صيانة حدائق",           en: "Garden Maintenance",          icon: "🌿", basePrice: 200, isLive: true },
+  { key: "carWash",             ar: "غسيل سيارات منزلي",     en: "Home Car Wash",               icon: "🚗", basePrice: 100, isLive: true },
+  { key: "emergencyPlumber",    ar: "سباك طوارئ ٢٤ ساعة",    en: "24h Emergency Plumber",       icon: "🚨", basePrice: 350, isLive: true },
+  { key: "emergencyElectrician",ar: "كهربائي طوارئ ٢٤ ساعة", en: "24h Emergency Electrician",   icon: "⚡", basePrice: 350, isLive: true },
+  { key: "locksmith",           ar: "نجار أقفال",            en: "Locksmith",                   icon: "🔑", basePrice: 200, isLive: true },
+];
+
+// نفس منطق priceFor في التطبيق
+function priceFor(specialtyKey) {
+  const match = SERVICE_CATALOG.find(s => s.key === specialtyKey) ||
+                (specialtyKey === "cleaning" ? SERVICE_CATALOG.find(s => s.key === "cleaningWorkers") : null);
+  return match ? match.basePrice : 150;
+}
+
+function serviceByKey(key) {
+  return SERVICE_CATALOG.find(s => s.key === key) || null;
+}
+
+// مفاتيح الحالات — نفس statusKey في التطبيق
+const ORDER_STATUSES = {
+  statusPending:    { ar: "قيد الانتظار",  en: "Pending",     css: "st-pending" },
+  statusInProgress: { ar: "جارٍ التنفيذ",  en: "In Progress", css: "st-progress" },
+  statusCompleted:  { ar: "مكتمل",         en: "Completed",   css: "st-done" },
+  statusCancelled:  { ar: "ملغية",         en: "Cancelled",   css: "st-cancel" },
+};
+
+const STR = {
+  appTagline: "خدمات منزلية موثوقة — الدفع بعملة Pi فقط",
+  newOrder: "طلب جديد",
+  reviewOrder: "راجع تفاصيل الطلب",
+  orderUpdated: "تحديث الطلب",
+  orderUpdatedBody: "تم تحديث حالة طلبك",
+  paymentConfirm: "تأكيد الدفع",
+  paymentConfirmBody: "تم تأكيد الدفع",
+};
