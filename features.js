@@ -227,7 +227,9 @@
         b.style.marginTop = "14px";
         b.textContent = "🎁 " + t("المكافآت ونقاطي", "Rewards & my points");
         b.onclick = viewRewards;
-        psave.closest(".card").after(b);
+        const scr = document.getElementById("screen");
+        if (scr) scr.appendChild(b); else psave.closest(".card").after(b);
+        if (window.FX2 && typeof FX2.pinBottom === "function") FX2.pinBottom();
       }
       // تفاصيل الطلب: زر الشات
       const m = location.hash.match(/^#\/orderDetails\/(.+)$/);

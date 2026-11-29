@@ -407,6 +407,7 @@
         ${done.length ? done.slice(0, 8).map(o => { const sv = serviceByKey(o.specialtyKey); return `<div class="fx2-req-meta">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey)} — ${escH(o.clientName || "")} · ${o.price} π · <span class="${o.isPaid ? "" : ""}" style="color:${o.isPaid ? "#1d7a3a" : "#B07500"}">${o.isPaid ? t("مدفوع ✓", "Paid ✓") : t("غير مدفوع", "Unpaid")}</span></div>`; }).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش شغل مكتمل", "No completed jobs yet")}</div>`}</div>`;
       const vb = document.getElementById("fx2-verif-btn");
       if (vb) vb.onclick = () => { App.go("home"); };
+      body.appendChild(logoutBtn());
     };
     const tabs = { new: tabNew, mine: tabMine, acct: tabAcct };
     s.querySelectorAll(".fx2-tab").forEach(b => b.onclick = () => {
@@ -684,9 +685,43 @@
   };
 
   // ---------- محفظة العميل في حسابي ----------
+  // ---------- تسجيل الخروج + تثبيت زر المكافآت أسفل شاشة حسابي ----------
+  async function doLogout() {
+    if (!confirm(t("تسجل خروج من الحساب؟", "Sign out of your account?"))) return;
+    try { if (typeof firebase !== "undefined" && firebase.auth) await firebase.auth().signOut(); } catch (_) {}
+    try { if (typeof PiAuth !== "undefined") { PiAuth.accessToken = null; PiAuth.user = null; } } catch (_) {}
+    try { if (typeof App !== "undefined") App.user = null; } catch (_) {}
+    try {
+      localStorage.removeItem("fixer_role");
+      sessionStorage.removeItem("fx2_splash"); sessionStorage.removeItem("fx2_loc_skip");
+    } catch (_) {}
+    try { location.hash = ""; } catch (_) {}
+    location.reload();
+  }
+  function logoutBtn() {
+    let b = document.getElementById("fx2-logout");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "fx2-logout"; b.type = "button"; b.className = "btn btn-ghost btn-block";
+      b.style.marginTop = "14px";
+      b.textContent = "🚪 " + t("تسجيل خروج", "Sign out");
+      b.onclick = doLogout;
+    }
+    return b;
+  }
+  function pinBottom() {
+    const s = document.getElementById("screen");
+    if (!s || !document.getElementById("p-save")) return;
+    s.appendChild(logoutBtn());
+    const rw = document.getElementById("fx-rewards-btn");
+    if (rw) s.appendChild(rw);
+  }
+  window.FX2 = Object.assign(window.FX2 || {}, { pinBottom, logout: doLogout });
+
   const origProfile3 = App.viewProfile.bind(App);
   App.viewProfile = function () {
     origProfile3();
+    pinBottom();
     Store.myOrders(App.user && App.user.uid).then(orders => {
       if (!document.getElementById("p-save") || document.getElementById("fx2-cwallet")) return;
       const paid = orders.filter(o => o.isPaid);
@@ -703,6 +738,7 @@
         </div>
         <div style="color:#999;font-size:12px;margin-top:6px">${t("كل المدفوعات بتتم جوه Pi وبتوثق على البلوكتشين.", "All payments go through Pi and are recorded on-chain.")}</div>`;
       s.appendChild(card);
+      pinBottom();
     }).catch(() => {});
   };
 })();
