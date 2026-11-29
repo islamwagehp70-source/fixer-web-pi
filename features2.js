@@ -99,7 +99,13 @@
   document.head.appendChild(st);
 
   // ---------- سبلاتش ----------
-  // ---------- إذن الموقع (بعد الترحيب، قبل اختيار الدور) ----------
+  // ---------- متابعة بعد الأونبوردينج: لو مسجل دخوله يدخل التطبيق، لو لأ يشوف شاشة دخول Pi ----------
+  function proceedToApp() {
+    if (window.App && App.user && App.renderShell) { App.renderShell(); App.go("home"); }
+    else if (window.App && App.renderLogin) { App.renderLogin(); }
+  }
+
+  // ---------- إذن الموقع (بعد اختيار الدور، قبل دخول Pi) ----------
   function showLocPerm(next) {
     if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip")) { next(); return; }
     const d = document.createElement("div");
@@ -132,7 +138,7 @@
   }
 
   function showSplash() {
-    if (sessionStorage.getItem("fx2_splash")) { showLocPerm(maybeShowRole); return; }
+    if (sessionStorage.getItem("fx2_splash")) { maybeShowRole(() => showLocPerm(proceedToApp)); return; }
     sessionStorage.setItem("fx2_splash", "1");
     const d = document.createElement("div");
     d.className = "fx2-splash";
@@ -144,7 +150,7 @@
       <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
       <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>`;
     document.body.appendChild(d);
-    const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); showLocPerm(maybeShowRole); };
+    const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); maybeShowRole(() => showLocPerm(proceedToApp)); };
     d.querySelector("#fx2-start").onclick = close;
     d.querySelector("#fx2-lang").onclick = () => {
       const cur = localStorage.getItem("fixer_lang") || "ar";
@@ -155,8 +161,9 @@
   }
 
   // ---------- اختيار الدور ----------
-  function maybeShowRole() {
-    if (localStorage.getItem("fixer_role")) return;
+  function maybeShowRole(next) {
+    const done = () => { if (typeof next === "function") next(); };
+    if (localStorage.getItem("fixer_role")) { done(); return; }
     const d = document.createElement("div");
     d.className = "fx2-role";
     d.innerHTML = `<div class="fx2-role-card">
@@ -178,7 +185,7 @@
       localStorage.setItem("fixer_role", b.dataset.role);
       d.classList.add("hide");
       setTimeout(() => d.remove(), 300);
-      if (window.App && App.renderShell) { App.renderShell(); App.go("home"); }
+      done();
     });
   }
 
