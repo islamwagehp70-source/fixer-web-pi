@@ -66,37 +66,52 @@
   }
 
   // ---------- أقرب الفنيين ----------
-  function distFor(uid) {
-    let h = 0;
-    for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) % 997;
-    return ((h % 60) / 10 + 0.4).toFixed(1);
-  }
-
   async function nearbySection() {
     const wrap = document.createElement("div");
     wrap.className = "fx";
-    wrap.innerHTML = `<div class="section-title">📍 ${t("منقذ قريب — أقرب الفنيين إليك", "Nearest rescuers to you")}</div><div class="fx-nearby" id="fx-nearby"><div class="empty-state">${t("جارٍ التحميل…", "Loading…")}</div></div>`;
-    const providers = await Store.listProviders();
+    wrap.innerHTML = `<div class="section-title">📍 ${t("منقذ قريب — أقرب الفنيين إليك", "Nearest rescuers to you")}</div><div id="fx-geo-bar"></div><div class="fx-nearby" id="fx-nearby"><div class="empty-state">${t("جارٍ التحميل…", "Loading…")}</div></div>`;
     const box = wrap.querySelector("#fx-nearby");
-    if (!providers.length) { box.innerHTML = `<div class="empty-state">${t("مفيش فنيين قريبين حاليا", "No nearby technicians right now")}</div>`; return wrap; }
-    const sorted = providers.slice().sort((a, b) => distFor(a.uid) - distFor(b.uid)).slice(0, 6);
-    box.innerHTML = sorted.map(p => {
-      const svc = serviceByKey((p.specialties || [])[0]);
-      return `<div class="card fx-near-card" data-uid="${p.uid}">
+    const barHost = wrap.querySelector("#fx-geo-bar");
+    let providers = null;
+    const draw = async () => {
+      if (!providers) providers = await Store.listProviders();
+      barHost.innerHTML = "";
+      barHost.appendChild(Geo.bar(draw));
+      if (!Geo.userLoc()) {
+        box.innerHTML = `<div class="empty-state">${t("حدّد مدينتك أو شارك موقعك عشان نعرض أقرب الفنيين ليك.", "Set your city or share your location to see the nearest technicians.")}<br><button class="btn btn-gold btn-sm" id="fx-geo-set" type="button" style="margin-top:10px">${t("اختار مدينتك", "Choose your city")}</button></div>`;
+        box.querySelector("#fx-geo-set").onclick = () => Geo.pickCity(draw);
+        return;
+      }
+      const r = Geo.rank(providers, { onlyAvailable: true });
+      const sorted = r.list.slice(0, 6);
+      if (!sorted.length) {
+        const more = Geo.canWiden() && r.hidden > 0
+          ? `<br><button class="btn btn-gold btn-sm" id="fx-geo-wide" type="button" style="margin-top:10px">${t("وسّع النطاق", "Widen the range")}</button>` : "";
+        box.innerHTML = `<div class="empty-state">${t("مفيش فنيين قريبين حاليا", "No nearby technicians right now")}${more}</div>`;
+        const w = box.querySelector("#fx-geo-wide");
+        if (w) w.onclick = () => { Geo.widenRadius(); draw(); };
+        return;
+      }
+      box.innerHTML = sorted.map((p, i) => {
+        const svc = serviceByKey((p.specialties || [])[0]);
+        const dist = p._km != null ? `${t("على بُعد", "")} ${Geo.fmtKm(p._km)} · ` : `${t("المسافة غير محددة", "Distance not set")} · `;
+        return `<div class="card fx-near-card" data-i="${i}">
         <div class="fx-ava"><span>${p.accountType === "company" ? "🏢" : "👷"}</span></div>
         <div class="info">
           <div class="name">${escH(p.fullName || p.companyName || t("فني", "Technician"))}</div>
           <div class="meta">⭐ ${p.rating || "4.5"} · ${svc ? t(svc.ar, svc.en) : ""}</div>
-          <div class="meta">${t("على بُعد", "")} ${distFor(p.uid)} ${t("كم", "km")} · ${p.isOnline ? t("متاح", "Available") : t("مش متاح", "Unavailable")}</div>
+          <div class="meta">${dist}${p.isOnline ? t("متاح", "Available") : t("مش متاح", "Unavailable")}</div>
         </div>
         <button class="btn btn-gold btn-sm">${t("احجز", "Book")}</button>
       </div>`;
-    }).join("");
-    box.querySelectorAll(".fx-near-card").forEach(c => c.onclick = () => {
-      const p = sorted.find(x => x.uid === c.dataset.uid);
-      const svc = serviceByKey((p.specialties || [])[0]);
-      if (p && svc) App.openOrderModal(p, svc);
-    });
+      }).join("");
+      box.querySelectorAll(".fx-near-card").forEach(c => c.onclick = () => {
+        const p = sorted[+c.dataset.i];
+        const svc = p && serviceByKey((p.specialties || [])[0]);
+        if (p && svc) App.openOrderModal(p, svc);
+      });
+    };
+    await draw();
     return wrap;
   }
 

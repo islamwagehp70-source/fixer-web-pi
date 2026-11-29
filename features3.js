@@ -3,7 +3,6 @@
 (function () {
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const SUEZ = [29.9668, 32.5498];
 
   const css = document.createElement("style");
   css.textContent = `
@@ -15,21 +14,18 @@
   document.head.appendChild(css);
 
   function userLoc() {
-    try {
-      const j = JSON.parse(localStorage.getItem("fixer_loc") || "null");
-      if (j && typeof j.lat === "number" && typeof j.lon === "number") return [j.lat, j.lon];
-    } catch (_) { /* ignore */ }
-    return null;
+    const j = (typeof Geo !== "undefined") ? Geo.userLoc() : null;
+    return j ? [j.lat, j.lon] : null;
   }
 
-  function providerLoc(o) {
+  // موقع الفني: إحداثياته الحقيقية لو موجودة (أو تجريبية للفنيين التجريبيين بس). غير كده مفيش دبوس.
+  async function providerLoc(o) {
     if (o && typeof o.providerLat === "number" && typeof o.providerLon === "number") return [o.providerLat, o.providerLon];
-    if (o && o.providerId) {
-      // إحداثيات تجريبية ثابتة مشتقة من رقم الفني حوالين موقع العميل أو مركز السويس
-      let h = 0;
-      for (const ch of String(o.providerId)) h = (h * 31 + ch.charCodeAt(0)) % 997;
-      const c = userLoc() || SUEZ;
-      return [c[0] + ((h % 17) - 8) * 0.004, c[1] + (((h * 7) % 17) - 8) * 0.004];
+    if (o && o.providerId && typeof Geo !== "undefined") {
+      let p = null;
+      try { p = (await Store.listProviders()).find(x => x.uid === o.providerId) || null; } catch (_) {}
+      const c = Geo.provCoords(p || { uid: o.providerId }, Geo.userLoc());
+      if (c) return [c.lat, c.lon];
     }
     return null;
   }
@@ -55,7 +51,7 @@
     const screen = document.getElementById("screen");
     if (!screen || document.getElementById("fx3-map")) return;
     const client = userLoc();
-    const prov = providerLoc(o);
+    const prov = await providerLoc(o);
     if (!client && !prov) return;
 
     const wrap = document.createElement("div");

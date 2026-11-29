@@ -137,6 +137,7 @@
       <h2>${t("شارك موقعك الجغرافي", "Share your location")}</h2>
       <p>${t("عشان نحسب المسافة بينك وبين مقدم الخدمة ونرشحلك أقرب فني ليك. موقعك بيفضل على جهازك بس ومش بيترفع لأي سيرفر.", "So we can calculate the distance between you and the service provider and suggest the nearest technician. Your location stays on your device only.")}</p>
       <button class="fx2-loc-allow" id="fx2-loc-allow">${t("السماح بمشاركة الموقع", "Allow location access")}</button>
+      <button class="fx2-loc-later" id="fx2-loc-city" type="button">${t("اختار مدينتك بدل الموقع", "Choose your city instead")}</button>
       <button class="fx2-loc-later" id="fx2-loc-later">${t("لاحقًا", "Later")}</button>
     </div>`;
     document.body.appendChild(d);
@@ -147,6 +148,7 @@
           localStorage.setItem("fixer_loc_state", state);
           if (coords) localStorage.setItem("fixer_loc", JSON.stringify(coords));
         } catch (_) {}
+        if ((state === "denied" || state === "unavailable") && window.Geo) { Geo.pickCity(() => close()); return; }
         close();
       };
       if (!navigator.geolocation) { done("unavailable"); return; }
@@ -156,6 +158,7 @@
         { timeout: 9000, maximumAge: 600000 }
       );
     };
+    d.querySelector("#fx2-loc-city").onclick = () => { if (window.Geo) Geo.pickCity(() => close()); };
     d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); } catch (_) {} close(); };
     d.querySelector("#fx2-loc-back").onclick = () => { d.remove(); try { localStorage.removeItem("fixer_role"); } catch (_) {} maybeShowRole(() => showLocPerm(proceedToApp)); };
   }

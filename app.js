@@ -214,10 +214,19 @@ const App = {
     const s = document.getElementById("screen");
     s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
 
-    const providers = await Store.listProviders(specialtyKey);
+    const all = await Store.listProviders(specialtyKey);
     const list = document.getElementById("plist");
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+    const hasGeo = typeof Geo !== "undefined";
+    const g = hasGeo ? Geo.rank(all) : { list: all, hasLoc: false, hidden: 0 };
+    const providers = g.list;
+    if (hasGeo) list.parentElement.insertBefore(Geo.bar(() => this.viewProviders(specialtyKey)), list);
     if (!providers.length) {
-      list.innerHTML = `<div class="empty-state">مفيش فنيين متاحين للخدمة دي حاليا</div>`;
+      const more = hasGeo && g.hidden > 0 && Geo.canWiden()
+        ? `<br><button class="btn btn-gold btn-sm" id="pv-wide" type="button" style="margin-top:10px">${tr("وسّع النطاق", "Widen the range")}</button>` : "";
+      list.innerHTML = `<div class="empty-state">${g.hidden > 0 ? tr("مفيش فنيين في النطاق ده", "No technicians in this range") : "مفيش فنيين متاحين للخدمة دي حاليا"}${more}</div>`;
+      const w = document.getElementById("pv-wide");
+      if (w) w.onclick = () => { Geo.widenRadius(); this.viewProviders(specialtyKey); };
       return;
     }
     list.innerHTML = providers.map((p, i) => `
@@ -227,6 +236,7 @@ const App = {
           <div class="name">${esc(p.fullName || p.companyName || "فني")}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
+            ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}
             · ${esc(p.city || "")}${p.governorate ? "، " + esc(p.governorate) : ""}
             ${p.jobsDone ? ` · ${p.jobsDone} طلب مكتمل` : ""}
           </div>
