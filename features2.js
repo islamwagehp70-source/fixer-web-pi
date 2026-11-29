@@ -116,12 +116,12 @@
   // ---------- سبلاتش ----------
   // ---------- متابعة بعد الأونبوردينج: لو مسجل دخوله يدخل التطبيق، لو لأ يشوف شاشة دخول Pi ----------
   function proceedToApp() {
-    if (localStorage.getItem("fixer_role") === "visitor" && window.App && App.renderShell) {
+    if (localStorage.getItem("fixer_role") === "visitor" && typeof App !== "undefined" && App.renderShell) {
       App.user = { uid: null, piUid: null, username: "", visitor: true };
       App.renderShell(); App.go("home"); return;
     }
-    if (window.App && App.user && App.renderShell) { App.renderShell(); App.go("home"); }
-    else if (window.App && App.renderLogin) { App.renderLogin(); }
+    if (typeof App !== "undefined" && App.user && App.renderShell) { App.renderShell(); App.go("home"); }
+    else if (typeof App !== "undefined" && App.renderLogin) { App.renderLogin(); }
   }
 
   // ---------- إذن الموقع (بعد اختيار الدور، قبل دخول Pi) ----------
