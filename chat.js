@@ -3,6 +3,17 @@
 (function () {
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const st = document.createElement("style");
+  st.textContent = `.fx-peer-btn{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;line-height:0;-webkit-tap-highlight-color:transparent}
+  .fx-peer-btn .fx-avatar{outline:2px solid #F8B020;outline-offset:2px}
+  .fx-peer-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .fx-peer-top h3{margin:0;color:var(--pi-purple,#002048)} .fx-peer-top span{font-size:12.5px;color:#5A6B85}
+  .fx-peer-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEF3FB;font-size:14px}
+  .fx-peer-row span{color:#5A6B85} .fx-peer-row b{text-align:end}
+  .fx-peer-note{font-size:12.5px;line-height:1.8;color:#5A6B85;margin:10px 0}
+  [data-theme="dark"] .fx-peer-top h3{color:#fff} [data-theme="dark"] .fx-peer-row{border-color:#2A4570}
+  [data-theme="dark"] .fx-peer-top span,[data-theme="dark"] .fx-peer-row span,[data-theme="dark"] .fx-peer-note{color:#9DB2CC}`;
+  document.head.appendChild(st);
   const chatKey = id => "fixer_realchat_" + id;
   let unsubscribe = null;
 
@@ -18,7 +29,7 @@
       s.innerHTML = `
         <button class="back-link" id="rc-back">${t("→ رجوع للطلب", "← Back to order")}</button>
         <div class="fx-chat-head">
-          ${(typeof App !== "undefined" && App.avatarHTML) ? App.avatarHTML({ fullName: otherName }, "") : ""}
+          <button type="button" class="fx-peer-btn" id="rc-peer" aria-label="${t("عرض الملف الشخصي", "View profile")}">${(typeof App !== "undefined" && App.avatarHTML) ? App.avatarHTML({ fullName: otherName }, "") : ""}</button>
           <div><div class="order-title">${escH(otherName)}</div>
           <div class="meta" style="font-size:12px;color:#777">${demo ? t("شات تجريبي محلي", "Local demo chat") : t("شات مباشر", "Live chat")}</div></div>
         </div>
@@ -27,6 +38,7 @@
           <input id="rc-msg" placeholder="${t("اكتب رسالتك…", "Type your message…")}">
           <button class="btn btn-pi btn-sm" id="rc-send">➤</button>
         </div>`;
+      document.getElementById("rc-peer").onclick = () => RealChat.showPeer(o, isClient, otherName);
       document.getElementById("rc-back").onclick = () => { RealChat.close(); App.go("orderDetails", orderId); };
 
       let msgs = [];
@@ -81,6 +93,42 @@
       };
       document.getElementById("rc-send").onclick = send;
       document.getElementById("rc-msg").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+    },
+
+    // ملف الطرف التاني: عرض فقط، حقول محددة بس (من غير هاتف ولا عنوان ولا موقع ولا بيانات خاصة)
+    async showPeer(o, isClient, otherName) {
+      const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+      const peerId = isClient ? o.providerId : o.clientId;
+      let p = null, note = "";
+      if (!demo && peerId) {
+        try {
+          const d = await db().collection(isClient ? "providers" : "clients").doc(peerId).get();
+          p = d.exists ? d.data() : null;
+        } catch (e) { note = t("بيانات الملف مش متاحة دلوقتي. الاسم من الطلب بس.", "Profile details are not available right now. Name from the order only."); }
+      }
+      const safeImg = u => (typeof u === "string" && (u.indexOf("data:image/jpeg;base64,") === 0 || u.indexOf("https://") === 0)) ? u : "";
+      const name = (p && (p.companyName || p.fullName)) || otherName || (isClient ? t("الفني", "Technician") : t("العميل", "Client"));
+      const photo = p ? safeImg(isClient ? (p.profileImageUrl || p.photo) : p.photo) : "";
+      const ava = App.avatarHTML({ fullName: name, photo }, "fx-avatar-lg");
+      const row = (a, b) => b ? `<div class="fx-peer-row"><span>${a}</span><b>${escH(b)}</b></div>` : "";
+      let rows = "";
+      if (p && isClient) {
+        const verified = p.verified === true;
+        const svcs = Array.isArray(p.specialties) ? p.specialties.map(k => { const sv = (typeof serviceByKey === "function") ? serviceByKey(k) : null; return sv ? t(sv.ar, sv.en) : ""; }).filter(Boolean).join("، ") : "";
+        rows = `<div class="fx-peer-row"><span>${t("التوثيق", "Verification")}</span><b>${verified ? "✅ " + t("موثّق", "Verified") : t("غير موثّق", "Not verified")}</b></div>`
+          + row(t("النوع", "Type"), p.accountType === "company" ? t("شركة", "Company") : p.accountType === "individual" ? t("فرد", "Individual") : "")
+          + row(t("التخصصات", "Services"), svcs)
+          + row(t("المنطقة", "Area"), [p.city, p.governorate].filter(Boolean).join("، "))
+          + row(t("نبذة", "About"), p.bio || p.workField || "");
+      } else if (p) {
+        rows = row(t("اسم المستخدم", "Username"), p.piUsername ? "@" + p.piUsername : "");
+      }
+      if (!photo) rows += `<div class="fx-peer-note">${t("مفيش صورة شخصية مرفوعة لحد دلوقتي.", "No profile photo uploaded yet.")}</div>`;
+      if (note) rows += `<div class="fx-peer-note">${note}</div>`;
+      openModal(`<div class="fx-peer"><div class="fx-peer-top">${ava}<div><h3>${escH(name)}</h3><span>${isClient ? t("مقدم الخدمة", "Service provider") : t("العميل", "Client")}</span></div></div>${rows}
+        <div class="fx-peer-note">${t("للعرض فقط. بيانات التواصل والعنوان مش بتظهر.", "View only. Contact details and address are never shown.")}</div>
+        <button class="btn btn-ghost btn-block" id="fx-peer-x" type="button">${t("إغلاق", "Close")}</button></div>`);
+      const x = document.getElementById("fx-peer-x"); if (x) x.onclick = () => closeModal();
     },
 
     close() {

@@ -210,6 +210,8 @@ const Store = {
       phone: profile.phone || "",
       address: profile.address || "",
       piUsername: profile.piUsername || "",
+      // صورة الملف الشخصي (256px JPEG مضغوطة): بتتكتب بس لو موجودة، عشان ما نمسحش صورة محفوظة
+      ...(typeof profile.photo === "string" && profile.photo.indexOf("data:image/jpeg") === 0 && profile.photo.length < 150000 ? { photo: profile.photo } : {}),
       source: "piWeb",
       updatedAt: serverTimestamp(),
     }, { merge: true });
