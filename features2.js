@@ -181,12 +181,12 @@
       <h2>${t("اختر نوع الحساب", "Choose account type")}</h2>
       <p>${t("اختر نوع الحساب الذي يناسبك", "Pick the account type that suits you")}</p>
       <button class="fx2-role-opt" data-role="client">
-        <div class="ico"><svg viewBox="0 0 64 64"><circle cx="30" cy="16" r="9" fill="#F2C48D"/><path d="M21 12 a9 9 0 0 1 18 0 l1 -3 a10 10 0 0 0 -20 0 Z" fill="#2B2B2B"/><path d="M15 58 V44 c0-8 6-13 15-13 s15 5 15 13 v14 Z" fill="#F8B020"/><path d="M38 44 q8 -2 10 -10" stroke="#F2C48D" stroke-width="4.5" fill="none" stroke-linecap="round"/><rect x="43" y="24" width="9" height="15" rx="2.5" fill="#002048"/><rect x="45" y="27" width="5" height="8" rx="1" fill="#4A6FA5"/></svg></div>
+        <img class="role-photo" src="assets/role-client.jpg" alt="${t('عميل', 'Client')}" loading="lazy">
         <div><b>${t("عميل", "Client")}</b><span>${t("اطلب الخدمات المنزلية بسهولة", "Request home services easily")}</span></div>
         <div class="fx2-chev">‹</div>
       </button>
       <button class="fx2-role-opt gold" data-role="provider">
-        <div class="ico"><svg viewBox="0 0 64 64"><circle cx="28" cy="18" r="9" fill="#F2C48D"/><path d="M19 14 a9 9 0 0 1 18 0 l5 2.5 -24 0 Z" fill="#002048"/><path d="M13 58 V45 c0-8 6-13 15-13 s15 5 15 13 v13 Z" fill="#12325E"/><rect x="20" y="33" width="16" height="9" rx="2" fill="#002048"/><g transform="translate(49,36) rotate(40)"><rect x="-2.5" y="0" width="5" height="19" rx="2.5" fill="#8A97A8"/><circle cx="0" cy="-4.5" r="6" fill="#8A97A8"/><rect x="-2.2" y="-10" width="4.4" height="6.5" fill="#FFFFFF"/></g></svg></div>
+        <img class="role-photo" src="assets/role-provider.jpg" alt="${t('مقدم خدمة', 'Provider')}" loading="lazy">
         <div><b>${t("مقدم خدمة", "Provider")}</b><span>${t("قدم خدماتك واكسب المزيد", "Offer your services and earn more")}</span></div>
         <div class="fx2-chev">‹</div>
       </button>
@@ -400,7 +400,9 @@
   .fx2-role-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:440px}
   .fx2-role-card h2,.fx2-role-card p{grid-column:1/-1;text-align:center}
   .fx2-role-card p{margin-bottom:6px}
-  .fx2-role-opt{flex-direction:column;justify-content:center;text-align:center;padding:18px 8px;gap:10px}
+  .fx2-role-opt{flex-direction:column;justify-content:center;text-align:center;padding:18px 8px;gap:10px;overflow:hidden}
+  .fx2-role-opt .role-photo{display:block;width:calc(100% + 16px);max-width:none;margin:-18px -8px 2px;
+    aspect-ratio:4/5;object-fit:cover;object-position:center top;border-radius:17px 17px 0 0}
   .fx2-role-opt .ico{width:84px;height:84px}
   .fx2-role-opt .fx2-chev{display:none}
   .fx2-role-opt b{font-size:15.5px}
