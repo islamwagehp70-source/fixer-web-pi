@@ -150,7 +150,7 @@ const Store = {
   },
 
   async getOrder(orderId) {
-    if (DEMO_MODE || !db()) return this._demo.orders.find(o => o.id === orderId) || null;
+    if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.find(o => o.id === orderId) || null; }
     const d = await db().collection("orders").doc(orderId).get();
     return d.exists ? { id: d.id, ...d.data() } : null;
   },
