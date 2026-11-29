@@ -92,6 +92,7 @@ const App = {
   },
 
   go(route, arg, _isBack) {
+    if (arg === undefined) arg = null;
     if (!_isBack && this.route && (this.route !== route || String(this.routeArg) !== String(arg))) {
       this._backStack.push({ route: this.route, arg: this.routeArg });
       if (this._backStack.length > 50) this._backStack.shift();
