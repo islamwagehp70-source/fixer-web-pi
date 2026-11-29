@@ -129,7 +129,7 @@
   // ---------- إذن الموقع (بعد اختيار الدور، قبل دخول Pi) ----------
   function showLocPerm(next) {
     if (localStorage.getItem("fixer_role") === "visitor") { next(); return; }
-    if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip")) { next(); return; }
+    if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip") || (Number(localStorage.getItem("fx2_loc_skip_until")) > Date.now())) { next(); return; }
     const d = document.createElement("div");
     d.className = "fx2-loc";
     d.innerHTML = `<button class="fx2-ob-back" id="fx2-loc-back" type="button" aria-label="${t("رجوع", "Back")}">${BACK_SVG}<span>${t("رجوع", "Back")}</span></button><div class="fx2-loc-card">
@@ -155,11 +155,11 @@
       navigator.geolocation.getCurrentPosition(
         p => done("granted", { lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000, at: Date.now() }),
         () => done("denied"),
-        { timeout: 9000, maximumAge: 600000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     };
     d.querySelector("#fx2-loc-city").onclick = () => { if (window.Geo) Geo.pickCity(() => close()); };
-    d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); } catch (_) {} close(); };
+    d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); localStorage.setItem("fx2_loc_skip_until", String(Date.now() + 86400000)); } catch (_) {} close(); };
     d.querySelector("#fx2-loc-back").onclick = () => { d.remove(); try { localStorage.removeItem("fixer_role"); } catch (_) {} maybeShowRole(() => showLocPerm(proceedToApp)); };
   }
 
@@ -348,7 +348,7 @@
         ? t("متاح لاستقبال طلبات", "Online, receiving jobs") : t("غير متاح حالياً", "Offline now");
     };
     const tabNew = () => {
-      body.innerHTML = demoReqs.length ? demoReqs.map(r => `
+      body.innerHTML = demoReqs.length ? `<div style="background:#FFF6DD;border:1px solid #F8B020;color:#6b4a00;border-radius:12px;padding:8px 12px;font-size:12.5px;margin-bottom:10px">🧪 ${t("عرض تجريبي: الطلبات والمسافات دي أمثلة ثابتة، مش طلبات حقيقية.", "Demo: these requests and distances are fixed samples, not real requests.")}</div>` + demoReqs.map(r => `
         <div class="fx2-req" data-id="${r.id}">
           <div class="fx2-req-top"><span class="fx2-req-svc">${r.ico} ${t(r.svc[0], r.svc[1])}</span><span class="fx2-req-price">${r.price} π</span></div>
           <div class="fx2-req-meta">📍 ${r.addr} · ${r.km} ${t("كم", "km")} · 🕐 ${r.when} ${r.urgent ? `<span class="fx2-badge">🚨 ${t("عاجل", "URGENT")}</span>` : ""}</div>

@@ -222,23 +222,29 @@
         else if (b.dataset.a === "gps") {
           if (!navigator.geolocation) { say("الجهاز ما بيدعمش تحديد الموقع، اختار مدينتك", "Location is not supported, choose your city", "err"); return; }
           navigator.geolocation.getCurrentPosition(
-            p => confirmView({ lat: round2(p.coords.latitude), lon: round2(p.coords.longitude), city: "" }),
+            p => confirmView({ lat: round2(p.coords.latitude), lon: round2(p.coords.longitude), city: "", acc: Math.round(p.coords.accuracy || 0) }),
             () => say("ما قدرناش نحدد موقعك، اختار مدينتك", "Could not get your location, choose your city", "err"),
-            { timeout: 9000, maximumAge: 600000 });
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
         } else if (b.dataset.a === "del") doDelete();
       };
     };
     const confirmView = pend => {
       const p = { lat: round2(pend.lat), lon: round2(pend.lon), city: pend.city };
+      const acc = pend.acc > 0 ? pend.acc : 0;
+      const accFmt = acc >= 1000 ? (acc / 1000).toFixed(1) + " " + t("كم", "km") : acc + " " + t("متر", "m");
+      const accHtml = acc ? `<div style="font-size:12.5px;margin-bottom:8px;color:${acc > 5000 ? "#B3261E" : "#5A6B85"}">${t("دقة الموقع", "Accuracy")}: ± ${accFmt}${acc > 5000 ? `<br>⚠️ ${t("الموقع تقريبي جدًا وممكن يكون بعيد عنك. الأفضل تختار مدينتك.", "This location is very coarse and may be far from you. Better choose your city.")}` : ""}</div>` : "";
       host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
         <div style="font-weight:800;margin-bottom:6px">📍 ${t("تأكيد موقع الخدمة", "Confirm service location")}</div>
         <div style="font-size:13px;margin-bottom:8px">${escH(p.city || t("موقعك الحالي", "Your current location"))} · ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)} (${t("مقرّب لحوالي 1 كم", "rounded to about 1 km")})</div>
+        ${accHtml}
         <p style="font-size:13px;color:#42536b;line-height:1.7;margin:0 0 10px">${t(CONSENT_AR, CONSENT_EN)}</p>
         <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:12px"><input type="checkbox" id="ploc-ok" style="margin-top:3px"> <span>${t("أوافق على إظهار موقع خدمتي التقريبي للعملاء", "I agree to show my approximate service area to customers")}</span></label>
-        <div style="display:flex;gap:8px"><button class="btn btn-gold btn-sm" id="ploc-save" type="button" disabled style="opacity:.5">${t("حفظ", "Save")}</button><button class="btn btn-ghost btn-sm" id="ploc-cancel" type="button">${t("إلغاء", "Cancel")}</button></div></div>`;
+        <div style="display:flex;gap:8px"><button class="btn btn-gold btn-sm" id="ploc-save" type="button" disabled style="opacity:.5">${t("حفظ", "Save")}</button><button class="btn btn-ghost btn-sm" id="ploc-cancel" type="button">${t("إلغاء", "Cancel")}</button>${acc > 5000 ? `<button class="btn btn-ghost btn-sm" id="ploc-city" type="button">${t("اختار مدينتي", "Choose my city")}</button>` : ""}</div></div>`;
       const ok = host.querySelector("#ploc-ok"), sv = host.querySelector("#ploc-save");
       ok.onchange = () => { sv.disabled = !ok.checked; sv.style.opacity = ok.checked ? "1" : ".5"; };
       host.querySelector("#ploc-cancel").onclick = draw;
+      const cb = host.querySelector("#ploc-city");
+      if (cb) cb.onclick = () => Geo.pickCity(c => confirmView({ lat: c[4], lon: c[5], city: lang() === "ar" ? c[0] : c[1] }), { noStore: true });
       sv.onclick = async () => {
         if (!ok.checked) return;
         sv.disabled = true;
