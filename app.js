@@ -78,7 +78,7 @@ const App = {
     const nav = document.getElementById("main-nav");
     const isProv = localStorage.getItem("fixer_role") === "provider";
     if (this.user && this.user.visitor) {
-      const tr = (ar, en) => (typeof t === "function" ? t(ar, en) : ar);
+      const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
       nav.innerHTML = `<button data-r="home">${tr("الخدمات", "Services")}</button><button data-r="login">${tr("تسجيل الدخول", "Sign in")}</button>`;
       nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
       document.getElementById("user-chip").innerHTML = `<b>${tr("زائر", "Visitor")}</b>`;
@@ -136,7 +136,7 @@ const App = {
   },
 
   visitorGate() {
-    const tr = (ar, en) => (typeof t === "function" ? t(ar, en) : ar);
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     document.querySelectorAll("#main-nav button").forEach(b => b.classList.remove("active"));
     document.getElementById("screen").innerHTML = `
       <div class="empty-state" style="padding-top:40px">
@@ -187,7 +187,7 @@ const App = {
     // فصل الأدوار: الفني ليه لوحته الخاصة، العميل يشوف شبكة الخدمات
     if (localStorage.getItem("fixer_role") === "provider" && typeof App.viewProviderHome === "function") { App.viewProviderHome(); return; }
     const s = document.getElementById("screen");
-    const tt = (typeof t === "function") ? t : (ar, en) => ar;
+    const tt = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     const isVisitor = !!(this.user && this.user.visitor);
     const photo = (typeof App.svcPhoto === "function")
       ? App.svcPhoto
