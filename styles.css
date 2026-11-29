@@ -419,3 +419,25 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
   font-size: 16px; display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
+
+/* ===== صف الاستغاثة + اقتراح خدمة في الرئيسية ===== */
+.fx-urg-row { display: flex; gap: 10px; align-items: stretch; margin-bottom: 6px; }
+.fx-urg-row .fx-urgent { flex: 1; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.fx-suggest-mini { width: 106px; flex: none; border: 2px dashed #E89800; border-radius: 22px; background: #FFFDF6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer; font-family: inherit; padding: 8px 6px; text-align: center; transition: transform .15s; }
+.fx-suggest-mini:hover { transform: translateY(-2px); }
+.fx-suggest-plus { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FFC53D, #E89800);
+  color: #002048; font-size: 22px; font-weight: 800; line-height: 34px; }
+.fx-suggest-mini b { color: #002048; font-size: 12.5px; font-weight: 800; }
+.fx-suggest-sub { color: #8a94a6; font-size: 10.5px; font-weight: 600; }
+[data-theme="dark"] .fx-suggest-mini { background: #0F2547; }
+[data-theme="dark"] .fx-suggest-mini b { color: #EAF0F8; }
+
+/* ===== أيقونة الشات في شريط التنقل ===== */
+#main-nav button[data-r="chats"]::before {
+  content: ""; width: 21px; height: 21px; background: currentColor; opacity: .7; filter: none;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="black" d="M13%208h22a7%207%200%200%201%207%207v12a7%207%200%200%201-7%207H21l-9.5%207.6c-1.2%201-3%20.1-3-1.4V15a7%207%200%200%201%207-7z"/></svg>') center/contain no-repeat;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="black" d="M13%208h22a7%207%200%200%201%207%207v12a7%207%200%200%201-7%207H21l-9.5%207.6c-1.2%201-3%20.1-3-1.4V15a7%207%200%200%201%207-7z"/></svg>') center/contain no-repeat;
+}
+#main-nav button.active[data-r="chats"]::before { opacity: 1; color: #F8B020; filter: none; }
