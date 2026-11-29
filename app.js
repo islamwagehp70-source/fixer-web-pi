@@ -77,7 +77,7 @@ const App = {
       <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>` : `
       <button data-r="home">الخدمات</button>
-      <button data-r="myServices">خدماتي</button>
+      <button data-r="chats">الشات</button>
       <button data-r="orders">طلباتي</button>
       <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>`;
@@ -93,6 +93,7 @@ const App = {
     const fn = {
       home: () => this.viewHome(),
       myServices: () => this.viewMyServices(),
+      chats: () => this.viewChats(),
       providers: () => this.viewProviders(arg),
       orders: () => this.viewOrders(),
       incoming: () => this.viewIncoming(),
@@ -155,6 +156,29 @@ const App = {
       </div>`).join("");
     list.querySelectorAll(".provider-card").forEach(c =>
       c.onclick = () => this.openOrderModal(providers[+c.dataset.i], svc));
+  },
+
+  // ---------- الشات بين العميل والفني (مرتبط بالطلبات) ----------
+  async viewChats() {
+    const s = document.getElementById("screen");
+    s.innerHTML = `<div class="section-title">الشات مع الفنيين</div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const orders = await Store.myOrders(this.user.uid);
+    const list = document.getElementById("clist");
+    if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية</div>`; return; }
+    list.innerHTML = orders.map(o => {
+      const svc = serviceByKey(o.specialtyKey);
+      const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      return `
+      <div class="card order-card" data-id="${o.id}">
+        <div class="order-head">
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "فني")}</div>
+          <span class="st ${st.css}">${st.ar}</span>
+        </div>
+        <div class="order-meta">${esc(o.clientAddress || "")}</div>
+        <button class="btn btn-pi btn-sm btn-block" style="margin-top:8px">💬 فتح الشات — لتفاصيل العنوان وشرح الطلب</button>
+      </div>`;
+    }).join("");
+    list.querySelectorAll(".order-card").forEach(c => c.onclick = () => { if (window.RealChat) RealChat.open(c.dataset.id); });
   },
 
   // ---------- إنشاء طلب ----------
