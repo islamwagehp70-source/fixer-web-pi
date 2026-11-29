@@ -5,19 +5,19 @@
 
   // ---------- ستايلات الدفعة ----------
   const css = `
-  .fx2-splash { position: fixed; inset: 0; z-index: 999; background: #FFFFFF;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-    transition: opacity .5s ease; padding: 24px; text-align: center; }
+  .fx2-splash { position: fixed; inset: 0; height: 100svh; z-index: 999; background: #FFFFFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    overflow: hidden; transition: opacity .5s ease; padding: 14px 24px; text-align: center; }
   .fx2-splash.hide { opacity: 0; pointer-events: none; }
   .fx2-splash .fx2-lang { position: absolute; top: 16px; right: 16px; left: auto; background: none;
     border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
     font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
-  .fx2-splash .fx2-hero { width: min(74vw, 320px); object-fit: contain; }
+  .fx2-splash .fx2-hero { width: auto; max-width: min(74vw, 320px); max-height: 34svh; object-fit: contain; }
   .fx2-splash .fx2-logo { width: 58px; height: 58px; padding: 9px; background: #fff; border-radius: 20px;
     border: 2px solid #F8B020; box-shadow: 0 10px 22px rgba(0,32,72,.22), inset 0 -3px 0 rgba(0,32,72,.08), inset 0 2px 0 #fff; }
   .fx2-splash .fx2-word { color: #002048; font-size: 25px; font-weight: 800; letter-spacing: .3px; margin-top: 4px; }
   .fx2-splash .fx2-tag { color: #7A5200; font-size: 14px; font-weight: 700; max-width: 320px; line-height: 1.7; }
-  .fx2-splash .fx2-start { margin-top: 16px; width: min(100%, 320px); background: linear-gradient(180deg, #FFC53D, #F8B020);
+  .fx2-splash .fx2-start { margin-top: 8px; flex-shrink: 0; width: min(100%, 320px); background: linear-gradient(180deg, #FFC53D, #F8B020);
     color: #002048; border: none; border-radius: 999px; border-bottom: 4px solid #B07500;
     padding: 14px 52px; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer;
     box-shadow: 0 12px 26px rgba(255,179,0,.35), inset 0 1px 0 rgba(255,255,255,.5);
@@ -142,18 +142,16 @@
       <div class="fx2-word">${t("مرحبًا بك في المُنقذ", "Welcome to FIXER")}</div>
       <img class="fx2-logo" src="logo.svg" alt="FIXER">
       <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
-      <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>
-      <div class="fx2-load"></div>`;
+      <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>`;
     document.body.appendChild(d);
     const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); showLocPerm(maybeShowRole); };
     d.querySelector("#fx2-start").onclick = close;
     d.querySelector("#fx2-lang").onclick = () => {
       const cur = localStorage.getItem("fixer_lang") || "ar";
       try { localStorage.setItem("fixer_lang", cur === "ar" ? "en" : "ar"); } catch (_) {}
-      clearTimeout(close._t);
       d.remove(); sessionStorage.removeItem("fx2_splash"); showSplash();
     };
-    close._t = setTimeout(close, 3500);
+    // مفيش تقدّم تلقائي — الشاشة بتستنى ضغطة "التالي" بس
   }
 
   // ---------- اختيار الدور ----------
