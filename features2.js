@@ -470,6 +470,7 @@
         ${done.length ? done.slice(0, 8).map(o => { const sv = serviceByKey(o.specialtyKey); return `<div class="fx2-req-meta">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey)} — ${escH(o.clientName || "")} · ${o.price} π · <span class="${o.isPaid ? "" : ""}" style="color:${o.isPaid ? "#1d7a3a" : "#B07500"}">${o.isPaid ? t("مدفوع ✓", "Paid ✓") : t("غير مدفوع", "Unpaid")}</span></div>`; }).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش شغل مكتمل", "No completed jobs yet")}</div>`}</div>`;
       const vb = document.getElementById("fx2-verif-btn");
       if (vb) vb.onclick = () => { App.go("home"); };
+      body.appendChild(changeBtn());
       body.appendChild(logoutBtn());
     };
     const tabs = { new: tabNew, mine: tabMine, acct: tabAcct };
@@ -505,6 +506,16 @@
   window.FX2 = Object.assign(window.FX2 || {}, {
     backToLocation() {
       try { localStorage.removeItem("fixer_loc_state"); sessionStorage.removeItem("fx2_loc_skip"); } catch (_) {}
+      showLocPerm(proceedToApp);
+    },
+    // تغيير نوع الحساب من حسابي (بدون إعادة تسجيل دخول): يعرض شاشة اختيار الدور من جديد
+    changeRole() {
+      try { localStorage.removeItem("fixer_role"); } catch (_) {}
+      maybeShowRole(() => showLocPerm(proceedToApp));
+    },
+    // تغيير الموقع من حسابي: يعرض شاشة إذن الموقع من جديد
+    changeLocation() {
+      try { localStorage.removeItem("fixer_loc_state"); localStorage.removeItem("fx2_loc_skip_until"); sessionStorage.removeItem("fx2_loc_skip"); } catch (_) {}
       showLocPerm(proceedToApp);
     },
   });
@@ -776,9 +787,30 @@
     }
     return b;
   }
+  function changeBtn() {
+    let b = document.getElementById("fx2-change");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "fx2-change"; b.type = "button"; b.className = "btn btn-ghost btn-block";
+      b.style.marginTop = "14px";
+      b.textContent = "🔄 " + t("تغيير نوع الحساب / الموقع", "Change account type / location");
+      b.onclick = () => {
+        if (typeof openModal !== "function") return;
+        openModal(`<h3 style="margin:0 0 12px">${t("إيه اللي عايز تغيره؟", "What do you want to change?")}</h3>
+          <button class="btn btn-ghost btn-block" id="fx2-chg-role" type="button">👤 ${t("نوع الحساب (عميل / مقدم خدمة / زائر)", "Account type (client / provider / visitor)")}</button>
+          <button class="btn btn-ghost btn-block" id="fx2-chg-loc" type="button" style="margin-top:10px">📍 ${t("الموقع", "Location")}</button>
+          <button class="btn btn-ghost btn-block" id="fx2-chg-x" type="button" style="margin-top:10px">${t("إلغاء", "Cancel")}</button>`);
+        document.getElementById("fx2-chg-x").onclick = () => closeModal();
+        document.getElementById("fx2-chg-role").onclick = () => { closeModal(); FX2.changeRole(); };
+        document.getElementById("fx2-chg-loc").onclick = () => { closeModal(); FX2.changeLocation(); };
+      };
+    }
+    return b;
+  }
   function pinBottom() {
     const s = document.getElementById("screen");
     if (!s || !document.getElementById("p-save")) return;
+    s.appendChild(changeBtn());
     s.appendChild(logoutBtn());
     const rw = document.getElementById("fx-rewards-btn");
     if (rw) s.appendChild(rw);

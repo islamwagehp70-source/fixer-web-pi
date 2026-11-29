@@ -468,3 +468,7 @@ html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
   background: #FEF0C8; color: #7A5200; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
   font-size: 13px; font-weight: 700; line-height: 1.6; }
 .fx-visitor-bar .btn { flex: 0 0 auto; }
+
+/* عنوان شاشة الدخول في الدارك: أبيض و× دهبي */
+[data-theme="dark"] .login-wrap h1 { color: #fff; }
+[data-theme="dark"] .login-wrap h1 span { color: #F8B020 !important; }
