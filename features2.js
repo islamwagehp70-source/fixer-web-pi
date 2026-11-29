@@ -115,6 +115,8 @@
 
   // ---------- سبلاتش ----------
   // ---------- متابعة بعد الأونبوردينج: لو مسجل دخوله يدخل التطبيق، لو لأ يشوف شاشة دخول Pi ----------
+  // الزائر جلسة مؤقتة في الذاكرة بس: أي تحميل جديد للصفحة يمسح الدور عشان ما يفضلش زائر بعد تسجيل الدخول
+  try { if (localStorage.getItem("fixer_role") === "visitor") localStorage.removeItem("fixer_role"); } catch (_) {}
   function proceedToApp() {
     if (localStorage.getItem("fixer_role") === "visitor" && typeof App !== "undefined" && App.renderShell) {
       App.user = { uid: null, piUid: null, username: "", visitor: true };
