@@ -93,10 +93,20 @@
   .fx2-tab { flex: 1; border: 1.5px solid #D5E0F0; background: #fff; color: #002048; border-radius: 12px;
     padding: 9px 4px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
   .fx2-tab.active { background: #002048; color: #fff; border-color: #002048; }
+  .fx2-ob-back { position: absolute; top: 14px; inset-inline-start: 14px; z-index: 6; display: inline-flex;
+    align-items: center; gap: 6px; border: 1.5px solid #D5E0F0; background: #fff; color: #002048;
+    border-radius: 12px; padding: 8px 13px; font-family: inherit; font-weight: 700; font-size: 13px;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(0,32,72,.10); }
+  .fx2-ob-back:active { transform: scale(.95); }
+  html[dir="rtl"] .fx2-ob-back svg { transform: scaleX(-1); }
+  .login-wrap { position: relative; }
+  .fx-login-back { top: -8px; inset-inline-start: -8px; }
   `;
   const st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);
+
+  const BACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5 L8 12 L15 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // ---------- سبلاتش ----------
   // ---------- متابعة بعد الأونبوردينج: لو مسجل دخوله يدخل التطبيق، لو لأ يشوف شاشة دخول Pi ----------
@@ -110,7 +120,7 @@
     if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip")) { next(); return; }
     const d = document.createElement("div");
     d.className = "fx2-loc";
-    d.innerHTML = `<div class="fx2-loc-card">
+    d.innerHTML = `<button class="fx2-ob-back" id="fx2-loc-back" type="button" aria-label="${t("رجوع", "Back")}">${BACK_SVG}<span>${t("رجوع", "Back")}</span></button><div class="fx2-loc-card">
       <div class="fx2-loc-pin"><svg viewBox="0 0 48 48"><path d="M24 3c-8.3 0-14.5 6-14.5 13.8C9.5 26.6 24 45 24 45s14.5-18.4 14.5-28.2C38.5 9 32.3 3 24 3z" fill="#002048"/><circle cx="24" cy="17" r="5.6" fill="#F8B020"/></svg></div>
       <h2>${t("شارك موقعك الجغرافي", "Share your location")}</h2>
       <p>${t("عشان نحسب المسافة بينك وبين مقدم الخدمة ونرشحلك أقرب فني ليك. موقعك بيفضل على جهازك بس ومش بيترفع لأي سيرفر.", "So we can calculate the distance between you and the service provider and suggest the nearest technician. Your location stays on your device only.")}</p>
@@ -135,6 +145,7 @@
       );
     };
     d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); } catch (_) {} close(); };
+    d.querySelector("#fx2-loc-back").onclick = () => { d.remove(); try { localStorage.removeItem("fixer_role"); } catch (_) {} maybeShowRole(() => showLocPerm(proceedToApp)); };
   }
 
   function showSplash() {
@@ -166,7 +177,7 @@
     if (localStorage.getItem("fixer_role")) { done(); return; }
     const d = document.createElement("div");
     d.className = "fx2-role";
-    d.innerHTML = `<div class="fx2-role-card">
+    d.innerHTML = `<button class="fx2-ob-back" id="fx2-role-back" type="button" aria-label="${t("رجوع", "Back")}">${BACK_SVG}<span>${t("رجوع", "Back")}</span></button><div class="fx2-role-card">
       <h2>${t("اختر نوع الحساب", "Choose account type")}</h2>
       <p>${t("اختر نوع الحساب الذي يناسبك", "Pick the account type that suits you")}</p>
       <button class="fx2-role-opt" data-role="client">
@@ -187,6 +198,7 @@
       setTimeout(() => d.remove(), 300);
       done();
     });
+    d.querySelector("#fx2-role-back").onclick = () => { d.remove(); try { sessionStorage.removeItem("fx2_splash"); } catch (_) {} showSplash(); };
   }
 
   const isProvider = () => localStorage.getItem("fixer_role") === "provider";
@@ -329,6 +341,14 @@
       localStorage.setItem("fixer_flow_v", FLOW_V);
     } catch (_) {}
   })();
+
+  // واجهة مكشوفة لشاشة الدخول: زر الرجوع يرجّع لشاشة إذن الموقع
+  window.FX2 = Object.assign(window.FX2 || {}, {
+    backToLocation() {
+      try { localStorage.removeItem("fixer_loc_state"); sessionStorage.removeItem("fx2_loc_skip"); } catch (_) {}
+      showLocPerm(proceedToApp);
+    },
+  });
 
   // اختيار الدور بقى موجّه من الراوتينج نفسه (viewHome بيفصل عميل/فني) — مفيش خطف للشاشة
   showSplash();

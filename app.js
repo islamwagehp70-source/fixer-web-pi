@@ -4,6 +4,7 @@ const App = {
   user: null,        // { uid: "pi_...", piUid, username, fullName, phone, address }
   route: "home",
   routeArg: null,
+  _backStack: [],    // سجل التنقل الداخلي لزر الرجوع العام
 
   async boot() {
     const piReady = PiAuth.init();
@@ -27,6 +28,7 @@ const App = {
     const s = document.getElementById("screen");
     s.innerHTML = `
       <div class="login-wrap">
+        <button class="fx2-ob-back fx-login-back" id="login-back" type="button" aria-label="رجوع / Back"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5 L8 12 L15 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="login-hero">🛠️</div>
         <h1>FIXER <span style="color:var(--pi-purple)">×</span> π</h1>
         <div class="tagline">${STR.appTagline}</div>
@@ -51,6 +53,9 @@ const App = {
       } catch (e) { toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
     };
 
+    const loginBack = document.getElementById("login-back");
+    if (loginBack) loginBack.onclick = () => { if (window.FX2 && typeof FX2.backToLocation === "function") FX2.backToLocation(); };
+
     const demoBtn = document.getElementById("btn-demo-login");
     if (demoBtn) demoBtn.onclick = () => this.finishLogin("pi_demo_client", "demo_user");
   },
@@ -68,6 +73,7 @@ const App = {
 
   // ---------- الهيكل ----------
   renderShell() {
+    this._backStack = [];
     document.getElementById("topbar").classList.remove("hidden");
     const nav = document.getElementById("main-nav");
     const isProv = localStorage.getItem("fixer_role") === "provider";
@@ -85,7 +91,11 @@ const App = {
     document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
   },
 
-  go(route, arg) {
+  go(route, arg, _isBack) {
+    if (!_isBack && this.route && (this.route !== route || String(this.routeArg) !== String(arg))) {
+      this._backStack.push({ route: this.route, arg: this.routeArg });
+      if (this._backStack.length > 50) this._backStack.shift();
+    }
     this.route = route; this.routeArg = arg;
     try { location.hash = "/" + route + (arg ? "/" + encodeURIComponent(arg) : ""); } catch (_) {}
     document.querySelectorAll("#main-nav button").forEach(b =>
@@ -103,6 +113,34 @@ const App = {
       profile: () => this.viewProfile(),
     }[route];
     if (fn) fn();
+    this._renderBackBtn();
+  },
+
+  // ---------- زر الرجوع العام ----------
+  // لو الشاشة فيها زر رجوع خاص بيها (شات الطلب، المكافآت…) بينفذه، وإلا يرجع خطوة في سجل التنقل
+  back() {
+    const inline = document.querySelector("#screen .back-link");
+    if (inline) { inline.click(); return; }
+    const prev = this._backStack.pop();
+    if (prev) this.go(prev.route, prev.arg, true);
+    else if (this.route !== "home") this.go("home", null, true);
+  },
+
+  _renderBackBtn() {
+    let b = document.getElementById("fx-gback");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "fx-gback";
+      b.className = "fx-gback";
+      b.type = "button";
+      b.setAttribute("aria-label", "رجوع / Back");
+      b.innerHTML = '<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\"><path d=\"M15 5 L8 12 L15 19\" stroke=\"currentColor\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>';
+      b.onclick = () => this.back();
+      const tb = document.getElementById("topbar");
+      tb.insertBefore(b, tb.firstChild);
+    }
+    const show = !!this.user && (this._backStack.length > 0 || !!document.querySelector("#screen .back-link"));
+    b.classList.toggle("hidden", !show);
   },
 
   // ---------- الخدمات ----------
@@ -131,9 +169,7 @@ const App = {
   async viewProviders(specialtyKey) {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
-    s.innerHTML = `<button class="back-link" id="back">→ رجوع للخدمات</button>
-      <div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
-    document.getElementById("back").onclick = () => this.go("home");
+    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
 
     const providers = await Store.listProviders(specialtyKey);
     const list = document.getElementById("plist");
@@ -397,7 +433,6 @@ const App = {
     const svc = serviceByKey(o.specialtyKey);
     const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
     s.innerHTML = `
-      <button class="back-link" id="back">→ رجوع لطلباتي</button>
       <div class="section-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : ""} — تفاصيل الطلب</div>
       <div class="card">
         <div class="order-head" style="margin-bottom:12px">
@@ -425,7 +460,6 @@ const App = {
         ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
         ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
       </div>`;
-    document.getElementById("back").onclick = () => this.go("orders");
 
     const payBtn = document.getElementById("d-pay");
     if (payBtn) payBtn.onclick = async () => {

@@ -441,3 +441,12 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
   mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="black" d="M13%208h22a7%207%200%200%201%207%207v12a7%207%200%200%201-7%207H21l-9.5%207.6c-1.2%201-3%20.1-3-1.4V15a7%207%200%200%201%207-7z"/></svg>') center/contain no-repeat;
 }
 #main-nav button.active[data-r="chats"]::before { opacity: 1; color: #F8B020; filter: none; }
+
+/* زر الرجوع العام في الشريط العلوي */
+.fx-gback { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  border-radius: 10px; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12);
+  color: #fff; cursor: pointer; margin-inline-end: 8px; flex: 0 0 auto; padding: 0; }
+.fx-gback:active { transform: scale(.94); }
+html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
+/* أزرار الرجوع الداخلية مخفية — الزر العام بينفذ وظيفتها عند الضغط عليه */
+#screen .back-link { display: none; }
