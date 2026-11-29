@@ -108,7 +108,41 @@ const Store = {
     let q = db().collection("providers");
     if (specialtyKey) q = q.where("specialties", "array-contains", specialtyKey);
     const snap = await q.get();
-    return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    // مستندات ناقصة (من غير اسم أو تخصصات) ما تظهرش للعملاء
+    return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+      .filter(p => (p.fullName || p.companyName || p.piUsername) && Array.isArray(p.specialties) && p.specialties.length > 0);
+  },
+
+  // ---------- موقع خدمة الفني (حقول الموقع فقط، مقرّب لـ ~1 كم) ----------
+  async getProviderLocation(piUid) {
+    if (DEMO_MODE || !db()) return this._demo.provLoc || null;
+    const d = await db().collection("providers").doc(piUid).get();
+    const v = d.exists ? d.data() : null;
+    if (!v || typeof v.latitude !== "number" || typeof v.longitude !== "number") return null;
+    return { lat: v.latitude, lon: v.longitude, city: v.city || "" };
+  },
+
+  async saveProviderLocation(piUid, loc, piUsername) {
+    const lat = Math.round(Number(loc.lat) * 100) / 100, lon = Math.round(Number(loc.lon) * 100) / 100;
+    if (!isFinite(lat) || !isFinite(lon)) throw new Error("bad coordinates");
+    if (DEMO_MODE || !db()) { this._demo.provLoc = { lat, lon, city: loc.city || "", at: Date.now() }; return this._demo.provLoc; }
+    const ref = db().collection("providers").doc(piUid);
+    const exists = (await ref.get()).exists;
+    const data = {
+      latitude: lat, longitude: lon, city: loc.city || "",
+      locationUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    if (!exists) Object.assign(data, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    await ref.set(data, { merge: true });
+    return { lat, lon, city: loc.city || "" };
+  },
+
+  async clearProviderLocation(piUid) {
+    if (DEMO_MODE || !db()) { this._demo.provLoc = null; return; }
+    const del = firebase.firestore.FieldValue.delete();
+    await db().collection("providers").doc(piUid).set({
+      latitude: del, longitude: del, city: del, locationUpdatedAt: del, updatedAt: serverTimestamp(),
+    }, { merge: true });
   },
 
   // ---------- الملف الشخصي ----------

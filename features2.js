@@ -254,6 +254,7 @@
         <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
         <button data-tb="acct"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
       </div>
+      <div id="fx2-ploc"></div>
       <div class="fx2-tabs">
         <button class="fx2-tab active" data-tab="new">${t("طلبات جديدة", "New")}</button>
         <button class="fx2-tab" data-tab="mine">${t("طلباتي", "My jobs")}</button>
@@ -261,6 +262,7 @@
       </div>
       <div id="fx2-tab-body"></div>`;
     const body = document.getElementById("fx2-tab-body");
+    if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");
     sw.onclick = () => {
       sw.classList.toggle("on");

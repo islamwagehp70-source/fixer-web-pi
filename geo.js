@@ -128,7 +128,8 @@
     document.head.appendChild(st);
   }
 
-  function pickCity(onDone) {
+  function pickCity(onDone, opts) {
+    const noStore = !!(opts && opts.noStore);
     ensureCss();
     const d = document.createElement("div");
     d.className = "geo-pick";
@@ -157,7 +158,7 @@
       const b = e.target.closest(".geo-city");
       if (!b) return;
       const c = CITIES[+b.dataset.i];
-      try {
+      if (!noStore) try {
         localStorage.setItem("fixer_loc", JSON.stringify({ lat: c[4], lon: c[5], at: Date.now(), source: "manual", city: c[1], cityAr: c[0] }));
         localStorage.setItem("fixer_loc_state", "manual");
       } catch (_) {}
@@ -190,5 +191,71 @@
     return el;
   }
 
-  window.Geo = { haversine, userLoc, radius, widenRadius, canWiden, rank, fmtKm, pickCity, bar, demoCoords, provCoords, locLabel, CITIES };
+
+  // ---------- كارت "موقع خدمتي" في لوحة الفني ----------
+  const round2 = x => Math.round(Number(x) * 100) / 100;
+  const CONSENT_AR = "موقع خدمتك (تقريبي لحوالي 1 كم، مش عنوانك بالظبط) هيظهر للعملاء علشان نرشحك لأقرب طلباتهم. تقدر تغيره أو تمسحه في أي وقت من هنا. موقعك الدقيق مش بيتحفظ.";
+  const CONSENT_EN = "Your service area (approximate, about 1 km, not your exact address) will be visible to customers so we can match you with nearby requests. You can change or remove it any time here. Your exact location is never saved.";
+
+  async function providerCard(host) {
+    ensureCss();
+    if (!host || typeof Store === "undefined" || typeof App === "undefined" || !App.user || !App.user.uid) return;
+    const uid = App.user.uid;
+    const say = (ar, en, kind) => { if (typeof toast === "function") toast(t(ar, en), kind || "ok"); };
+    let saved = null, loadErr = false;
+    try { saved = await Store.getProviderLocation(uid); } catch (_) { loadErr = true; }
+    const draw = () => {
+      const st = saved
+        ? `${escH(saved.city || t("موقع محدد", "Location set"))} · ${t("تقريبي ~1 كم", "approx. ~1 km")} (${saved.lat.toFixed(2)}, ${saved.lon.toFixed(2)})`
+        : (loadErr ? t("مش قادر أقرا الحالة دلوقتي", "Could not read the current status") : t("غير محدد، العملاء مش هيشوفوك على الخريطة", "Not set, customers cannot find you by location"));
+      host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
+        <div style="font-weight:800;margin-bottom:4px">📍 ${t("موقع خدمتي", "My service location")}</div>
+        <div style="font-size:13px;color:#6b7a90;margin-bottom:10px">${st}</div>
+        <div class="geo-bar" style="margin:0">
+          <button class="geo-chip" data-a="gps" type="button">${t("استخدم موقعي الحالي", "Use my current location")}</button>
+          <button class="geo-chip" data-a="city" type="button">${t("اختار مدينتي", "Choose my city")}</button>
+          ${saved ? `<button class="geo-chip" data-a="del" type="button">${t("إزالة موقعي", "Remove my location")}</button>` : ""}
+        </div></div>`;
+      host.onclick = e => {
+        const b = e.target.closest("button[data-a]"); if (!b) return;
+        if (b.dataset.a === "city") Geo.pickCity(c => confirmView({ lat: c[4], lon: c[5], city: lang() === "ar" ? c[0] : c[1] }), { noStore: true });
+        else if (b.dataset.a === "gps") {
+          if (!navigator.geolocation) { say("الجهاز ما بيدعمش تحديد الموقع، اختار مدينتك", "Location is not supported, choose your city", "err"); return; }
+          navigator.geolocation.getCurrentPosition(
+            p => confirmView({ lat: round2(p.coords.latitude), lon: round2(p.coords.longitude), city: "" }),
+            () => say("ما قدرناش نحدد موقعك، اختار مدينتك", "Could not get your location, choose your city", "err"),
+            { timeout: 9000, maximumAge: 600000 });
+        } else if (b.dataset.a === "del") doDelete();
+      };
+    };
+    const confirmView = pend => {
+      const p = { lat: round2(pend.lat), lon: round2(pend.lon), city: pend.city };
+      host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
+        <div style="font-weight:800;margin-bottom:6px">📍 ${t("تأكيد موقع الخدمة", "Confirm service location")}</div>
+        <div style="font-size:13px;margin-bottom:8px">${escH(p.city || t("موقعك الحالي", "Your current location"))} · ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)} (${t("مقرّب لحوالي 1 كم", "rounded to about 1 km")})</div>
+        <p style="font-size:13px;color:#42536b;line-height:1.7;margin:0 0 10px">${t(CONSENT_AR, CONSENT_EN)}</p>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:12px"><input type="checkbox" id="ploc-ok" style="margin-top:3px"> <span>${t("أوافق على إظهار موقع خدمتي التقريبي للعملاء", "I agree to show my approximate service area to customers")}</span></label>
+        <div style="display:flex;gap:8px"><button class="btn btn-gold btn-sm" id="ploc-save" type="button" disabled style="opacity:.5">${t("حفظ", "Save")}</button><button class="btn btn-ghost btn-sm" id="ploc-cancel" type="button">${t("إلغاء", "Cancel")}</button></div></div>`;
+      const ok = host.querySelector("#ploc-ok"), sv = host.querySelector("#ploc-save");
+      ok.onchange = () => { sv.disabled = !ok.checked; sv.style.opacity = ok.checked ? "1" : ".5"; };
+      host.querySelector("#ploc-cancel").onclick = draw;
+      sv.onclick = async () => {
+        if (!ok.checked) return;
+        sv.disabled = true;
+        try {
+          saved = await Store.saveProviderLocation(uid, p, App.user.username);
+          say("اتحفظ موقع خدمتك ✅", "Service location saved ✅");
+        } catch (_) { say("ما اتحفظش. جرّب تاني بعدين.", "Not saved. Please try again later.", "err"); }
+        draw();
+      };
+    };
+    const doDelete = async () => {
+      try { await Store.clearProviderLocation(uid); saved = null; say("اتمسح موقع خدمتك", "Service location removed"); }
+      catch (_) { say("ما اتمسحش. جرّب تاني بعدين.", "Not removed. Please try again later.", "err"); }
+      draw();
+    };
+    draw();
+  }
+
+  window.Geo = { providerCard, round2, haversine, userLoc, radius, widenRadius, canWiden, rank, fmtKm, pickCity, bar, demoCoords, provCoords, locLabel, CITIES };
 })();
