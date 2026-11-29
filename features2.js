@@ -214,7 +214,6 @@
         <button data-tb="acct"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
         <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
         <button data-tb="acct"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
-        <button data-go="myServices"><span class="ci">🧰</span>${t("خدماتي", "My services")}</button>
       </div>
       <div class="fx2-tabs">
         <button class="fx2-tab active" data-tab="new">${t("طلبات جديدة", "New")}</button>
