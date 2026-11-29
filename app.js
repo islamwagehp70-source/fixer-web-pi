@@ -82,7 +82,7 @@ const App = {
     }
     nav.innerHTML = isProv ? `
       <button data-r="home">الرئيسية</button>
-      <button data-r="incoming">الطلبات الواردة</button>
+      <button data-r="chats">الشات</button>
       <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>` : `
       <button data-r="home">الخدمات</button>
@@ -246,17 +246,18 @@ const App = {
   // ---------- الشات بين العميل والفني (مرتبط بالطلبات) ----------
   async viewChats() {
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">الشات مع الفنيين</div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
-    const orders = await Store.myOrders(this.user.uid);
+    const isProvChat = localStorage.getItem("fixer_role") === "provider";
+    s.innerHTML = `<div class="section-title">${isProvChat ? "الشات مع العملاء" : "الشات مع الفنيين"}</div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
-    if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية</div>`; return; }
+    if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
     list.innerHTML = orders.map(o => {
       const svc = serviceByKey(o.specialtyKey);
       const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "فني")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">${esc(o.clientAddress || "")}</div>

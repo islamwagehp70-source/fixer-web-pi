@@ -13,8 +13,7 @@
     busy = true;
     try {
       const n = await Store.unreadChatOrders(App.user.uid);
-      const isProv = localStorage.getItem("fixer_role") === "provider";
-      const btn = document.querySelector('#main-nav button[data-r="' + (isProv ? "incoming" : "chats") + '"]');
+      const btn = document.querySelector('#main-nav button[data-r="' + "chats" + '"]');
       document.querySelectorAll(".fx5-badge").forEach(e => e.remove());
       if (btn && n > 0) {
         const b = document.createElement("span");

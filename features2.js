@@ -351,7 +351,7 @@
       </div>
       <div class="fx2-home-cards">
         <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
-        <button data-go="myServices"><span class="ci">🧰</span>${t("خدماتي", "My Services")}</button>
+        <button data-go="myServices"><span class="ci">🧰</span>${t("أضف خدماتك", "Add your services")}</button>
         <button data-tb="mine" data-sc="fx2-tab-body"><span class="ci">📋</span>${t("شغلي", "My jobs")}</button>
         <button data-tb="acct" data-sc="fx2-c-wallet"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
         <button data-sc="fx2-verif"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
@@ -635,7 +635,7 @@
       </div>`;
     s.innerHTML = `
       <button class="back-link" id="fx2-mysvc-back">→ ${t("رجوع", "Back")}</button>
-      <div class="section-title">🧰 ${t("خدماتي", "My Services")}</div>
+      <div class="section-title">🧰 ${t("أضف خدماتك", "Add your services")}</div>
       ${mine.length
         ? `<div class="fx2-svc-grid">${mine.map(k => { const sv = serviceByKey(k); return sv ? card(sv) : ""; }).join("")}</div>`
         : `<div class="empty-state">${t("لسه مضفتش خدمات", "No services added yet")}<br><span style="color:#999;font-size:13px">${t("اختار الخدمات اللي بتقدمها عشان العملاء يلاقوك في البحث", "Pick the services you offer so clients can find you in search")}</span></div>`}
