@@ -222,7 +222,7 @@
         b.id = "fx-chat-btn";
         b.className = "btn btn-pi fx";
         b.textContent = "💬 " + t("شات مع الفني", "Chat with technician");
-        b.onclick = () => viewChat(decodeURIComponent(m[1]));
+        b.onclick = () => { if (window.RealChat) RealChat.open(decodeURIComponent(m[1])); };
         const actions = document.querySelector("#screen .modal-actions");
         if (actions) actions.prepend(b); else backBtn.after(b);
       }
