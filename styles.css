@@ -462,3 +462,9 @@ html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
 .fx-bubble-row.them { justify-content: flex-start; }
 .fx-bubble-row.me { justify-content: flex-end; }
 .fx-bubble-row .fx-bubble { margin: 0; }
+
+/* شريط الزائر في الرئيسية */
+.fx-visitor-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #FEF0C8; color: #7A5200; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
+  font-size: 13px; font-weight: 700; line-height: 1.6; }
+.fx-visitor-bar .btn { flex: 0 0 auto; }

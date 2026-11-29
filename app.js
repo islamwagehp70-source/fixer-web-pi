@@ -77,6 +77,13 @@ const App = {
     document.getElementById("topbar").classList.remove("hidden");
     const nav = document.getElementById("main-nav");
     const isProv = localStorage.getItem("fixer_role") === "provider";
+    if (this.user && this.user.visitor) {
+      const tr = (ar, en) => (typeof t === "function" ? t(ar, en) : ar);
+      nav.innerHTML = `<button data-r="home">${tr("الخدمات", "Services")}</button><button data-r="login">${tr("تسجيل الدخول", "Sign in")}</button>`;
+      nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
+      document.getElementById("user-chip").innerHTML = `<b>${tr("زائر", "Visitor")}</b>`;
+      return;
+    }
     nav.innerHTML = isProv ? `
       <button data-r="home">الرئيسية</button>
       <button data-r="incoming">الطلبات الواردة</button>
@@ -97,6 +104,10 @@ const App = {
       this._backStack.push({ route: this.route, arg: this.routeArg });
       if (this._backStack.length > 50) this._backStack.shift();
     }
+    if (this.user && this.user.visitor) {
+      if (route === "login") { this.visitorSignIn(); return; }
+      if (route !== "home") { this.route = route; this.routeArg = arg; this.visitorGate(); this._renderBackBtn(); return; }
+    }
     this.route = route; this.routeArg = arg;
     try { location.hash = "/" + route + (arg ? "/" + encodeURIComponent(arg) : ""); } catch (_) {}
     document.querySelectorAll("#main-nav button").forEach(b =>
@@ -115,6 +126,26 @@ const App = {
     }[route];
     if (fn) fn();
     this._renderBackBtn();
+  },
+
+  // ---------- وضع الزائر: قراءة فقط ----------
+  visitorSignIn() {
+    // يرجّع لاختيار نوع الحساب بعدين دخول Pi — ولا يكتب أي بيانات
+    try { localStorage.removeItem("fixer_role"); } catch (_) {}
+    location.reload();
+  },
+
+  visitorGate() {
+    const tr = (ar, en) => (typeof t === "function" ? t(ar, en) : ar);
+    document.querySelectorAll("#main-nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById("screen").innerHTML = `
+      <div class="empty-state" style="padding-top:40px">
+        <div style="font-size:42px;margin-bottom:10px">🔒</div>
+        <div class="section-title" style="justify-content:center">${tr("سجّل دخولك بحساب Pi عشان تكمل", "Sign in with Pi to continue")}</div>
+        <p style="margin:6px 0 18px">${tr("قوائم الفنيين والطلبات والشات متاحة بعد تسجيل الدخول بحساب Pi.", "Technician lists, orders and chat are available after you sign in with Pi.")}</p>
+        <button class="btn btn-pi" id="v-gate-signin" type="button">${tr("تسجيل الدخول بحساب Pi", "Sign in with Pi")}</button>
+      </div>`;
+    document.getElementById("v-gate-signin").onclick = () => this.visitorSignIn();
   },
 
   // ---------- زر الرجوع العام ----------
@@ -157,13 +188,15 @@ const App = {
     if (localStorage.getItem("fixer_role") === "provider" && typeof App.viewProviderHome === "function") { App.viewProviderHome(); return; }
     const s = document.getElementById("screen");
     const tt = (typeof t === "function") ? t : (ar, en) => ar;
+    const isVisitor = !!(this.user && this.user.visitor);
     const photo = (typeof App.svcPhoto === "function")
       ? App.svcPhoto
       : (key) => `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${svcIconImg(serviceByKey(key) || { icon: "🛠️" })}</div></div>`;
     s.innerHTML = `
       ${DEMO_MODE ? `<div class="demo-banner">🧪 وضع العرض التجريبي — البيانات مش حقيقية</div>` : ""}
+      ${isVisitor ? `<div class="fx-visitor-bar"><span>${tt("أنت بتتصفح كزائر — سجّل دخولك بحساب Pi عشان تطلب خدمة", "You are browsing as a visitor. Sign in with Pi to request a service")}</span><button class="btn btn-gold btn-sm" id="v-bar-signin" type="button">${tt("تسجيل الدخول", "Sign in")}</button></div>` : ""}
       <div class="section-title">اختار الخدمة اللي محتاجها</div>
-      <div class="grid fx2-svc-grid fx2-home-grid">
+      <div class="${isVisitor ? "" : "grid "}fx2-svc-grid fx2-home-grid">
         ${SERVICE_CATALOG.map(svc => `
           <div class="fx2-svc-card" data-key="${svc.key}">
             ${photo(svc.key)}
@@ -171,6 +204,8 @@ const App = {
           </div>`).join("")}
       </div>`;
     s.querySelectorAll(".fx2-svc-card").forEach(c => c.onclick = () => this.go("providers", c.dataset.key));
+    const vb = document.getElementById("v-bar-signin");
+    if (vb) vb.onclick = () => this.visitorSignIn();
   },
 
   // ---------- مقدمو الخدمة ----------

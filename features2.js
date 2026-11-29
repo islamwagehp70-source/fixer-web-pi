@@ -98,6 +98,11 @@
     border-radius: 12px; padding: 8px 13px; font-family: inherit; font-weight: 700; font-size: 13px;
     cursor: pointer; box-shadow: 0 4px 14px rgba(0,32,72,.10); }
   .fx2-ob-back:active { transform: scale(.95); }
+  .fx2-role-opt.visitor { grid-column: 1 / -1; flex-direction: row !important; justify-content: flex-start !important;
+    text-align: start !important; padding: 14px 16px !important; gap: 14px !important; }
+  .fx2-role-opt.visitor .vico { width: 62px; height: 62px; border-radius: 50%; background: #EEF3FB; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; }
+  .fx2-role-opt.visitor > div { text-align: start; }
   html[dir="rtl"] .fx2-ob-back svg { transform: scaleX(-1); }
   .login-wrap { position: relative; }
   .fx-login-back { top: -8px; inset-inline-start: -8px; }
@@ -111,12 +116,17 @@
   // ---------- سبلاتش ----------
   // ---------- متابعة بعد الأونبوردينج: لو مسجل دخوله يدخل التطبيق، لو لأ يشوف شاشة دخول Pi ----------
   function proceedToApp() {
+    if (localStorage.getItem("fixer_role") === "visitor" && window.App && App.renderShell) {
+      App.user = { uid: null, piUid: null, username: "", visitor: true };
+      App.renderShell(); App.go("home"); return;
+    }
     if (window.App && App.user && App.renderShell) { App.renderShell(); App.go("home"); }
     else if (window.App && App.renderLogin) { App.renderLogin(); }
   }
 
   // ---------- إذن الموقع (بعد اختيار الدور، قبل دخول Pi) ----------
   function showLocPerm(next) {
+    if (localStorage.getItem("fixer_role") === "visitor") { next(); return; }
     if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip")) { next(); return; }
     const d = document.createElement("div");
     d.className = "fx2-loc";
@@ -189,6 +199,10 @@
         <img class="role-photo" src="assets/role-provider.jpg" alt="${t('مقدم خدمة', 'Provider')}" loading="lazy">
         <div><b>${t("مقدم خدمة", "Provider")}</b><span>${t("قدم خدماتك واكسب المزيد", "Offer your services and earn more")}</span></div>
         <div class="fx2-chev">‹</div>
+      </button>
+      <button class="fx2-role-opt visitor" data-role="visitor">
+        <span class="vico"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="17" r="8" fill="#002048"/><path d="M8 42c0-9 7-15 16-15s16 6 16 15z" fill="#F8B020"/></svg></span>
+        <div><b>${t("زائر", "Visitor")}</b><span>${t("تصفح الخدمات من غير تسجيل دخول", "Browse services without signing in")}</span></div>
       </button>
     </div>`;
     document.body.appendChild(d);
