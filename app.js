@@ -35,10 +35,6 @@ const App = {
         <div class="login-card">
           <button class="btn btn-pi btn-block" id="btn-pi-login">π تسجيل الدخول بحساب Pi</button>
           ${DEMO_MODE ? `<button class="btn btn-ghost btn-block" id="btn-demo-login">🧪 دخول وضع العرض (للتجربة فقط)</button>` : ""}
-          <div class="login-note">
-            الدخول بحساب Pi فقط — مفيش إيميل أو باسورد.
-            ${DEMO_MODE ? "وضع العرض بيستخدم بيانات تجريبية محلية وبيشتغل بره Pi Browser للتطوير." : "هيفتح Pi Browser يأكد هويتك."}
-          </div>
         </div>
       </div>`;
 

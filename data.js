@@ -57,7 +57,7 @@ const ORDER_STATUSES = {
 };
 
 const STR = {
-  appTagline: "خدمات منزلية موثوقة — الدفع بعملة Pi فقط",
+  appTagline: "خدمات منزلية موثوقة — الدفع بعملة Pi",
   newOrder: "طلب جديد",
   reviewOrder: "راجع تفاصيل الطلب",
   orderUpdated: "تحديث الطلب",

@@ -25,7 +25,7 @@
     ["سباكة", "Plumbing"],
     ["كهرباء", "Electrical"],
     ["نجارة", "Carpentry"],
-    ["خدمات منزلية موثوقة — الدفع بعملة Pi فقط", "Trusted home services — pay in Pi only"],
+    ["خدمات منزلية موثوقة — الدفع بعملة Pi", "Trusted home services — pay in Pi"],
     ["π تسجيل الدخول بحساب Pi", "π Sign in with Pi"],
     ["🧪 دخول وضع العرض (للتجربة فقط)", "🧪 Enter demo mode (testing only)"],
     ["📷 تغيير الصورة", "📷 Change photo"],
