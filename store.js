@@ -50,7 +50,14 @@ const Store = {
       rating: (4 + (i % 2) * 0.5),
       jobsDone: 12 + i * 7,
       isOnline: i % 2 === 0,
+      verified: true,
     }));
+    // فني تجريبي غير موثق: لازم ما يظهرش للعملاء (يثبت فلتر التوثيق)
+    this._demo.providers.push({
+      uid: "pi_demo_prov6", fullName: "فني غير موثق (تجريبي)", accountType: "individual",
+      specialties: ["plumbing"], governorate: "السويس", city: "الأربعين", rating: 4, jobsDone: 0,
+      isOnline: true, verified: false, verificationStatus: "pending",
+    });
     // طلب وارد تجريبي للعرض في شاشة الفني
     if (!this._demo.orders.length) {
       this._demo.orders.push({
@@ -103,14 +110,57 @@ const Store = {
   async listProviders(specialtyKey) {
     if (DEMO_MODE || !db()) {
       this.seedDemo();
-      return this._demo.providers.filter(p => !specialtyKey || p.specialties.includes(specialtyKey));
+      return this._demo.providers.filter(p => p.verified === true && (!specialtyKey || p.specialties.includes(specialtyKey)));
     }
     let q = db().collection("providers");
     if (specialtyKey) q = q.where("specialties", "array-contains", specialtyKey);
     const snap = await q.get();
     // مستندات ناقصة (من غير اسم أو تخصصات) ما تظهرش للعملاء
     return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
-      .filter(p => (p.fullName || p.companyName || p.piUsername) && Array.isArray(p.specialties) && p.specialties.length > 0);
+      .filter(p => p.verified === true && (p.fullName || p.companyName || p.piUsername) && Array.isArray(p.specialties) && p.specialties.length > 0);
+  },
+
+  // ---------- توثيق الفني (بيانات معلنة ذاتيًا + مراجعة يدوية). مفيش رفع ملفات ----------
+  // العام (providers/{uid}): accountType, fullName|companyName, workField, bio, verificationStatus, verificationSubmittedAt
+  // الخاص (providers/{uid}/private/verification): regNo, submittedAt. verified بتتحدد من الأدمن بس، الواجهة ما بتكتبهاش أبدًا.
+  async getProviderVerification(piUid) {
+    if (DEMO_MODE || !db()) return this._demo.provVerif || null;
+    const d = await db().collection("providers").doc(piUid).get();
+    const v = d.exists ? d.data() : null;
+    if (!v || !v.verificationStatus) return v && v.verified === true ? { status: "verified" } : null;
+    return {
+      status: v.verified === true ? "verified" : v.verificationStatus,
+      accountType: v.accountType || "", name: v.companyName || v.fullName || "",
+      workField: v.workField || "", bio: v.bio || "", note: v.verificationNote || "",
+    };
+  },
+
+  async submitProviderVerification(piUid, f, piUsername) {
+    const clean = {
+      accountType: f.accountType === "company" ? "company" : "individual",
+      name: String(f.name || "").trim().slice(0, 80),
+      workField: String(f.workField || "").trim().slice(0, 60),
+      regNo: String(f.regNo || "").trim().slice(0, 40),
+      bio: String(f.bio || "").trim().slice(0, 300),
+    };
+    if (!clean.name || !clean.workField) throw new Error("missing fields");
+    if (clean.accountType === "company" && !clean.regNo) throw new Error("missing regNo");
+    if (DEMO_MODE || !db()) {
+      this._demo.provVerif = { status: "pending", accountType: clean.accountType, name: clean.name, workField: clean.workField, bio: clean.bio, at: Date.now() };
+      return this._demo.provVerif;
+    }
+    const ref = db().collection("providers").doc(piUid);
+    const exists = (await ref.get()).exists;
+    const pub = {
+      accountType: clean.accountType,
+      [clean.accountType === "company" ? "companyName" : "fullName"]: clean.name,
+      workField: clean.workField, bio: clean.bio,
+      verificationStatus: "pending", verificationSubmittedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    };
+    if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    await ref.set(pub, { merge: true });
+    await ref.collection("private").doc("verification").set({ regNo: clean.regNo, submittedAt: serverTimestamp() }, { merge: true });
+    return { status: "pending", ...clean };
   },
 
   // ---------- موقع خدمة الفني (حقول الموقع فقط، مقرّب لـ ~1 كم) ----------

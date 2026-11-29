@@ -211,11 +211,27 @@
       </button>
     </div>`;
     document.body.appendChild(d);
-    d.querySelectorAll("[data-role]").forEach(b => b.onclick = () => {
-      localStorage.setItem("fixer_role", b.dataset.role);
+    const finishRole = role => {
+      localStorage.setItem("fixer_role", role);
       d.classList.add("hide");
       setTimeout(() => d.remove(), 300);
       done();
+    };
+    d.querySelectorAll("[data-role]").forEach(b => b.onclick = () => {
+      if (b.dataset.role !== "provider") { finishRole(b.dataset.role); return; }
+      // مقدم خدمة: فرد أو شركة الأول
+      const card = d.querySelector(".fx2-role-card");
+      const prev = card.innerHTML;
+      card.innerHTML = `<h2>${t("نوع مقدم الخدمة", "Provider type")}</h2>
+        <p>${t("اختار إنت فرد ولا شركة", "Are you an individual or a company?")}</p>
+        <button class="fx2-role-opt" data-acct="individual"><div><b>👷 ${t("فرد", "Individual")}</b><span>${t("فني أو حرفي يشتغل بنفسه", "A technician or tradesperson working on your own")}</span></div><div class="fx2-chev">‹</div></button>
+        <button class="fx2-role-opt gold" data-acct="company"><div><b>🏢 ${t("شركة", "Company")}</b><span>${t("شركة أو مؤسسة صيانة", "A maintenance company or business")}</span></div><div class="fx2-chev">‹</div></button>
+        <button class="geo-chip" id="fx2-acct-back" type="button" style="margin-top:6px">${t("رجوع", "Back")}</button>`;
+      card.querySelectorAll("[data-acct]").forEach(a => a.onclick = () => {
+        try { localStorage.setItem("fixer_acct", a.dataset.acct); } catch (_) {}
+        finishRole("provider");
+      });
+      card.querySelector("#fx2-acct-back").onclick = () => { card.innerHTML = prev; d.querySelectorAll("[data-role]").forEach(x => x.onclick = null); d.remove(); try { localStorage.removeItem("fixer_role"); } catch (_) {} maybeShowRole(next); };
     });
     d.querySelector("#fx2-role-back").onclick = () => { d.remove(); try { sessionStorage.removeItem("fx2_splash"); } catch (_) {} showSplash(); };
   }
@@ -229,6 +245,66 @@
     { id: "req-3", svc: ["تكييف وتبريد", "AC"], ico: "❄️", addr: t("الجناين، السويس", "Ganayen, Suez"), km: "3.5", when: t("بكرة 10 ص", "Tomorrow 10 AM"), price: 5, urgent: false },
   ];
   let accepted = [];
+
+  // ---------- كارت توثيق الفني (بيانات معلنة + مراجعة يدوية) ----------
+  async function verifCard(host) {
+    if (!host || typeof Store === "undefined" || !App.user || !App.user.uid) return;
+    const uid = App.user.uid;
+    const say = (ar, en, k) => toast(t(ar, en), k || "ok");
+    let v = null, err = false;
+    try { v = await Store.getProviderVerification(uid); } catch (_) { err = true; }
+    const draw = () => {
+      const st = v ? v.status : "none";
+      const msg = err ? t("مش قادر أقرا حالة التوثيق دلوقتي", "Could not read your verification status")
+        : st === "verified" ? "✅ " + t("حسابك موثق وظاهر للعملاء", "Your account is verified and visible to customers")
+        : st === "pending" ? "⏳ " + t("طلبك قيد المراجعة. مش هتظهر للعملاء لحد ما يتم التوثيق.", "Your request is under review. You will not be visible to customers until verified.")
+        : st === "rejected" ? "❌ " + t("طلبك اترفض", "Your request was rejected") + (v.note ? ": " + escH(v.note) : "")
+        : t("وثّق حسابك عشان تظهر للعملاء. من غير توثيق مش هتظهر.", "Verify your account to appear to customers. Unverified providers are hidden.");
+      host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
+        <div style="font-weight:800;margin-bottom:4px">🛡️ ${t("توثيق الحساب", "Account verification")}</div>
+        <div style="font-size:13px;color:#42536b;margin-bottom:10px;line-height:1.6">${msg}</div>
+        ${st === "verified" || st === "pending" ? "" : `<button class="btn btn-gold btn-sm" id="vf-open" type="button">${st === "rejected" ? t("إعادة التقديم", "Resubmit") : t("ابدأ التوثيق", "Start verification")}</button>`}
+      </div>`;
+      const o = host.querySelector("#vf-open"); if (o) o.onclick = form;
+    };
+    const form = () => {
+      const acct = localStorage.getItem("fixer_acct") === "company" ? "company" : "individual";
+      const lab = (ar, en) => `<label style="display:block;font-size:12.5px;font-weight:700;margin:8px 0 3px">${t(ar, en)}</label>`;
+      const inp = "width:100%;box-sizing:border-box;border:1.5px solid #D5E0F0;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px";
+      host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
+        <div style="font-weight:800;margin-bottom:6px">🛡️ ${t("بيانات التوثيق", "Verification details")}</div>
+        <div style="display:flex;gap:8px"><button class="geo-chip ${acct === "individual" ? "on" : ""}" data-ac="individual" type="button">👷 ${t("فرد", "Individual")}</button><button class="geo-chip ${acct === "company" ? "on" : ""}" data-ac="company" type="button">🏢 ${t("شركة", "Company")}</button></div>
+        ${lab("الاسم / اسم الشركة", "Name / company name")}<input id="vf-name" maxlength="80" style="${inp}">
+        ${lab("مجال الشغل", "Field of work")}<input id="vf-field" maxlength="60" style="${inp}" placeholder="${t("مثال: سباكة، كهرباء", "e.g. plumbing, electrical")}">
+        <div id="vf-reg-wrap"></div>
+        ${lab("نبذة قصيرة", "Short bio")}<textarea id="vf-bio" maxlength="300" rows="3" style="${inp}"></textarea>
+        <p style="font-size:12.5px;color:#42536b;line-height:1.7;margin:10px 0">${t("البيانات دي بتتراجع يدويًا من الإدارة. الاسم والمجال والنبذة بتظهر للعملاء بعد التوثيق. رقم السجل/الترخيص بيشوفه الأدمن بس ومش بيظهر لأي عميل. مفيش مستندات بتتحمّل.", "This information is reviewed manually by the admin. Name, field and bio are shown to customers after verification. The registration/licence number is only seen by the admin and never shown to customers. No documents are uploaded.")}</p>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:12px"><input type="checkbox" id="vf-ok" style="margin-top:3px"> <span>${t("أقرّ إن البيانات صحيحة وأوافق على مراجعتها", "I confirm this information is accurate and agree to its review")}</span></label>
+        <div style="display:flex;gap:8px"><button class="btn btn-gold btn-sm" id="vf-send" type="button" disabled style="opacity:.5">${t("إرسال للمراجعة", "Submit for review")}</button><button class="btn btn-ghost btn-sm" id="vf-cancel" type="button">${t("إلغاء", "Cancel")}</button></div></div>`;
+      let ac = acct;
+      const reg = () => {
+        host.querySelector("#vf-reg-wrap").innerHTML = lab(ac === "company" ? "رقم السجل التجاري (مطلوب)" : "رقم الترخيص المهني (اختياري)", ac === "company" ? "Commercial register number (required)" : "Professional licence number (optional)") + `<input id="vf-reg" maxlength="40" style="${inp}">`;
+      };
+      reg();
+      host.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
+        ac = b.dataset.ac; try { localStorage.setItem("fixer_acct", ac); } catch (_) {}
+        host.querySelectorAll("[data-ac]").forEach(x => x.classList.toggle("on", x === b)); reg();
+      });
+      const ok = host.querySelector("#vf-ok"), sv = host.querySelector("#vf-send");
+      ok.onchange = () => { sv.disabled = !ok.checked; sv.style.opacity = ok.checked ? "1" : ".5"; };
+      host.querySelector("#vf-cancel").onclick = draw;
+      sv.onclick = async () => {
+        const data = { accountType: ac, name: host.querySelector("#vf-name").value, workField: host.querySelector("#vf-field").value, regNo: host.querySelector("#vf-reg").value, bio: host.querySelector("#vf-bio").value };
+        if (!data.name.trim() || !data.workField.trim()) { say("اكتب الاسم ومجال الشغل", "Enter your name and field of work", "err"); return; }
+        if (ac === "company" && !data.regNo.trim()) { say("رقم السجل التجاري مطلوب للشركات", "Commercial register number is required for companies", "err"); return; }
+        sv.disabled = true;
+        try { v = await Store.submitProviderVerification(uid, data, App.user.username); err = false; say("اتبعت طلبك للمراجعة ✅", "Submitted for review ✅"); }
+        catch (_) { say("ما اتبعتش. جرّب تاني بعدين.", "Not submitted. Please try again later.", "err"); }
+        draw();
+      };
+    };
+    draw();
+  }
 
   // ---------- لوحة الفني ----------
   function renderProvider() {
@@ -254,6 +330,7 @@
         <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
         <button data-tb="acct"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
       </div>
+      <div id="fx2-verif"></div>
       <div id="fx2-ploc"></div>
       <div class="fx2-tabs">
         <button class="fx2-tab active" data-tab="new">${t("طلبات جديدة", "New")}</button>
@@ -262,6 +339,7 @@
       </div>
       <div id="fx2-tab-body"></div>`;
     const body = document.getElementById("fx2-tab-body");
+    verifCard(document.getElementById("fx2-verif"));
     if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");
     sw.onclick = () => {
@@ -311,12 +389,14 @@
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const rating = (me && me.rating) || 4.5;
       const rated = done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) }));
-      const verified = !!(window._fx2verified);
+      const vInfo = await Store.getProviderVerification(App.user && App.user.uid).catch(() => null);
+      const vst = vInfo ? vInfo.status : "none";
+      const verified = vst === "verified";
       body.innerHTML = `
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">👷 ${escH((me && me.fullName) || (App.user && App.user.fullName) || (App.user && App.user.username) || "")}</span></div>
-        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : "⏳ " + t("قيد المراجعة", "Under review")}</span></div>
+        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span></div>
         ${me ? `<div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${(me.specialties || []).map(k => { const sv = serviceByKey(k); return sv ? t(sv.ar, sv.en) : k; }).join("، ")}</div>` : ""}
-        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("رفع مستندات التوثيق", "Upload verification documents")}</button></div></div>
+        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("تفاصيل التوثيق في الرئيسية", "Verification details on Home")}</button></div></div>
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
         <div class="fx2-req-meta">${t("طلبات مكتملة مدفوعة", "Paid completed jobs")}: ${paid.length} · ${t("إجمالي", "Gross")}: ${gross} π · ${t("عمولة التطبيق", "App fee")}: ${fee} π · <b style="color:#B07500">${t("الصافي", "Net")}: ${net} π</b></div>
         <div class="fx2-req-meta" style="color:#999">${t("التسوية يدوية من الإدارة حالياً", "Manual settlement by admin for now")}${demo ? " (" + t("وضع تجريبي", "demo") + ")" : ""}</div></div>
@@ -326,17 +406,7 @@
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">🧾 ${t("سجل الشغل", "Job history")}</span></div>
         ${done.length ? done.slice(0, 8).map(o => { const sv = serviceByKey(o.specialtyKey); return `<div class="fx2-req-meta">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey)} — ${escH(o.clientName || "")} · ${o.price} π · <span class="${o.isPaid ? "" : ""}" style="color:${o.isPaid ? "#1d7a3a" : "#B07500"}">${o.isPaid ? t("مدفوع ✓", "Paid ✓") : t("غير مدفوع", "Unpaid")}</span></div>`; }).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش شغل مكتمل", "No completed jobs yet")}</div>`}</div>`;
       const vb = document.getElementById("fx2-verif-btn");
-      if (vb) vb.onclick = () => {
-        openModal(`<h3>${t("مستندات التوثيق", "Verification documents")}</h3>
-          <div class="fx2-req-meta" style="margin-bottom:10px">${t("بطاقة رقم قومي + صورة شخصية + شهادة مهارة (لو موجودة).", "National ID + personal photo + skill certificate (if any).")}</div>
-          <div class="fx2-req-meta" style="color:#999;margin-bottom:12px">${t("الرفع الحقيقي للمستندات محتاج Firebase Storage — هيتفعل مع قواعد الأدمن. حالياً الطلب بيتسجل كـ قيد المراجعة.", "Real document upload needs Firebase Storage — activates with admin rules. For now your request is recorded as under review.")}</div>
-          <button class="btn btn-pi btn-block" id="fx2-verif-send">${t("إرسال طلب التوثيق", "Submit verification request")}</button>`);
-        document.getElementById("fx2-verif-send").onclick = () => {
-          window._fx2verified = false;
-          closeModal();
-          toast(t("اتسجل طلبك — قيد المراجعة ✅", "Request recorded — under review ✅"), "ok");
-        };
-      };
+      if (vb) vb.onclick = () => { App.go("home"); };
     };
     const tabs = { new: tabNew, mine: tabMine, acct: tabAcct };
     s.querySelectorAll(".fx2-tab").forEach(b => b.onclick = () => {
