@@ -132,7 +132,7 @@ const App = {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
     s.innerHTML = `<button class="back-link" id="back">→ رجوع للخدمات</button>
-      <div class="section-title">${svcIconImg(svc, "sm")} ${svc.ar}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+      <div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
     document.getElementById("back").onclick = () => this.go("home");
 
     const providers = await Store.listProviders(specialtyKey);
@@ -497,7 +497,7 @@ const App = {
 // أيقونة الخدمة — SVG أصلي من مكتبة الرموز، مع إيموجي احتياطي داخل title
 function svcIconImg(svc, cls) {
   if (!svc) return "";
-  return `<svg class="svc-svg ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${svc.ar}"><title>${svc.ar}</title><use href="assets/icons.svg#i-${svc.key}"></use></svg>`;
+  const nm = (typeof t === "function" ? t(svc.ar, svc.en) : svc.ar); return `<svg class="svc-svg ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${nm}"><title>${nm}</title><use href="assets/icons.svg#i-${svc.key}"></use></svg>`;
 }
 
 // سجل حالة الطلب — يقرأ orders/{id}/history لو موجود، وإلا يبني سجل مبدئي من الحالة الحالية (بيانات تجريبية)

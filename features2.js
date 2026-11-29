@@ -210,6 +210,7 @@
       </div>
       <div class="fx2-home-cards">
         <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
+        <button data-go="myServices"><span class="ci">🧰</span>${t("خدماتي", "My Services")}</button>
         <button data-tb="mine"><span class="ci">📋</span>${t("شغلي", "My jobs")}</button>
         <button data-tb="acct"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
         <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
@@ -382,19 +383,60 @@
 
   App.svcPhoto = svcPhoto; // مشاركة مع الصفحة الرئيسية (app.js viewHome)
 
-  App.viewMyServices = function () {
+  // ---------- خدماتي (الفني): قائمته هو — فاضية افتراضياً، إضافة من الكتالوج، حذف بتأكيد ----------
+  App.viewMyServices = async function () {
     const s = document.getElementById("screen");
-    s.innerHTML = `
-      ${DEMO_MODE ? `<div class="demo-banner">🧪 وضع العرض التجريبي — البيانات مش حقيقية</div>` : ""}
-      <div class="section-title">${t("خدماتي", "My Services")}</div>
-      <div class="fx2-svc-grid">
-        ${SERVICE_CATALOG.map(svc => `
-          <div class="fx2-svc-card" data-key="${svc.key}">
-            ${svcPhoto(svc.key)}
-            <div class="fx2-svc-info"><b>${t(svc.ar, svc.en)}</b><span>${svc.basePrice} π</span></div>
-          </div>`).join("")}
+    if (!s) return;
+    if (localStorage.getItem("fixer_role") !== "provider") { App.go("home"); return; }
+    const uid = App.user && App.user.uid;
+    const mine = await Store.getMyServices(uid);
+    const card = (svc) => `
+      <div class="fx2-svc-card" data-key="${svc.key}">
+        ${svcPhoto(svc.key)}
+        <div class="fx2-svc-info"><b>${t(svc.ar, svc.en)}</b><span>${svc.basePrice} π</span></div>
+        <button class="btn btn-ghost btn-sm fx2-mysvc-del" data-key="${svc.key}">🗑️ ${t("حذف", "Delete")}</button>
       </div>`;
-    s.querySelectorAll(".fx2-svc-card[data-key]").forEach(c => c.onclick = () => App.go("providers", c.dataset.key));
+    s.innerHTML = `
+      <button class="back-link" id="fx2-mysvc-back">→ ${t("رجوع", "Back")}</button>
+      <div class="section-title">🧰 ${t("خدماتي", "My Services")}</div>
+      ${mine.length
+        ? `<div class="fx2-svc-grid">${mine.map(k => { const sv = serviceByKey(k); return sv ? card(sv) : ""; }).join("")}</div>`
+        : `<div class="empty-state">${t("لسه مضفتش خدمات", "No services added yet")}<br><span style="color:#999;font-size:13px">${t("اختار الخدمات اللي بتقدمها عشان العملاء يلاقوك في البحث", "Pick the services you offer so clients can find you in search")}</span></div>`}
+      <div style="margin-top:14px"><button class="btn btn-pi btn-block" id="fx2-mysvc-add">➕ ${t("إضافة خدمة", "Add service")}</button></div>`;
+    document.getElementById("fx2-mysvc-back").onclick = () => App.go("home");
+    s.querySelectorAll(".fx2-mysvc-del").forEach(b => b.onclick = async () => {
+      const sv = serviceByKey(b.dataset.key);
+      const nm = sv ? t(sv.ar, sv.en) : b.dataset.key;
+      if (!confirm(t("تحذف ", "Remove ") + nm + t(" من خدماتك؟", " from your services?"))) return;
+      await Store.removeMyService(uid, b.dataset.key);
+      toast(t("اتحذفت ✅", "Removed ✅"), "ok");
+      App.viewMyServices();
+    });
+    document.getElementById("fx2-mysvc-add").onclick = () => {
+      const picked = new Set();
+      openModal(`<h3>${t("اختار الخدمات اللي بتقدمها", "Pick the services you offer")}</h3>
+        <div class="fx2-svc-grid" id="fx2-picker" style="max-height:55vh;overflow:auto">
+          ${SERVICE_CATALOG.filter(sv => !mine.includes(sv.key)).map(sv => `
+            <div class="fx2-svc-card fx2-pick" data-key="${sv.key}" style="cursor:pointer">
+              ${svcPhoto(sv.key)}
+              <div class="fx2-svc-info"><b>${t(sv.ar, sv.en)}</b><span>${sv.basePrice} π</span></div>
+            </div>`).join("") || `<div class="empty-state">${t("ضفت كل الخدمات المتاحة ✅", "You added every available service ✅")}</div>`}
+        </div>
+        <div style="margin-top:12px"><button class="btn btn-pi btn-block" id="fx2-picker-add">${t("إضافة المحدد", "Add selected")} (<span id="fx2-picker-count">0</span>)</button></div>`);
+      document.querySelectorAll("#fx2-picker .fx2-pick").forEach(c => c.onclick = () => {
+        const k = c.dataset.key;
+        if (picked.has(k)) { picked.delete(k); c.style.outline = ""; c.style.background = ""; }
+        else { picked.add(k); c.style.outline = "3px solid #F8B020"; c.style.background = "#FFF7E0"; }
+        document.getElementById("fx2-picker-count").textContent = picked.size;
+      });
+      document.getElementById("fx2-picker-add").onclick = async () => {
+        if (!picked.size) { closeModal(); return; }
+        await Store.addMyServices(uid, Array.from(picked));
+        closeModal();
+        toast(t("اتضافت ✅", "Added ✅"), "ok");
+        App.viewMyServices();
+      };
+    };
   };
 
   function openSuggest() {

@@ -3,9 +3,36 @@
 // مُعرّف المستخدم في نسخة Pi: "pi_" + uid بتاع Pi (مفيش Firebase Auth — دخول Pi فقط)
 
 const Store = {
-  _demo: { providers: [], orders: [], notifications: [], seq: 1 },
+  _demo: { providers: [], orders: [], notifications: [], myServices: {}, seq: 1 },
 
   piUid(uid) { return "pi_" + uid; },
+
+  // ---------- خدمات الفني (خدماتي) ----------
+  // العرض التجريبي: في الذاكرة. الوضع الحقيقي: تخزين محلي لحد ما قواعد Firestore تتنشر
+  // (مزامنة providers/{uid}.specialties جاهزة هنا لكنها متعطلة عمداً — ممنوع نلمس بيانات لايف دلوقتي)
+  _mysvcKey(uid) { return "fixer_myservices_" + uid; },
+  async getMyServices(uid) {
+    if (!uid) return [];
+    if (DEMO_MODE || !db()) return (this._demo.myServices[uid] || []).slice();
+    try { return JSON.parse(localStorage.getItem(this._mysvcKey(uid)) || "[]"); } catch (_) { return []; }
+  },
+  async _saveMyServices(uid, keys) {
+    if (DEMO_MODE || !db()) { this._demo.myServices[uid] = keys.slice(); return; }
+    localStorage.setItem(this._mysvcKey(uid), JSON.stringify(keys));
+  },
+  async addMyServices(uid, keys) {
+    const cur = await this.getMyServices(uid);
+    const merged = cur.slice();
+    keys.forEach(k => { if (!merged.includes(k)) merged.push(k); });
+    await this._saveMyServices(uid, merged);
+    return merged;
+  },
+  async removeMyService(uid, key) {
+    const cur = await this.getMyServices(uid);
+    const next = cur.filter(k => k !== key);
+    await this._saveMyServices(uid, next);
+    return next;
+  },
 
   // ---------- بيانات تجريبية للعرض المحلي ----------
   seedDemo() {

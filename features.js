@@ -83,7 +83,7 @@
     box.innerHTML = sorted.map(p => {
       const svc = serviceByKey((p.specialties || [])[0]);
       return `<div class="card fx-near-card" data-uid="${p.uid}">
-        <div class="fx-ava"><img src="assets/techs/${encodeURIComponent(p.uid)}.jpg" alt="" loading="lazy" onerror="this.remove()"><span>${p.accountType === "company" ? "🏢" : "👷"}</span></div>
+        <div class="fx-ava"><span>${p.accountType === "company" ? "🏢" : "👷"}</span></div>
         <div class="info">
           <div class="name">${escH(p.fullName || p.companyName || t("فني", "Technician"))}</div>
           <div class="meta">⭐ ${p.rating || "4.5"} · ${svc ? t(svc.ar, svc.en) : ""}</div>
@@ -149,7 +149,7 @@
     document.getElementById("screen").innerHTML = `
       <button class="back-link" id="fx-back">${t("→ رجوع للطلب", "← Back to order")}</button>
       <div class="fx-chat-head">
-        <div class="fx-ava"><img src="assets/techs/${encodeURIComponent(o.providerId || "")}.jpg" alt="" loading="lazy" onerror="this.remove()"><span>👷</span></div>
+        <div class="fx-ava"><span>👷</span></div>
         <div><div class="order-title">${escH(o.providerName || t("الفني", "Technician"))}</div>
         <div class="meta" style="color:var(--text-2);font-size:12px"><span class="online-dot"></span>${t("متصل الآن", "Online now")}</div></div>
       </div>
