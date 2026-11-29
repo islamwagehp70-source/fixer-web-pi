@@ -277,6 +277,10 @@
         ${lab("الاسم / اسم الشركة", "Name / company name")}<input id="vf-name" maxlength="80" style="${inp}">
         ${lab("مجال الشغل", "Field of work")}<input id="vf-field" maxlength="60" style="${inp}" placeholder="${t("مثال: سباكة، كهرباء", "e.g. plumbing, electrical")}">
         <div id="vf-reg-wrap"></div>
+        ${lab("صورة شخصية (مطلوبة)", "Personal photo (required)")}
+        <div style="display:flex;align-items:center;gap:12px"><span id="vf-ph-prev" class="fx-avatar fx-avatar-lg fx-avatar-ph">📷</span><button class="btn btn-ghost btn-sm" id="vf-ph-btn" type="button">${t("اختر صورتك", "Choose your photo")}</button></div>
+        <input type="file" id="vf-ph-in" accept="image/*" hidden>
+        <p style="font-size:12px;color:#5A6B85;line-height:1.7;margin:6px 0 0">${t("صورة وشك بوضوح. بتظهر للعملاء بعد التوثيق. ما بنطلبش صورة بطاقة.", "A clear photo of your face. Customers see it after verification. We do not ask for an ID card image.")}</p>
         ${lab("نبذة قصيرة", "Short bio")}<textarea id="vf-bio" maxlength="300" rows="3" style="${inp}"></textarea>
         <p style="font-size:12.5px;color:#42536b;line-height:1.7;margin:10px 0">${t("البيانات دي بتتراجع يدويًا من الإدارة. الاسم والمجال والنبذة بتظهر للعملاء بعد التوثيق. رقم السجل/الترخيص بيشوفه الأدمن بس ومش بيظهر لأي عميل. مفيش مستندات بتتحمّل.", "This information is reviewed manually by the admin. Name, field and bio are shown to customers after verification. The registration/licence number is only seen by the admin and never shown to customers. No documents are uploaded.")}</p>
         <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:12px"><input type="checkbox" id="vf-ok" style="margin-top:3px"> <span>${t("أقرّ إن البيانات صحيحة وأوافق على مراجعتها", "I confirm this information is accurate and agree to its review")}</span></label>
@@ -290,13 +294,36 @@
         ac = b.dataset.ac; try { localStorage.setItem("fixer_acct", ac); } catch (_) {}
         host.querySelectorAll("[data-ac]").forEach(x => x.classList.toggle("on", x === b)); reg();
       });
+      let photoData = "";
+      const phIn = host.querySelector("#vf-ph-in");
+      host.querySelector("#vf-ph-btn").onclick = () => phIn.click();
+      phIn.onchange = () => {
+        const file = phIn.files && phIn.files[0];
+        if (!file) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+            const side = Math.min(img.width, img.height);
+            cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+            photoData = cv.toDataURL("image/jpeg", 0.82);
+            const pv = host.querySelector("#vf-ph-prev");
+            if (pv) pv.innerHTML = `<img src="${photoData}" alt="">`;
+          };
+          img.onerror = () => say("الصورة مش واضحة، جرّب صورة تانية", "Could not read that image, try another", "err");
+          img.src = rd.result;
+        };
+        rd.readAsDataURL(file);
+      };
       const ok = host.querySelector("#vf-ok"), sv = host.querySelector("#vf-send");
       ok.onchange = () => { sv.disabled = !ok.checked; sv.style.opacity = ok.checked ? "1" : ".5"; };
       host.querySelector("#vf-cancel").onclick = draw;
       sv.onclick = async () => {
-        const data = { accountType: ac, name: host.querySelector("#vf-name").value, workField: host.querySelector("#vf-field").value, regNo: host.querySelector("#vf-reg").value, bio: host.querySelector("#vf-bio").value };
+        const data = { accountType: ac, name: host.querySelector("#vf-name").value, workField: host.querySelector("#vf-field").value, regNo: host.querySelector("#vf-reg").value, bio: host.querySelector("#vf-bio").value, photo: photoData };
         if (!data.name.trim() || !data.workField.trim()) { say("اكتب الاسم ومجال الشغل", "Enter your name and field of work", "err"); return; }
         if (ac === "company" && !data.regNo.trim()) { say("رقم السجل التجاري مطلوب للشركات", "Commercial register number is required for companies", "err"); return; }
+        if (!photoData) { say("الصورة الشخصية مطلوبة", "A personal photo is required", "err"); return; }
         sv.disabled = true;
         try { v = await Store.submitProviderVerification(uid, data, App.user.username); err = false; say("اتبعت طلبك للمراجعة ✅", "Submitted for review ✅"); }
         catch (_) { say("ما اتبعتش. جرّب تاني بعدين.", "Not submitted. Please try again later.", "err"); }

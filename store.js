@@ -143,10 +143,13 @@ const Store = {
       regNo: String(f.regNo || "").trim().slice(0, 40),
       bio: String(f.bio || "").trim().slice(0, 300),
     };
+    // صورة شخصية إلزامية (256px JPEG مضغوطة). من غيرها الطلب مش بيتبعت. مفيش صورة بطاقة ولا أي وثيقة.
+    const photo = (typeof f.photo === "string" && f.photo.indexOf("data:image/jpeg;base64,") === 0 && f.photo.length < 150000) ? f.photo : "";
+    if (!photo) throw new Error("missing photo");
     if (!clean.name || !clean.workField) throw new Error("missing fields");
     if (clean.accountType === "company" && !clean.regNo) throw new Error("missing regNo");
     if (DEMO_MODE || !db()) {
-      this._demo.provVerif = { status: "pending", accountType: clean.accountType, name: clean.name, workField: clean.workField, bio: clean.bio, at: Date.now() };
+      this._demo.provVerif = { status: "pending", accountType: clean.accountType, name: clean.name, workField: clean.workField, bio: clean.bio, photo, at: Date.now() };
       return this._demo.provVerif;
     }
     const ref = db().collection("providers").doc(piUid);
@@ -154,7 +157,7 @@ const Store = {
     const pub = {
       accountType: clean.accountType,
       [clean.accountType === "company" ? "companyName" : "fullName"]: clean.name,
-      workField: clean.workField, bio: clean.bio,
+      workField: clean.workField, bio: clean.bio, photo,
       verificationStatus: "pending", verificationSubmittedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
     if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
