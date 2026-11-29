@@ -47,6 +47,28 @@ const Store = {
         source: "piWeb",
         createdAt: new Date().toISOString(),
       });
+      // طلب تجريبي باسم العميل التجريبي نفسه عشان شاشة الشات والطلبات تشتغل في العرض
+      this._demo.orders.push({
+        id: "demo-client-1",
+        clientId: "pi_demo_client",
+        clientName: "demo_user",
+        clientPhone: "01055544433",
+        clientAddress: "السويس، حي الأربعين، شارع الجيش، عمارة 12",
+        providerId: "pi_demo_prov1",
+        providerName: "أحمد محمود",
+        specialtyKey: "plumbing",
+        notes: "السخان مش بيسخن خالص",
+        statusKey: "statusInProgress",
+        price: 200,
+        commissionRate: 0.05,
+        commissionAmount: 10,
+        providerNetAmount: 190,
+        distanceKm: null,
+        paymentMethod: "pi",
+        isPaid: false,
+        source: "piWeb",
+        createdAt: new Date().toISOString(),
+      });
     }
   },
 
