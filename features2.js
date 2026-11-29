@@ -317,18 +317,18 @@
         <button class="fx2-switch on" id="fx2-switch" aria-label="toggle"></button>
       </div>
       <div class="fx2-stats">
-        <div class="fx2-stat"><b>${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-new">${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
         <div class="fx2-stat"><b id="fx2-acc-count">${accepted.length}</b><span>${t("طلباتي الجارية", "My active jobs")}</span></div>
-        <div class="fx2-stat"><b>142.5 π</b><span>${t("أرباح الأسبوع", "This week's earnings")}</span></div>
-        <div class="fx2-stat"><b>⭐ 4.8</b><span>${t("تقييمي", "My rating")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-earn">142.5 π</b><span id="fx2-st-earn-l">${t("أرباح الأسبوع", "This week's earnings")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-rate">⭐ 4.8</b><span>${t("تقييمي", "My rating")}</span></div>
       </div>
       <div class="fx2-home-cards">
         <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
         <button data-go="myServices"><span class="ci">🧰</span>${t("خدماتي", "My Services")}</button>
-        <button data-tb="mine"><span class="ci">📋</span>${t("شغلي", "My jobs")}</button>
-        <button data-tb="acct"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
-        <button data-tb="acct"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
-        <button data-tb="acct"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
+        <button data-tb="mine" data-sc="fx2-tab-body"><span class="ci">📋</span>${t("شغلي", "My jobs")}</button>
+        <button data-tb="acct" data-sc="fx2-c-wallet"><span class="ci">💰</span>${t("المحفظة", "Wallet")}</button>
+        <button data-sc="fx2-verif"><span class="ci">🪪</span>${t("التوثيق", "Verification")}</button>
+        <button data-tb="acct" data-sc="fx2-c-rating"><span class="ci">⭐</span>${t("تقييمي", "My rating")}</button>
       </div>
       <div id="fx2-verif"></div>
       <div id="fx2-ploc"></div>
@@ -347,7 +347,7 @@
       document.getElementById("fx2-onoff-lbl").textContent = sw.classList.contains("on")
         ? t("متاح لاستقبال طلبات", "Online, receiving jobs") : t("غير متاح حالياً", "Offline now");
     };
-    const tabNew = () => {
+    const tabNewDemo = () => {
       body.innerHTML = demoReqs.length ? `<div style="background:#FFF6DD;border:1px solid #F8B020;color:#6b4a00;border-radius:12px;padding:8px 12px;font-size:12.5px;margin-bottom:10px">🧪 ${t("عرض تجريبي: الطلبات والمسافات دي أمثلة ثابتة، مش طلبات حقيقية.", "Demo: these requests and distances are fixed samples, not real requests.")}</div>` + demoReqs.map(r => `
         <div class="fx2-req" data-id="${r.id}">
           <div class="fx2-req-top"><span class="fx2-req-svc">${r.ico} ${t(r.svc[0], r.svc[1])}</span><span class="fx2-req-price">${r.price} π</span></div>
@@ -367,7 +367,7 @@
         tabNew();
       });
     };
-    const tabMine = () => {
+    const tabMineDemo = () => {
       body.innerHTML = accepted.length ? accepted.map(r => `
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">${r.ico} ${t(r.svc[0], r.svc[1])}</span><span class="fx2-req-price">${r.price} π</span></div>
         <div class="fx2-req-meta">📍 ${r.addr} · ${t("العميل في الانتظار", "Client is waiting")}</div>
@@ -375,8 +375,70 @@
         <button class="btn btn-ghost btn-sm">✔️ ${t("إنهاء", "Complete")}</button></div></div>`).join("")
         : `<div class="empty-state">${t("لسه ماعندكش طلبات مقبولة", "No accepted jobs yet")}</div>`;
     };
+
+    // ---------- الوضع الحقيقي: طلبات الفني من Firestore (قراءة + تغيير الحالة بنفس دوال الطلبات الواردة) ----------
+    const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+    const puid = () => App.user && App.user.uid;
+    let realOrders = [], realErr = false;
+    const stars = o => (o && o.rating && Number(o.rating.stars) > 0) ? Number(o.rating.stars) : 0;
+    const calcReal = () => {
+      const pend = realOrders.filter(o => o.statusKey === "statusPending");
+      const prog = realOrders.filter(o => o.statusKey === "statusInProgress");
+      const paidDone = realOrders.filter(o => o.statusKey === "statusCompleted" && o.isPaid);
+      const net = Math.round(paidDone.reduce((a, o) => a + (Number(o.providerNetAmount != null ? o.providerNetAmount : o.price) || 0), 0) * 100) / 100;
+      const rated = realOrders.filter(o => stars(o) > 0);
+      const avg = rated.length ? Math.round(rated.reduce((a, o) => a + stars(o), 0) / rated.length * 10) / 10 : null;
+      return { pend, prog, net, rated, avg };
+    };
+    const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    const updateStatsReal = () => {
+      const c = calcReal();
+      setTxt("fx2-st-new", c.pend.length); setTxt("fx2-acc-count", c.prog.length);
+      setTxt("fx2-st-earn", c.net + " π"); setTxt("fx2-st-earn-l", t("صافي أرباحي (مدفوع)", "Net earnings (paid)"));
+      setTxt("fx2-st-rate", c.avg != null ? "⭐ " + c.avg : "⭐ —");
+    };
+    const loadReal = async () => {
+      try { realOrders = await Store.providerOrders(puid()); realErr = false; } catch (_) { realOrders = []; realErr = true; }
+      updateStatsReal();
+    };
+    const realCard = (o, btns) => {
+      const sv = serviceByKey(o.specialtyKey);
+      return `<div class="fx2-req" data-id="${escH(o.id)}"><div class="fx2-req-top"><span class="fx2-req-svc">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey || "")} — ${escH(o.clientName || t("عميل", "Client"))}</span><span class="fx2-req-price">${escH(String(o.providerNetAmount != null ? o.providerNetAmount : o.price))} π</span></div>
+        <div class="fx2-req-meta">${o.clientAddress ? "📍 " + escH(o.clientAddress) + " · " : ""}${o.notes ? escH(o.notes) : ""}</div>
+        <div class="fx2-req-actions">${btns}</div></div>`;
+    };
+    const bindReal = (rerender) => body.querySelectorAll("[data-ract]").forEach(b => b.onclick = async () => {
+      const id = b.closest(".fx2-req").dataset.id, act = b.dataset.ract;
+      b.disabled = true;
+      try {
+        if (act === "accept") { await Store.updateOrderStatus(id, "statusInProgress", puid()); toast(t("قبلت الطلب ✅", "Request accepted ✅"), "ok"); }
+        else if (act === "reject") { await Store.cancelOrder(id, puid()); toast(t("اتعتذر عن الطلب", "Request declined"), "ok"); }
+        else if (act === "complete") { await Store.updateOrderStatus(id, "statusCompleted", puid()); toast(t("اتسجل إن الشغل خلص ✅", "Marked as completed ✅"), "ok"); }
+      } catch (_) { toast(t("ما اتنفذش. جرّب تاني.", "Failed. Try again."), "err"); }
+      await loadReal(); rerender();
+    });
+    const tabNew = async () => {
+      if (isDemoP) { tabNewDemo(); return; }
+      body.innerHTML = `<div class="empty-state">${t("جارٍ التحميل…", "Loading…")}</div>`;
+      await loadReal();
+      const c = calcReal();
+      body.innerHTML = realErr ? `<div class="empty-state">${t("مش قادر أقرا الطلبات دلوقتي", "Could not load requests right now")}</div>`
+        : c.pend.length ? c.pend.map(o => realCard(o, `<button class="btn btn-gold btn-sm" data-ract="accept">✅ ${t("قبول", "Accept")}</button><button class="btn btn-ghost btn-sm" data-ract="reject">${t("اعتذار", "Decline")}</button>`)).join("")
+        : `<div class="empty-state">${t("مفيش طلبات جديدة دلوقتي", "No new requests right now")}</div>`;
+      bindReal(tabNew);
+    };
+    const tabMine = async () => {
+      if (isDemoP) { tabMineDemo(); return; }
+      if (!realOrders.length) await loadReal();
+      const c = calcReal();
+      body.innerHTML = c.prog.length ? c.prog.map(o => realCard(o, `<button class="btn btn-pi btn-sm" data-ract="complete">✔️ ${t("تم الإتمام", "Mark completed")}</button>`)).join("")
+        : `<div class="empty-state">${t("مفيش شغل جاري دلوقتي", "No jobs in progress")}</div>`;
+      bindReal(tabMine);
+    };
+    if (!isDemoP) loadReal();
     const tabAcct = async () => {
       body.innerHTML = `<div class="empty-state">${t("جارٍ التحميل…", "Loading…")}</div>`;
+      if (!isDemoP) await loadReal();
       const me = (Store._demo.providers && Store._demo.providers.find(p => p.uid === (App.user && App.user.uid))) || null;
       const orders = await Store.providerOrders(App.user && App.user.uid);
       const done = orders.filter(o => o.statusKey === "statusCompleted");
@@ -387,8 +449,9 @@
       const fee = r2(sum(paid, o => o.commissionAmount));
       const net = r2(sum(paid, o => o.providerNetAmount));
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
-      const rating = (me && me.rating) || 4.5;
-      const rated = done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) }));
+      const rcalc = isDemoP ? null : calcReal();
+      const rating = isDemoP ? ((me && me.rating) || 4.5) : (rcalc.avg != null ? rcalc.avg : "—");
+      const rated = isDemoP ? done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) })) : rcalc.rated.map(o => ({ order: o, stars: stars(o) }));
       const vInfo = await Store.getProviderVerification(App.user && App.user.uid).catch(() => null);
       const vst = vInfo ? vInfo.status : "none";
       const verified = vst === "verified";
@@ -397,10 +460,10 @@
         <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span></div>
         ${me ? `<div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${(me.specialties || []).map(k => { const sv = serviceByKey(k); return sv ? t(sv.ar, sv.en) : k; }).join("، ")}</div>` : ""}
         <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("تفاصيل التوثيق في الرئيسية", "Verification details on Home")}</button></div></div>
-        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
+        <div class="fx2-req" id="fx2-c-wallet"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
         <div class="fx2-req-meta">${t("طلبات مكتملة مدفوعة", "Paid completed jobs")}: ${paid.length} · ${t("إجمالي", "Gross")}: ${gross} π · ${t("عمولة التطبيق", "App fee")}: ${fee} π · <b style="color:#B07500">${t("الصافي", "Net")}: ${net} π</b></div>
         <div class="fx2-req-meta" style="color:#999">${t("التسوية يدوية من الإدارة حالياً", "Manual settlement by admin for now")}${demo ? " (" + t("وضع تجريبي", "demo") + ")" : ""}</div></div>
-        <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">⭐ ${t("تقييماتي", "My ratings")}</span> <span class="fx2-badge">${rating} ★</span></div>
+        <div class="fx2-req" id="fx2-c-rating"><div class="fx2-req-top"><span class="fx2-req-svc">⭐ ${t("تقييماتي", "My ratings")}</span> <span class="fx2-badge">${rating} ★</span></div>
         ${rated.length ? rated.slice(0, 6).map(x => `<div class="fx2-req-meta">${"★".repeat(x.stars)}${"☆".repeat(5 - x.stars)} — ${escH(x.order.clientName || t("عميل", "Client"))} · ${escH((serviceByKey(x.order.specialtyKey) || {}).ar || x.order.specialtyKey)}</div>`).join("") : `<div class="fx2-req-meta" style="color:#999">${t("لسه مفيش تقييمات", "No ratings yet")}</div>`}
         ${demo ? `<div class="fx2-req-meta" style="color:#999">${t("التقييمات دي تجريبية لحد ما تدفق التقييم الحقيقي يتفعل", "These ratings are mock until the real rating flow ships")}</div>` : ""}</div>
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">🧾 ${t("سجل الشغل", "Job history")}</span></div>
@@ -415,9 +478,13 @@
       tabs[b.dataset.tab]();
     });
     s.querySelectorAll(".fx2-home-cards [data-go]").forEach(b => b.onclick = () => App.go(b.dataset.go));
-    s.querySelectorAll(".fx2-home-cards [data-tb]").forEach(b => b.onclick = () => {
-      const tb = s.querySelector(`.fx2-tab[data-tab="${b.dataset.tb}"]`);
-      if (tb) tb.click();
+    s.querySelectorAll(".fx2-home-cards [data-tb], .fx2-home-cards [data-sc]:not([data-tb])").forEach(b => b.onclick = async () => {
+      if (b.dataset.tb) {
+        s.querySelectorAll(".fx2-tab").forEach(x => x.classList.toggle("active", x.dataset.tab === b.dataset.tb));
+        try { await tabs[b.dataset.tb](); } catch (_) {}
+      }
+      const el = document.getElementById(b.dataset.sc);
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.style.transition = "box-shadow .3s"; el.style.boxShadow = "0 0 0 3px #F8B020"; setTimeout(() => { el.style.boxShadow = ""; }, 1400); }
     });
     tabNew();
   }
