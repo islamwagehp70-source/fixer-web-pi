@@ -450,3 +450,15 @@ main#screen { max-width: 960px; margin: 0 auto; padding: 24px 16px 110px; }
 html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
 /* أزرار الرجوع الداخلية مخفية — الزر العام بينفذ وظيفتها عند الضغط عليه */
 #screen .back-link { display: none; }
+
+/* الأفاتار الموحّد — صورة المستخدم أو دائرة محايدة بحرف اسمه */
+.fx-avatar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border-radius: 50%; overflow: hidden; background: #002048; color: #F8B020; font-weight: 800; font-size: 18px; flex: 0 0 auto; }
+.fx-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-avatar-lg { width: 64px; height: 64px; font-size: 26px; }
+.fx-avatar-sm { width: 26px; height: 26px; font-size: 12px; }
+.fx-profile-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.fx-bubble-row { display: flex; align-items: flex-end; gap: 6px; }
+.fx-bubble-row.them { justify-content: flex-start; }
+.fx-bubble-row.me { justify-content: flex-end; }
+.fx-bubble-row .fx-bubble { margin: 0; }

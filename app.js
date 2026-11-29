@@ -144,6 +144,13 @@ const App = {
     b.classList.toggle("hidden", !show);
   },
 
+  // أفاتار موحّد: صورة المستخدم لو موجودة، وإلا دائرة محايدة بأول حرف من اسمه
+  avatarHTML(u, cls) {
+    const name = ((u && (u.fullName || u.username)) || "").trim();
+    if (u && u.photo) return `<span class="fx-avatar ${cls || ""}"><img src="${esc(u.photo)}" alt="${esc(name)}"></span>`;
+    return `<span class="fx-avatar fx-avatar-ph ${cls || ""}">${esc(name.charAt(0).toUpperCase() || "•")}</span>`;
+  },
+
   // ---------- الخدمات ----------
   viewHome() {
     // فصل الأدوار: الفني ليه لوحته الخاصة، العميل يشوف شبكة الخدمات
@@ -504,6 +511,14 @@ const App = {
     s.innerHTML = `
       <div class="section-title">حسابي</div>
       <div class="card">
+        <div class="fx-profile-head">
+          <span id="p-ava">${this.avatarHTML(u, "fx-avatar-lg")}</span>
+          <div>
+            <div class="order-title" dir="ltr" style="text-align:start">@${esc(u.username || "")}</div>
+            <button class="btn btn-ghost btn-sm" id="p-photo" type="button">📷 تغيير الصورة</button>
+          </div>
+        </div>
+        <input type="file" id="p-photo-input" accept="image/*" hidden>
         <div class="field"><label>اسم المستخدم في Pi</label><input value="@${esc(u.username || "")}" disabled dir="ltr" style="text-align:left"></div>
         <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
         <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
@@ -517,6 +532,29 @@ const App = {
     document.getElementById("p-switch-role").onclick = () => {
       localStorage.removeItem("fixer_role");
       location.reload();
+    };
+    const photoInput = document.getElementById("p-photo-input");
+    document.getElementById("p-photo").onclick = () => photoInput.click();
+    photoInput.onchange = () => {
+      const f = photoInput.files && photoInput.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const cv = document.createElement("canvas");
+          cv.width = 256; cv.height = 256;
+          const side = Math.min(img.width, img.height);
+          cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+          u.photo = cv.toDataURL("image/jpeg", 0.82);
+          document.getElementById("p-ava").innerHTML = this.avatarHTML(u, "fx-avatar-lg");
+          try { await Store.saveClientProfile(u.uid, u); toast("اتحفظت الصورة ✅", "ok"); }
+          catch (e) { toast("مشكلة في حفظ الصورة", "err"); }
+        };
+        img.onerror = () => toast("الصورة مش واضحة، جرب صورة تانية", "err");
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(f);
     };
     document.getElementById("p-save").onclick = async () => {
       u.fullName = document.getElementById("p-name").value.trim();
