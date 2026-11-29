@@ -119,6 +119,7 @@ const App = {
       orderDetails: () => this.viewOrderDetails(arg),
       notifications: () => this.viewNotifications(),
       profile: () => this.viewProfile(),
+      support: () => { if (window.FX6) FX6.view(); },
     }[route];
     if (fn) fn();
     this._renderBackBtn();
