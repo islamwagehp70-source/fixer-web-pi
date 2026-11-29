@@ -9,7 +9,7 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
     transition: opacity .5s ease; padding: 24px; text-align: center; }
   .fx2-splash.hide { opacity: 0; pointer-events: none; }
-  .fx2-splash .fx2-lang { position: absolute; top: 16px; inset-inline-end: 16px; background: none;
+  .fx2-splash .fx2-lang { position: absolute; top: 16px; right: 16px; left: auto; background: none;
     border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
     font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
   .fx2-splash .fx2-hero { width: min(74vw, 320px); object-fit: contain; }
