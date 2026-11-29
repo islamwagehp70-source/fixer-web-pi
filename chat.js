@@ -110,7 +110,7 @@
       const name = (p && (p.companyName || p.fullName)) || otherName || (isClient ? t("الفني", "Technician") : t("العميل", "Client"));
       const photo = p ? safeImg(isClient ? (p.profileImageUrl || p.photo) : p.photo) : "";
       const ava = App.avatarHTML({ fullName: name, photo }, "fx-avatar-lg");
-      const row = (a, b) => b ? `<div class="fx-peer-row"><span>${a}</span><b>${escH(b)}</b></div>` : "";
+      const row = (a, b) => b ? `<div class="fx-peer-row"><span>${a}</span><b dir="auto">${escH(b)}</b></div>` : "";
       let rows = "";
       if (p && isClient) {
         const verified = p.verified === true;
