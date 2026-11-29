@@ -5,23 +5,46 @@
 
   // ---------- ستايلات الدفعة ----------
   const css = `
-  .fx2-splash { position: fixed; inset: 0; z-index: 999; background: linear-gradient(180deg, #FFFFFF 55%, #F2F5FB 100%);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  .fx2-splash { position: fixed; inset: 0; z-index: 999; background: #FFFFFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
     transition: opacity .5s ease; padding: 24px; text-align: center; }
   .fx2-splash.hide { opacity: 0; pointer-events: none; }
-  .fx2-splash .fx2-hero { width: min(66vw, 280px); border-radius: 30px; border: 3px solid #FFFFFF;
-    outline: 1.5px solid #E8EEF7; object-fit: cover;
-    box-shadow: 0 22px 44px rgba(0,32,72,.24), 0 5px 12px rgba(0,32,72,.12), inset 0 1px 0 #fff; }
-  .fx2-splash .fx2-logo { width: 64px; height: 64px; filter: drop-shadow(0 6px 12px rgba(0,32,72,.25)); }
-  .fx2-splash .fx2-word { color: #002048; font-size: 26px; font-weight: 800; letter-spacing: .3px; }
-  .fx2-splash .fx2-tag { color: #B07500; font-size: 14px; font-weight: 700; max-width: 320px; line-height: 1.7; }
-  .fx2-splash .fx2-start { margin-top: 14px; background: linear-gradient(180deg, #12325E, #002048);
-    color: #fff; border: none; border-radius: 999px; border-bottom: 4px solid #001228;
-    padding: 13px 52px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
-    box-shadow: 0 12px 26px rgba(0,32,72,.35), inset 0 1px 0 rgba(255,255,255,.22);
+  .fx2-splash .fx2-lang { position: absolute; top: 16px; inset-inline-end: 16px; background: none;
+    border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
+    font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
+  .fx2-splash .fx2-hero { width: min(74vw, 320px); object-fit: contain; }
+  .fx2-splash .fx2-logo { width: 58px; height: 58px; padding: 9px; background: #fff; border-radius: 20px;
+    border: 2px solid #F8B020; box-shadow: 0 10px 22px rgba(0,32,72,.22), inset 0 -3px 0 rgba(0,32,72,.08), inset 0 2px 0 #fff; }
+  .fx2-splash .fx2-word { color: #002048; font-size: 25px; font-weight: 800; letter-spacing: .3px; margin-top: 4px; }
+  .fx2-splash .fx2-tag { color: #7A5200; font-size: 14px; font-weight: 700; max-width: 320px; line-height: 1.7; }
+  .fx2-splash .fx2-start { margin-top: 16px; width: min(100%, 320px); background: linear-gradient(180deg, #FFC53D, #F8B020);
+    color: #002048; border: none; border-radius: 999px; border-bottom: 4px solid #B07500;
+    padding: 14px 52px; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer;
+    box-shadow: 0 12px 26px rgba(255,179,0,.35), inset 0 1px 0 rgba(255,255,255,.5);
     transition: transform .12s, box-shadow .12s; }
   .fx2-splash .fx2-start:active { transform: translateY(3px); border-bottom-width: 1px;
-    box-shadow: 0 4px 10px rgba(0,32,72,.3), inset 0 1px 0 rgba(255,255,255,.22); }
+    box-shadow: 0 4px 10px rgba(255,179,0,.3), inset 0 1px 0 rgba(255,255,255,.4); }
+  /* شاشة إذن الموقع */
+  .fx2-loc { position: fixed; inset: 0; z-index: 997; background: rgba(0,18,40,.55); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 22px; transition: opacity .3s; }
+  .fx2-loc.hide { opacity: 0; pointer-events: none; }
+  .fx2-loc-card { background: #fff; border-radius: 26px; padding: 28px 22px 22px; max-width: 390px; width: 100%;
+    text-align: center; box-shadow: 0 18px 48px rgba(0,20,50,.28); }
+  .fx2-loc-pin { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%;
+    background: linear-gradient(135deg, #FFC53D, #F8B020); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 22px rgba(255,179,0,.35); }
+  .fx2-loc-pin svg { width: 44px; height: 44px; }
+  .fx2-loc-card h2 { color: #002048; font-size: 19.5px; margin: 0 0 8px; font-weight: 800; }
+  .fx2-loc-card p { color: #5A6B85; font-size: 13.5px; line-height: 1.75; margin: 0 0 18px; }
+  .fx2-loc-allow { display: block; width: 100%; background: linear-gradient(180deg, #FFC53D, #F8B020); color: #002048;
+    border: none; border-radius: 14px; border-bottom: 3px solid #B07500; padding: 13px; font-family: inherit;
+    font-weight: 800; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
+  .fx2-loc-later { display: block; width: 100%; background: none; border: 1.5px solid #D5E0F0; color: #002048;
+    border-radius: 14px; padding: 11px; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  [data-theme="dark"] .fx2-loc-card { background: #0F2547; }
+  [data-theme="dark"] .fx2-loc-card h2 { color: #fff; }
+  [data-theme="dark"] .fx2-loc-card p { color: #9DB2CC; }
+  [data-theme="dark"] .fx2-loc-later { color: #EAF0F8; border-color: #2A4570; }
   .fx2-splash .fx2-load { width: 34px; height: 34px; border-radius: 50%; border: 3.5px solid #E8EEF7;
     border-top-color: #F8B020; animation: fx2spin 1s linear infinite; margin-top: 14px; }
   @keyframes fx2spin { to { transform: rotate(360deg); } }
@@ -76,22 +99,61 @@
   document.head.appendChild(st);
 
   // ---------- سبلاتش ----------
+  // ---------- إذن الموقع (بعد الترحيب، قبل اختيار الدور) ----------
+  function showLocPerm(next) {
+    if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip")) { next(); return; }
+    const d = document.createElement("div");
+    d.className = "fx2-loc";
+    d.innerHTML = `<div class="fx2-loc-card">
+      <div class="fx2-loc-pin"><svg viewBox="0 0 48 48"><path d="M24 3c-8.3 0-14.5 6-14.5 13.8C9.5 26.6 24 45 24 45s14.5-18.4 14.5-28.2C38.5 9 32.3 3 24 3z" fill="#002048"/><circle cx="24" cy="17" r="5.6" fill="#F8B020"/></svg></div>
+      <h2>${t("شارك موقعك الجغرافي", "Share your location")}</h2>
+      <p>${t("عشان نحسب المسافة بينك وبين مقدم الخدمة ونرشحلك أقرب فني ليك. موقعك بيفضل على جهازك بس ومش بيترفع لأي سيرفر.", "So we can calculate the distance between you and the service provider and suggest the nearest technician. Your location stays on your device only.")}</p>
+      <button class="fx2-loc-allow" id="fx2-loc-allow">${t("السماح بمشاركة الموقع", "Allow location access")}</button>
+      <button class="fx2-loc-later" id="fx2-loc-later">${t("لاحقًا", "Later")}</button>
+    </div>`;
+    document.body.appendChild(d);
+    const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 350); next(); };
+    d.querySelector("#fx2-loc-allow").onclick = () => {
+      const done = (state, coords) => {
+        try {
+          localStorage.setItem("fixer_loc_state", state);
+          if (coords) localStorage.setItem("fixer_loc", JSON.stringify(coords));
+        } catch (_) {}
+        close();
+      };
+      if (!navigator.geolocation) { done("unavailable"); return; }
+      navigator.geolocation.getCurrentPosition(
+        p => done("granted", { lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000, at: Date.now() }),
+        () => done("denied"),
+        { timeout: 9000, maximumAge: 600000 }
+      );
+    };
+    d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); } catch (_) {} close(); };
+  }
+
   function showSplash() {
-    if (sessionStorage.getItem("fx2_splash")) { maybeShowRole(); return; }
+    if (sessionStorage.getItem("fx2_splash")) { showLocPerm(maybeShowRole); return; }
     sessionStorage.setItem("fx2_splash", "1");
     const d = document.createElement("div");
     d.className = "fx2-splash";
     const heroSrc = window.WELCOME_TECH_SRC || "assets/welcome-tech.jpg";
-    d.innerHTML = `<img class="fx2-hero" src="${heroSrc}" onerror="this.style.display='none'" alt="${t("فني المُنقذ", "FIXER technician")}">
-      <img class="fx2-logo" src="logo.svg" alt="FIXER">
+    d.innerHTML = `<button class="fx2-lang" id="fx2-lang">${((localStorage.getItem("fixer_lang") || "ar") === "ar" ? "EN" : "عربي")}</button>
+      <img class="fx2-hero" src="${heroSrc}" onerror="this.style.display='none'" alt="${t("فني المُنقذ", "FIXER technician")}">
       <div class="fx2-word">${t("مرحبًا بك في المُنقذ", "Welcome to FIXER")}</div>
+      <img class="fx2-logo" src="logo.svg" alt="FIXER">
       <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
       <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>
       <div class="fx2-load"></div>`;
     document.body.appendChild(d);
-    const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); maybeShowRole(); };
+    const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 600); showLocPerm(maybeShowRole); };
     d.querySelector("#fx2-start").onclick = close;
-    setTimeout(close, 3500);
+    d.querySelector("#fx2-lang").onclick = () => {
+      const cur = localStorage.getItem("fixer_lang") || "ar";
+      try { localStorage.setItem("fixer_lang", cur === "ar" ? "en" : "ar"); } catch (_) {}
+      clearTimeout(close._t);
+      d.remove(); sessionStorage.removeItem("fx2_splash"); showSplash();
+    };
+    close._t = setTimeout(close, 3500);
   }
 
   // ---------- اختيار الدور ----------
@@ -334,14 +396,8 @@
             ${svcPhoto(svc.key)}
             <div class="fx2-svc-info"><b>${t(svc.ar, svc.en)}</b><span>${svc.basePrice} π</span></div>
           </div>`).join("")}
-        <div class="fx2-svc-card fx2-suggest" id="fx2-suggest">
-          <div class="fx2-plus">+</div>
-          <b>${t("اقترح إضافة خدمة", "Suggest a service")}</b>
-          <span>${t("محتاج خدمة مش موجودة؟ قولنا", "Missing a service? Tell us")}</span>
-        </div>
       </div>`;
     s.querySelectorAll(".fx2-svc-card[data-key]").forEach(c => c.onclick = () => App.go("providers", c.dataset.key));
-    document.getElementById("fx2-suggest").onclick = openSuggest;
   };
 
   function openSuggest() {
@@ -374,6 +430,8 @@
       }
     };
   }
+
+  window.FixerOpenSuggest = openSuggest; // لاستخدامها من كارت الاقتراح في الرئيسية (features.js)
 
   // رابط لوحة الإدارة داخل "حسابي" للأدمن بس (مش في القائمة السفلية)
   const origProfile = App.viewProfile.bind(App);
