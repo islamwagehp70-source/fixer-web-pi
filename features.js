@@ -14,6 +14,16 @@
     return d;
   }
 
+  // ---------- كارت اقتراح خدمة (جنب بانر الاستغاثة في الرئيسية) ----------
+  function suggestMini() {
+    const b = document.createElement("button");
+    b.className = "fx fx-suggest-mini";
+    b.type = "button";
+    b.innerHTML = `<span class="fx-suggest-plus">+</span><b>${t("اقترح خدمة", "Suggest")}</b><span class="fx-suggest-sub">${t("مش لاقيها؟ قولنا", "Missing one? Tell us")}</span>`;
+    b.onclick = () => { if (typeof window.FixerOpenSuggest === "function") window.FixerOpenSuggest(); };
+    return b;
+  }
+
   function openUrgentModal() {
     const opts = SERVICE_CATALOG.filter(s => s.isLive)
       .map(s => `<option value="${s.key}">${s.icon} ${t(s.ar, s.en)}</option>`).join("");
@@ -182,11 +192,15 @@
     if (busy) return;
     busy = true;
     try {
-      // الرئيسية: بانر الاستغاثة + أقرب الفنيين
+      // الرئيسية: بانر الاستغاثة + كارت اقتراح خدمة جنبه + أقرب الفنيين
       const grid = document.querySelector("#screen .grid");
       const homeTitle = document.querySelector("#screen .section-title");
       if (grid && homeTitle && !document.querySelector(".fx-urgent")) {
-        homeTitle.parentElement.insertBefore(urgentBanner(), homeTitle);
+        const row = document.createElement("div");
+        row.className = "fx fx-urg-row";
+        row.appendChild(urgentBanner());
+        row.appendChild(suggestMini());
+        homeTitle.parentElement.insertBefore(row, homeTitle);
         grid.after(await nearbySection());
       }
       // حسابي: زر المكافآت
