@@ -48,6 +48,7 @@
     if (document.getElementById("fx3-map")) return;
     const m = location.hash.match(/^#\/orderDetails\/(.+)$/);
     if (!m) return;
+    if (document.querySelector(".fx-chat-head, .fx-chat-box")) return; // جوّه الشات — متضيفش الخريطة
     const o = await Store.getOrder(decodeURIComponent(m[1]));
     if (!o) return;
     if (!location.hash.includes("/orderDetails/")) return;
