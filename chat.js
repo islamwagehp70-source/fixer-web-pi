@@ -18,7 +18,7 @@
       s.innerHTML = `
         <button class="back-link" id="rc-back">${t("→ رجوع للطلب", "← Back to order")}</button>
         <div class="fx-chat-head">
-          ${(window.App && App.avatarHTML) ? App.avatarHTML({ fullName: otherName }, "") : ""}
+          ${(typeof App !== "undefined" && App.avatarHTML) ? App.avatarHTML({ fullName: otherName }, "") : ""}
           <div><div class="order-title">${escH(otherName)}</div>
           <div class="meta" style="font-size:12px;color:#777">${demo ? t("شات تجريبي محلي", "Local demo chat") : t("شات مباشر", "Live chat")}</div></div>
         </div>
@@ -35,7 +35,7 @@
         if (!box) return;
         box.innerHTML = msgs.length ? msgs.map(m => {
           const mine = m.senderId === me;
-          const ava = mine && window.App && App.avatarHTML ? App.avatarHTML(App.user, "fx-avatar-sm") : "";
+          const ava = mine && typeof App !== "undefined" && App.avatarHTML ? App.avatarHTML(App.user, "fx-avatar-sm") : "";
           return `<div class="fx-bubble-row ${mine ? "me" : "them"}"><div class="fx-bubble ${mine ? "me" : "them"}">${escH(m.text)}</div>${ava}</div>`;
         }).join("")
           : `<div class="empty-state">${t("ابدأ المحادثة 👋", "Start the conversation 👋")}</div>`;

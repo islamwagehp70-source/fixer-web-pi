@@ -142,14 +142,14 @@
     const msgs = loadChat(orderId);
     const render = () => {
       document.getElementById("fx-chat-box").innerHTML = msgs.map(m =>
-        `<div class="fx-bubble-row ${m.me ? "me" : "them"}"><div class="fx-bubble ${m.me ? "me" : "them"}">${escH(m.text)}</div>${m.me && window.App && App.avatarHTML ? App.avatarHTML(App.user, "fx-avatar-sm") : ""}</div>`).join("");
+        `<div class="fx-bubble-row ${m.me ? "me" : "them"}"><div class="fx-bubble ${m.me ? "me" : "them"}">${escH(m.text)}</div>${m.me && typeof App !== "undefined" && App.avatarHTML ? App.avatarHTML(App.user, "fx-avatar-sm") : ""}</div>`).join("");
       const box = document.getElementById("fx-chat-box");
       box.scrollTop = box.scrollHeight;
     };
     document.getElementById("screen").innerHTML = `
       <button class="back-link" id="fx-back">${t("→ رجوع للطلب", "← Back to order")}</button>
       <div class="fx-chat-head">
-        ${(window.App && App.avatarHTML) ? App.avatarHTML({ fullName: o.providerName || "" }, "") : ""}
+        ${(typeof App !== "undefined" && App.avatarHTML) ? App.avatarHTML({ fullName: o.providerName || "" }, "") : ""}
         <div><div class="order-title">${escH(o.providerName || t("الفني", "Technician"))}</div>
         <div class="meta" style="color:var(--text-2);font-size:12px"><span class="online-dot"></span>${t("متصل الآن", "Online now")}</div></div>
       </div>
