@@ -319,6 +319,17 @@
   }
   App.viewProviderHome = renderProvider;
 
+  // ---------- هجرة نسخة أول تشغيل: تخزين قديم من ترتيب أقدم بيتمسح مرة واحدة عشان الترتيب الجديد يوصل للكل ----------
+  (function migrateFirstRun() {
+    const FLOW_V = "2";
+    try {
+      if (localStorage.getItem("fixer_flow_v") === FLOW_V) return;
+      ["fixer_role", "fixer_loc_state", "fixer_loc"].forEach(k => localStorage.removeItem(k));
+      try { sessionStorage.removeItem("fx2_splash"); sessionStorage.removeItem("fx2_loc_skip"); } catch (_) {}
+      localStorage.setItem("fixer_flow_v", FLOW_V);
+    } catch (_) {}
+  })();
+
   // اختيار الدور بقى موجّه من الراوتينج نفسه (viewHome بيفصل عميل/فني) — مفيش خطف للشاشة
   showSplash();
 })();
