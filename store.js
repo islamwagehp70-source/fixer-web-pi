@@ -247,12 +247,67 @@ const Store = {
       order.id = "demo-order-" + (this._demo.seq++);
       this._demo.orders.unshift(order);
       await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", order.id);
+      await this.sendWelcome(order.id, order.clientId, providerId);
       return order.id;
     }
 
     const ref = await db().collection("orders").add({ ...order, createdAt: serverTimestamp() });
     await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", ref.id);
+    await this.sendWelcome(ref.id, order.clientId, providerId);
     return ref.id;
+  },
+
+  // ---------- ترحيب الشات (مرة واحدة عند إنشاء الطلب) + إشعار شات واحد غير مقروء لكل طلب ----------
+  // رسالة النظام بتتخزن بنص ثابت "welcome" ونوع "system" والواجهة بتترجمها حسب لغة كل طرف.
+  // الـ ID ثابت (welcome) فلو اتكتبت تاني القواعد بترفضها كتعديل ومفيش تكرار. أي فشل هنا ما بيوقفش الطلب.
+  async sendWelcome(orderId, clientId, providerId) {
+    try {
+      if (DEMO_MODE || !db()) {
+        const k = "fixer_realchat_" + orderId;
+        if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify([{ senderId: clientId, type: "system", text: "welcome", ts: Date.now() }]));
+      } else {
+        await db().collection("chats").doc(orderId).collection("messages").doc("welcome")
+          .set({ senderId: clientId, text: "welcome", type: "system", createdAt: serverTimestamp() });
+      }
+    } catch (e) { return; }
+    await this.notify(clientId, "👋 أهلاً بيك في المُنقذ", "تم بدء التواصل مع الطرف التاني. افتح الشات لتفاصيل الطلب", "chat", orderId);
+    await this.notify(providerId, "👋 أهلاً بيك في المُنقذ", "تم بدء التواصل مع الطرف التاني. افتح الشات لتفاصيل الطلب", "chat", orderId);
+  },
+
+  // إشعار رسالة جديدة للطرف التاني: واحد غير مقروء بس لكل طلب
+  async notifyChatMessage(orderId, targetUid) {
+    if (!targetUid || !orderId) return;
+    const tk = "fx_cn_" + orderId + "_" + targetUid;
+    try {
+      if (DEMO_MODE || !db()) {
+        if (this._demo.notifications.some(n => n.userId === targetUid && n.type === "chat" && n.orderId === orderId && !n.read)) return;
+      } else {
+        const snap = await db().collection("notifications").where("userId", "==", targetUid).where("orderId", "==", orderId).get();
+        if (snap.docs.some(d => { const n = d.data(); return n.type === "chat" && n.read === false; })) return;
+      }
+    } catch (e) {
+      // القراءة مش متاحة: نخفف بدل ما نكرر (إشعار واحد كل 10 دقايق من الجهاز ده)
+      try { if (Date.now() - Number(localStorage.getItem(tk) || 0) < 600000) return; } catch (_) {}
+    }
+    try { localStorage.setItem(tk, String(Date.now())); } catch (_) {}
+    await this.notify(targetUid, "💬 رسالة جديدة", "عندك رسالة جديدة في الشات", "chat", orderId);
+  },
+
+  // لما حد يفتح الشات: نعلّم إشعارات الشات بتاعة الطلب ده كمقروءة (القواعد بتسمح بتعديل read بس)
+  async markChatRead(userId, orderId) {
+    if (!userId || !orderId) return;
+    try {
+      if (DEMO_MODE || !db()) { this._demo.notifications.forEach(n => { if (n.userId === userId && n.type === "chat" && n.orderId === orderId) n.read = true; }); return; }
+      const snap = await db().collection("notifications").where("userId", "==", userId).where("orderId", "==", orderId).get();
+      await Promise.all(snap.docs.filter(d => { const n = d.data(); return n.type === "chat" && n.read === false; }).map(d => d.ref.update({ read: true })));
+    } catch (e) { /* مش حرج */ }
+  },
+
+  async unreadChatOrders(userId) {
+    try {
+      const list = await this.myNotifications(userId);
+      return new Set(list.filter(n => n.type === "chat" && !n.read && n.orderId).map(n => n.orderId)).size;
+    } catch (e) { return 0; }
   },
 
   async myOrders(clientUid) {

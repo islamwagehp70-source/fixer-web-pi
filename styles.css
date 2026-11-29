@@ -472,3 +472,6 @@ html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
 /* عنوان شاشة الدخول في الدارك: أبيض و× دهبي */
 [data-theme="dark"] .login-wrap h1 { color: #fff; }
 [data-theme="dark"] .login-wrap h1 span { color: #F8B020 !important; }
+
+/* زر اللغة في شاشة الترحيب: أبيض مقروء في الدارك */
+[data-theme="dark"] .fx2-splash .fx2-lang { color: #fff; border-color: rgba(255,255,255,.7); }

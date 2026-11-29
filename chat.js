@@ -6,6 +6,8 @@
   const st = document.createElement("style");
   st.textContent = `.fx-peer-btn{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;line-height:0;-webkit-tap-highlight-color:transparent}
   .fx-peer-btn .fx-avatar{outline:2px solid #F8B020;outline-offset:2px}
+  .fx-sys-msg{text-align:center;max-width:92%;margin:8px auto;padding:8px 12px;border-radius:12px;background:#FFF3CD;color:#6B5000;font-size:12.5px;line-height:1.8}
+  [data-theme="dark"] .fx-sys-msg{background:#3A2E08;color:#FFD866}
   .fx-peer-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
   .fx-peer-top h3{margin:0;color:var(--pi-purple,#002048)} .fx-peer-top span{font-size:12.5px;color:#5A6B85}
   .fx-peer-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEF3FB;font-size:14px}
@@ -38,6 +40,7 @@
           <input id="rc-msg" placeholder="${t("اكتب رسالتك…", "Type your message…")}">
           <button class="btn btn-pi btn-sm" id="rc-send">➤</button>
         </div>`;
+      Store.markChatRead(me, orderId).then(() => { if (window.FX5) FX5.refresh(); });
       document.getElementById("rc-peer").onclick = () => RealChat.showPeer(o, isClient, otherName);
       document.getElementById("rc-back").onclick = () => { RealChat.close(); App.go("orderDetails", orderId); };
 
@@ -46,6 +49,7 @@
         const box = document.getElementById("rc-box");
         if (!box) return;
         box.innerHTML = msgs.length ? msgs.map(m => {
+          if (m.type === "system") return `<div class="fx-sys-msg">${m.text === "welcome" ? t("👋 أهلاً بيكم في المُنقذ. تم بدء التواصل بين العميل والفني بخصوص الطلب ده، اتفقوا على التفاصيل هنا. الدفع بعملة Pi جوه التطبيق.", "👋 Welcome to Fixer. Contact between the client and the technician has started for this order. Agree on the details here. Payment is in Pi inside the app.") : escH(m.text)}</div>`;
           const mine = m.senderId === me;
           const ava = mine && typeof App !== "undefined" && App.avatarHTML ? App.avatarHTML(App.user, "fx-avatar-sm") : "";
           return `<div class="fx-bubble-row ${mine ? "me" : "them"}"><div class="fx-bubble ${mine ? "me" : "them"}">${escH(m.text)}</div>${ava}</div>`;
@@ -82,6 +86,7 @@
           msgs.push({ senderId: me, text: v, ts: Date.now() });
           try { localStorage.setItem(chatKey(orderId), JSON.stringify(msgs)); } catch (_) {}
           render();
+          Store.notifyChatMessage(orderId, isClient ? o.providerId : o.clientId);
           return;
         }
         try {
@@ -89,6 +94,7 @@
             senderId: me, text: v, createdAt: serverTimestamp(),
           });
           // المزامنة اللحظية هتعرض الرسالة
+          Store.notifyChatMessage(orderId, isClient ? o.providerId : o.clientId);
         } catch (e) { toast(t("الرسالة ما اتبعتتش: ", "Message not sent: ") + e.message, "err"); }
       };
       document.getElementById("rc-send").onclick = send;
