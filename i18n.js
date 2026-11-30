@@ -3,6 +3,9 @@
 (function () {
   const KEY = "fixer_lang";
   let lang = localStorage.getItem(KEY) || "ar";
+  // اللغة المخزنة هي المرجع الوحيد: شاشة الترحيب (features2.js) بتكتبها من غير ما تعدّل المتغير ده،
+  // فكنا بنفضل نترجم لآخر لغة قديمة ونقلب شاشة الدخول. نزامن قبل أي ترجمة أو رسم.
+  function syncLang() { const v = localStorage.getItem(KEY) === "en" ? "en" : "ar"; if (v !== lang) lang = v; return lang; }
   let applying = false;
 
   // [عربي, English]
@@ -367,6 +370,7 @@
   }
 
   function walk(root) {
+    syncLang();
     if (!root) return;
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
@@ -404,6 +408,7 @@
   }
 
   function applyAll() {
+    syncLang();
     if (applying) return;
     applying = true;
     try {
@@ -425,6 +430,7 @@
   // لما اللغة تتغير نعيد رسم الشاشة الحالية من الأول (كل النصوص اللي بتتولد بـ t() بتتجدد)
   // بدل ما نكتفي باستبدال نصوص جاهزة، وده اللي كان بيسيب جمل نص عربي ونص إنجليزي
   function rerender() {
+    syncLang();
     try {
       if (typeof App === "undefined") return;
       const bd = document.getElementById("modal-backdrop");
@@ -457,6 +463,7 @@
     b.id = "lang-switch";
     b.textContent = lang === "ar" ? "EN" : "عربي"; b.setAttribute("aria-label", lang === "ar" ? "English" : "العربية");
     b.onclick = () => {
+      syncLang();
       lang = lang === "ar" ? "en" : "ar";
       localStorage.setItem(KEY, lang);
       rerender();
@@ -480,6 +487,8 @@
     clearTimeout(timer);
     timer = setTimeout(() => { ensureButton(); applyAll(); }, 180);
   });
+
+  window.FixerI18n = { apply() { rerender(); applyAll(); } };
 
   window.addEventListener("DOMContentLoaded", () => {
     ensureButton();

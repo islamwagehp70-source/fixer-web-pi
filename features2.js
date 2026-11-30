@@ -182,6 +182,8 @@
       const cur = localStorage.getItem("fixer_lang") || "ar";
       try { localStorage.setItem("fixer_lang", cur === "ar" ? "en" : "ar"); } catch (_) {}
       d.remove(); sessionStorage.removeItem("fx2_splash"); showSplash();
+      // نخلّي طبقة الترجمة تلحق اللغة الجديدة فوراً (الاتجاه والعنوان وشاشة الدخول اللي ورا)
+      try { if (window.FixerI18n && FixerI18n.apply) FixerI18n.apply(); } catch (_) {}
     };
     // مفيش تقدّم تلقائي — الشاشة بتستنى ضغطة "التالي" بس
   }
