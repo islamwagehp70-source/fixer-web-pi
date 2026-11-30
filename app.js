@@ -179,6 +179,45 @@ const App = {
     return `<span class="fx-avatar fx-avatar-ph ${cls || ""}">${esc(name.charAt(0).toUpperCase() || "•")}</span>`;
   },
 
+
+  // علامة بروفايل جنب اسم الطرف التاني في كارت الطلب: بتفتح ملفه (عرض فقط، نفس نافذة الشات)
+  peerBadge(o, viewerIsClient) {
+    const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+    const name = viewerIsClient ? (o.providerName || "") : (o.clientName || "");
+    const uid = viewerIsClient ? o.providerId : o.clientId;
+    this._peerOrders = this._peerOrders || {}; this._peerOrders[o.id] = o;
+    const photo = (this._peerPhoto && this._peerPhoto[uid]) || "";
+    const lbl = viewerIsClient ? t("ملف مقدم الخدمة", "Provider profile") : t("ملف العميل", "Client profile");
+    return `<button type="button" class="fx-peer-btn fx-peer-badge" data-oid="${esc(o.id)}" data-peer="${esc(uid || "")}" aria-label="${lbl}" title="${lbl}">${this.avatarHTML({ fullName: name, photo }, "fx-avatar-sm")}</button>`;
+  },
+  wirePeerBadges(root, viewerIsClient) {
+    this._peerPhoto = this._peerPhoto || {};
+    const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+    const safeImg = u => (typeof u === "string" && (u.indexOf("data:image/jpeg;base64,") === 0 || u.indexOf("https://") === 0)) ? u : "";
+    const seen = {};
+    root.querySelectorAll(".fx-peer-badge").forEach(b => {
+      b.onclick = (e) => {
+        e.stopPropagation(); e.preventDefault();
+        const o = (this._peerOrders || {})[b.dataset.oid];
+        if (o && window.RealChat && RealChat.showPeer) RealChat.showPeer(o, viewerIsClient, viewerIsClient ? o.providerName : o.clientName);
+      };
+      const uid = b.dataset.peer;
+      if (demo || !uid || this._peerPhoto[uid] !== undefined || seen[uid]) return;
+      seen[uid] = 1;
+      // الصورة بتتحمل بعد الرسم، ولو القواعد منعت القراءة بنفضل على أول حرف من الاسم
+      db().collection(viewerIsClient ? "providers" : "clients").doc(uid).get().then(d => {
+        const p = d.exists ? d.data() : null;
+        const ph = p ? safeImg(viewerIsClient ? (p.profileImageUrl || p.photo) : p.photo) : "";
+        this._peerPhoto[uid] = ph;
+        if (!ph) return;
+        root.querySelectorAll('.fx-peer-badge[data-peer="' + uid + '"]').forEach(x => {
+          const o = (this._peerOrders || {})[x.dataset.oid] || {};
+          x.innerHTML = this.avatarHTML({ fullName: viewerIsClient ? o.providerName : o.clientName, photo: ph }, "fx-avatar-sm");
+        });
+      }).catch(() => { this._peerPhoto[uid] = ""; });
+    });
+  },
+
   // ---------- الخدمات ----------
   viewHome() {
     // فصل الأدوار: الفني ليه لوحته الخاصة، العميل يشوف شبكة الخدمات
@@ -258,7 +297,7 @@ const App = {
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, !isProvChat)} ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">${esc(o.clientAddress || "")}</div>
@@ -266,6 +305,7 @@ const App = {
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => { if (window.RealChat) RealChat.open(c.dataset.id); });
+    this.wirePeerBadges(list, !isProvChat);
   },
 
   // ---------- إنشاء طلب ----------
@@ -358,7 +398,7 @@ const App = {
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.providerName || "")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -373,6 +413,7 @@ const App = {
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
+    this.wirePeerBadges(list, true);
   },
 
   // ---------- لوحة الإدارة ----------
@@ -444,7 +485,7 @@ const App = {
       return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "عميل")}</div>
+          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, false)} ${esc(o.clientName || "عميل")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -464,6 +505,7 @@ const App = {
         </div>
       </div>`;
     }).join("");
+    this.wirePeerBadges(list, false);
     list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = async (e) => {
       e.stopPropagation();
       const id = btn.closest(".order-card").dataset.id;

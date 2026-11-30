@@ -475,3 +475,7 @@ html[dir="rtl"] .fx-gback svg { transform: scaleX(-1); }
 
 /* زر اللغة في شاشة الترحيب: أبيض مقروء في الدارك */
 [data-theme="dark"] .fx2-splash .fx2-lang { color: #fff; border-color: rgba(255,255,255,.7); }
+
+/* علامة بروفايل الطرف التاني في كارت الطلب */
+.order-title .fx-peer-badge { vertical-align: middle; margin-inline-end: 6px; }
+.order-title .fx-peer-badge .fx-avatar { width: 28px; height: 28px; font-size: 13px; }
