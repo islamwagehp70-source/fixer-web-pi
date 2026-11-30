@@ -319,6 +319,11 @@
     ["عدد الطلبات المدفوعة", "Paid orders"],
     ["كل المدفوعات بتتم جوه Pi وبتوثق على البلوكتشين.", "All payments go through Pi and are recorded on-chain."],
     ["جارٍ التنفيذ", "In Progress"],
+    ["نوع الحساب", "Account type"],
+    ["مقدم خدمة 🧰", "Provider 🧰"],
+    ["عميل 👤", "Client 👤"],
+    ["🔄 تبديل نوع الحساب (عميل / مقدم خدمة)", "🔄 Switch account type (Client / Provider)"],
+    ["تبديل الوضع الداكن", "Toggle dark mode"],
   ];
   // عربي ← إنجليزي: الأطول أولاً حسب النص العربي
   const TO_EN = PAIRS.slice().sort((a, b) => b[0].length - a[0].length);
@@ -342,7 +347,20 @@
     return translate(s, TO_AR).split("Fixer").join("المنقذ").split("FIXER").join("المنقذ");
   }
 
+  // اسم المستخدم (@...) بيانات مش واجهة: ما يتترجمش (كان "demo_user" بيتحول لـ "وضع تجريبي_user")
+  function isUserData(node) {
+    if (/^\s*@/.test(node.textContent)) return true;
+    const p = node.parentElement;
+    return !!(p && p.closest && p.closest("#user-chip"));
+  }
+  // عناوين/وصف بالشكل "عربي / English": نختار الجزء المناسب للغة الحالية
+  function pickLang(v) {
+    const m = /^(.*?)\s+\/\s+(.*)$/.exec(v);
+    if (m && /[\u0600-\u06FF]/.test(m[1]) && !/[\u0600-\u06FF]/.test(m[2])) return lang === "ar" ? m[1] : m[2];
+    return lang === "en" ? toEn(v) : toAr(v);
+  }
   function applyToNode(node) {
+    if (isUserData(node)) return;
     if (node.__i18nOrig === undefined) node.__i18nOrig = node.textContent;
     const t = lang === "en" ? toEn(node.__i18nOrig) : toAr(node.__i18nOrig);
     if (node.textContent !== t) node.textContent = t;
@@ -361,6 +379,16 @@
     const nodes = [];
     while (tw.nextNode()) nodes.push(tw.currentNode);
     nodes.forEach(applyToNode);
+    root.querySelectorAll("[title],[aria-label],img[alt]").forEach(el => {
+      if (el.id === "lang-switch") return;
+      el.__i18nA = el.__i18nA || {};
+      ["title", "aria-label", "alt"].forEach(a => {
+        if (!el.hasAttribute(a)) return;
+        if (el.__i18nA[a] === undefined) el.__i18nA[a] = el.getAttribute(a);
+        const v = pickLang(el.__i18nA[a]);
+        if (el.getAttribute(a) !== v) el.setAttribute(a, v);
+      });
+    });
     root.querySelectorAll("[placeholder]").forEach(el => {
       if (el.__i18nPh === undefined) el.__i18nPh = el.getAttribute("placeholder");
       const ph = lang === "en" ? toEn(el.__i18nPh) : toAr(el.__i18nPh);
@@ -387,6 +415,29 @@
     }
   }
 
+  // لما اللغة تتغير نعيد رسم الشاشة الحالية من الأول (كل النصوص اللي بتتولد بـ t() بتتجدد)
+  // بدل ما نكتفي باستبدال نصوص جاهزة، وده اللي كان بيسيب جمل نص عربي ونص إنجليزي
+  function rerender() {
+    try {
+      if (typeof App === "undefined") return;
+      const bd = document.getElementById("modal-backdrop");
+      if (bd && !bd.classList.contains("hidden") && typeof closeModal === "function") closeModal();
+      // شاشات اختيار نوع الحساب وإذن الموقع بتتبني وقت التشغيل: نعيد بناءها باللغة الجديدة
+      const roleEl = document.querySelector(".fx2-role"), locEl = document.querySelector(".fx2-loc");
+      if (roleEl && window.FX2 && typeof FX2.changeRole === "function") { roleEl.remove(); FX2.changeRole(); return; }
+      if (locEl && window.FX2 && typeof FX2.backToLocation === "function") { locEl.remove(); FX2.backToLocation(); return; }
+      const top = document.getElementById("topbar");
+      if (App.user && top && !top.classList.contains("hidden") && typeof App.renderShell === "function") {
+        const stack = (App._backStack || []).slice();
+        App.renderShell();
+        App._backStack = stack;
+        App.go(App.route || "home", App.routeArg, true);
+      } else if (document.querySelector(".login-wrap") && typeof App.renderLogin === "function") {
+        App.renderLogin();
+      }
+    } catch (e) { /* لو فشلت إعادة الرسم، الاستبدال العادي يكمل */ }
+  }
+
   function ensureButton() {
     if (document.getElementById("lang-switch")) return;
     if (!document.getElementById("lang-switch-style")) {
@@ -401,6 +452,7 @@
     b.onclick = () => {
       lang = lang === "ar" ? "en" : "ar";
       localStorage.setItem(KEY, lang);
+      rerender();
       applyAll();
     };
     document.body.appendChild(b);

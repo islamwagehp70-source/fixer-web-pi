@@ -341,7 +341,7 @@
       <div class="section-title">🛠️ ${t("لوحة الفني", "Provider dashboard")}</div>
       <div class="fx2-toggle">
         <div><b>${t("حالة الاتصال", "Availability")}</b><div style="color:#777;font-size:12px" id="fx2-onoff-lbl">${t("متاح لاستقبال طلبات", "Online, receiving jobs")}</div></div>
-        <button class="fx2-switch on" id="fx2-switch" aria-label="toggle"></button>
+        <button class="fx2-switch on" id="fx2-switch" aria-label="${t("تفعيل", "Toggle")}"></button>
       </div>
       <div class="fx2-stats">
         <div class="fx2-stat"><b id="fx2-st-new">${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
