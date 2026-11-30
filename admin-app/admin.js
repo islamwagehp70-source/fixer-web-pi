@@ -19,7 +19,15 @@
   .adm-mode.live{background:#E7F6EC;color:#1d7a3a;border-color:#B5E3C5}
   [data-theme="dark"] .adm-mode.demo{background:#3A2E08;color:#FFC53D;border-color:#5c4a12}
   [data-theme="dark"] .adm-mode.live{background:#0f2f1c;color:#7be0a3;border-color:#1d5233}
-  .adm-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:12px;scrollbar-width:thin}
+  .adm-tabs{display:flex;gap:6px;padding:2px 2px 6px;margin-bottom:6px}
+  .adm-tabs.grp{margin-bottom:6px}
+  .adm-tabs.sub{margin-bottom:14px}
+  .adm-tabs .adm-tab{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12px;line-height:1.25;text-align:center;border-radius:14px;white-space:normal}
+  .adm-tabs.grp .adm-tab{font-size:13px;padding:10px 4px}
+  .adm-tabs.sub .adm-tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px}
+  .adm-tabs.sub .ti{font-size:17px;line-height:1}
+  .adm-tabs.sub .tl{font-size:10px;font-weight:700;max-width:100%;overflow-wrap:normal;letter-spacing:-.1px}
+  @media (min-width:700px){.adm-tabs.sub .adm-tab{flex-direction:row;justify-content:center;gap:6px;padding:9px 8px}.adm-tabs.sub .tl{font-size:12.5px}}
   .adm-tab{flex:0 0 auto;border:1px solid var(--border);border-bottom:3px solid var(--depth-light);background:var(--surface);
     color:var(--text);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;
     box-shadow:0 3px 8px var(--shadow);transition:transform .1s}
@@ -72,6 +80,26 @@
   `;
   const stEl = document.createElement("style"); stEl.textContent = css; document.head.appendChild(stEl);
 
+  const demoNow = () => (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+  // سجل العمليات (تجريبي محلي): كل إجراء أدمن بيتسجل بصاحبه ووقته. مفيش كتابة على فايربيز.
+  const AdminLog = {
+    items: [], seq: 1,
+    LABELS: {
+      "order.created": ["تم إنشاء الطلب", "Order created"], "order.status": ["تغيير حالة الطلب", "Status changed"],
+      "provider.verify": ["توثيق فني", "Provider verified"], "provider.unverify": ["إلغاء توثيق فني", "Provider unverified"],
+      "provider.suspend": ["إيقاف فني", "Provider suspended"], "provider.unsuspend": ["رفع إيقاف فني", "Provider unsuspended"],
+      "wallet.settle": ["تسجيل تسوية", "Settlement recorded"], "commission.set": ["تعديل العمولة", "Commission changed"],
+      "broadcast.send": ["رسالة جماعية", "Broadcast sent"], "settings.save": ["حفظ الإعدادات", "Settings saved"],
+      "complaint.decide": ["قرار في شكوى", "Complaint decision"], "complaint.review": ["شكوى قيد المراجعة", "Complaint in review"],
+      "points.add": ["إضافة نقاط", "Points added"], "points.deduct": ["خصم نقاط", "Points deducted"], "points.rules": ["تعديل قواعد النقاط", "Points rules changed"],
+      "offer.create": ["إنشاء عرض", "Offer created"], "offer.toggle": ["تفعيل/تعطيل عرض", "Offer toggled"],
+    },
+    label(a) { const l = this.LABELS[a]; return l ? t(l[0], l[1]) : a; },
+    add(action, target, detail, orderId) {
+      this.items.unshift({ id: this.seq++, at: new Date().toISOString(), actor: "demo-admin", action, target: target || "", detail: detail || "", orderId: orderId || null });
+    },
+  };
+  window.AdminLog = AdminLog;
   // ---------- بيانات العرض التجريبي الموسعة ----------
   const DemoAdmin = {
     complaints: [], settlements: {}, broadcasts: [], seeded: false,
@@ -140,7 +168,16 @@
       ["reports", "📈 " + t("التقارير", "Reports")],
       ["notifications", "🔔 " + t("الإشعارات", "Notifications")],
       ["settings", "⚙️ " + t("الإعدادات", "Settings")],
+      ["points", "⭐ " + t("النقاط", "Points")],
+      ["offers", "🏷️ " + t("العروض", "Offers")],
+      ["audit", "🧾 " + t("سجل العمليات", "Audit log")],
       ["ai", "🤖 " + t("مساعد AI", "AI assistant")],
+    ],
+    GROUPS: [
+      ["ops", "📋 " + t("العمليات", "Operations"), ["dash", "orders", "providers", "clients", "complaints"]],
+      ["money", "💰 " + t("المال", "Money"), ["wallets", "commission", "points", "reports"]],
+      ["growth", "📣 " + t("النمو", "Growth"), ["offers", "notifications", "services"]],
+      ["sys", "⚙️ " + t("النظام", "System"), ["audit", "settings", "ai"]],
     ],
 
     async render() {
@@ -154,14 +191,23 @@
           <div class="adm-title">${t("لوحة الإدارة", "Admin panel")}</div>
           <span class="adm-mode ${demo ? "demo" : "live"}">${demo ? t("وضع تجريبي — بيانات محلية", "Demo — local data") : t("بيانات حية من Firestore", "Live Firestore data")}</span>
         </div>
-        <div class="adm-tabs">${this.TABS.map(([k, label]) =>
-          `<button class="adm-tab ${k === this.section ? "active" : ""}" data-s="${k}">${label}</button>`).join("")}
+        <div class="adm-tabs grp">${this.GROUPS.map(([g, label, keys]) =>
+          `<button class="adm-tab ${keys.includes(this.section) ? "active" : ""}" data-g="${g}">${label}</button>`).join("")}
+        </div>
+        <div class="adm-tabs sub">${(this.GROUPS.find(g => g[2].includes(this.section)) || this.GROUPS[0])[2].map(k => {
+          const tab = this.TABS.find(x => x[0] === k);
+          const sp = tab[1].indexOf(" "); return `<button class="adm-tab ${k === this.section ? "active" : ""}" data-s="${k}"><span class="ti">${tab[1].slice(0, sp)}</span><span class="tl">${tab[1].slice(sp + 1)}</span></button>`; }).join("")}
         </div>
         <div id="adm-body"><div class="adm-empty">${t("جارٍ التحميل…", "Loading…")}</div></div>`;
-      s.querySelectorAll(".adm-tab").forEach(b => b.onclick = () => {
+      s.querySelectorAll(".adm-tab[data-s]").forEach(b => b.onclick = () => {
         this.section = b.dataset.s;
-        s.querySelectorAll(".adm-tab").forEach(x => x.classList.toggle("active", x === b));
+        s.querySelectorAll(".adm-tab[data-s]").forEach(x => x.classList.toggle("active", x === b));
         this.renderSection();
+      });
+      s.querySelectorAll(".adm-tab[data-g]").forEach(b => b.onclick = () => {
+        const g = this.GROUPS.find(x => x[0] === b.dataset.g);
+        this.section = g[2][0];
+        this.render();
       });
       await this.renderSection();
     },
@@ -181,6 +227,9 @@
         reports: () => this.secReports(body),
         notifications: () => this.secNotifications(body),
         settings: () => this.secSettings(body),
+        points: () => this.secPoints(body),
+        offers: () => this.secOffers(body),
+        audit: () => this.secAudit(body),
         ai: () => this.secAi(body),
       }[this.section] || (() => this.secDash(body));
       await fn();
@@ -251,8 +300,9 @@
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
         const id = b.dataset.id;
         if (!demo) { toast(t("الكتابة على بيانات حية متعطلة حاليا", "Live writes are disabled for now"), "err"); return; }
-        if (b.dataset.act === "ver") DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id];
-        else DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id];
+        const pv = provs.find(x => x.uid === id) || {};
+        if (b.dataset.act === "ver") { DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id]; AdminLog.add(DemoAdmin["ver_" + id] ? "provider.verify" : "provider.unverify", pv.fullName || id); }
+        else { DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id]; AdminLog.add(DemoAdmin["susp_" + id] ? "provider.suspend" : "provider.unsuspend", pv.fullName || id); }
         toast(t("اتحفظ (وضع تجريبي)", "Saved (demo)"), "ok");
         this.renderSection();
       });
@@ -333,7 +383,9 @@
       if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("تسجيل التسوية محتاج كتابة على بيانات حية — متعطل حالياً.", "Recording settlements needs live writes — disabled for now.")}</div>`);
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
         const id = b.dataset.id, x = w[id];
-        DemoAdmin.settlements[id] = (DemoAdmin.settlements[id] || 0) + (x ? r2(x.net - (DemoAdmin.settlements[id] || 0)) : 0);
+        const amt = x ? r2(x.net - (DemoAdmin.settlements[id] || 0)) : 0;
+        DemoAdmin.settlements[id] = (DemoAdmin.settlements[id] || 0) + amt;
+        AdminLog.add("wallet.settle", (x && x.name) || id, amt + " π");
         toast(t("اتسجلت التسوية (وضع تجريبي)", "Settlement recorded (demo)"), "ok");
         this.renderSection();
       });
@@ -358,6 +410,7 @@
         if (!(v >= 0 && v <= 50)) { toast(t("النسبة لازم تكون بين 0 و 50", "Rate must be 0-50"), "err"); return; }
         try {
           await Store.setCommissionRate(v / 100);
+          if (demoNow()) AdminLog.add("commission.set", "global", v + "%");
           document.getElementById("adm-rate-cur").textContent = v + "%";
           toast(t("اتحفظت النسبة ✅", "Rate saved ✅"), "ok");
         } catch (e) { toast(t("فشل الحفظ: ", "Save failed: ") + e.message, "err"); }
@@ -463,6 +516,7 @@
         const msg = document.getElementById("adm-bc-body").value.trim();
         if (!title || !msg) { toast(t("اكتب العنوان والرسالة", "Write title and message"), "err"); return; }
         DemoAdmin.broadcasts.unshift({ title, body: msg, at: new Date().toISOString() });
+        AdminLog.add("broadcast.send", title);
         try { for (const p of Store._demo.providers) await Store.notify(p.uid, title, msg, "broadcast", null); } catch (_) {}
         toast(t("اتبعت (وضع تجريبي) ✅", "Sent (demo) ✅"), "ok");
         this.renderSection();
@@ -487,6 +541,7 @@
       document.getElementById("adm-set-save").onclick = () => {
         st.tagline = document.getElementById("adm-set-tag").value;
         st.support = document.getElementById("adm-set-sup").value;
+        AdminLog.add("settings.save", "settings");
         toast(t("اتحفظ ✅", "Saved ✅"), "ok");
       };
     },
@@ -525,6 +580,8 @@
       ${row(t("الدفع", "Payment"), o.isPaid ? t("مدفوع", "Paid") : t("غير مدفوع", "Unpaid"))}
       ${row(t("التاريخ", "Date"), fmtD(o.createdAt))}
       ${o.notes ? row(t("ملاحظات", "Notes"), escH(o.notes)) : ""}
+      <div class="section-title" style="margin-top:12px">${t("سجل الطلب", "Order timeline")}</div>
+      ${AdminLog.items.filter(x => x.orderId === o.id).reverse().concat([{ at: o.createdAt, action: "order.created", actor: o.clientName || "client", detail: "" }].map(x => x)).sort((a, b) => String(a.at).localeCompare(String(b.at))).map(x => `<div class="adm-row" style="padding:5px 0"><span><b>${escH(AdminLog.label(x.action))}</b> <span class="adm-muted">${escH(x.detail ? (stOf(x.detail).ar ? t(stOf(x.detail).ar, stOf(x.detail).en) : x.detail) : "")}</span></span><span class="adm-muted">${escH(x.actor)} · ${fmtD(x.at)}</span></div>`).join("")}
       ${demo ? `<div class="adm-row" style="margin-top:12px;justify-content:flex-start">
         ${["statusPending", "statusInProgress", "statusCompleted", "statusCancelled"].map(k => `<button class="adm-chip ${o.statusKey === k ? "active" : ""}" data-st="${k}">${t(stOf(k).ar, stOf(k).en)}</button>`).join("")}</div>
         <div class="adm-note">${t("تغيير الحالة تجريبي ومحلي بس.", "Status change is local demo only.")}</div>`
@@ -533,6 +590,7 @@
     document.getElementById("adm-om-close").onclick = closeModal;
     document.querySelectorAll("#modal [data-st]").forEach(b => b.onclick = async () => {
       await Store.updateOrderStatus(o.id, b.dataset.st, "demo-admin");
+      AdminLog.add("order.status", o.id, b.dataset.st, o.id);
       closeModal(); toast(t("اتحدثت الحالة (وضع تجريبي)", "Status updated (demo)"), "ok");
       AdminPanel.renderSection();
     });
@@ -541,4 +599,5 @@
   // ---------- الربط: زر الإدارة في القائمة بيفتح اللوحة الكاملة ----------
   App.viewAdmin = function () { AdminPanel.render(); };
   window.AdminPanel = AdminPanel;
+  window.DemoAdmin = DemoAdmin;
 })();
