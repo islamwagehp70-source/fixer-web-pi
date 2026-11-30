@@ -3,11 +3,11 @@
 
 // SANDBOX_MODE: true أثناء التطوير والهاكاثون Testnet.
 // يتحول false فقط بعد ما يسجل التطبيق في Pi Developer Portal على Mainnet.
-const SANDBOX_MODE = true;
+const SANDBOX_MODE = (window.FIXER_ENV ? window.FIXER_ENV.sandbox : true);
 
 // رابط الباك إند الخاص بمدفوعات Pi (fixer-pi-backend.-) — approve/complete
 // منشور على Vercel (خطة مجانية) — https://fixer-pi-backend.vercel.app
-const PI_BACKEND_URL = "https://fixer-pi-backend.vercel.app";
+const PI_BACKEND_URL = (window.FIXER_ENV && window.FIXER_ENV.backendUrl) || "https://fixer-pi-backend.vercel.app";
 
 const PiAuth = {
   available: false,

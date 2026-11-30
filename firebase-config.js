@@ -1,5 +1,5 @@
 // إعدادات Firebase للويب — من lib/firebase_options.dart في ريبو fixer-flutter-app (نفس مشروع fixer-83ee9)
-const FIREBASE_CONFIG = {
+const FIREBASE_CONFIG = (window.FIXER_ENV && window.FIXER_ENV.firebase) || {
   apiKey: "AIzaSyBU8AKz8EsPbj-pyulWH20Eied6_qoYL18",
   appId: "1:575542427933:web:b72acf8f198a285b56e1f4",
   messagingSenderId: "575542427933",
