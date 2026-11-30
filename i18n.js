@@ -10,6 +10,8 @@
 
   // [عربي, English]
   const PAIRS = [
+    ["وضع داكن", "Dark mode"],
+    ["الثيمات", "Themes"],
     ["تبديل الوضع الداكن / الفاتح", "Toggle dark / light mode"],
     ["تبديل لون الثيم (كحلي / بنفسجي)", "Switch colour theme (navy / purple)"],
     ["⏳ جارٍ تسجيل الدخول…", "⏳ Signing in…"],
