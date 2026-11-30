@@ -133,7 +133,7 @@
         <div class="fx-points-num">${pts} <span>${t("نقطة", "pts")}</span></div>
         <button class="btn btn-gold" id="fx-redeem">${t("استبدل الآن", "Redeem now")}</button>
       </div>
-      <div class="section-title">${t("اكسب واكسب نقاط", "Earn more points")}</div>
+      <div class="section-title">${t("اشتغل واكسب نقط", "Earn more points")}</div>
       <div class="list">
         ${rows.map(r => `<div class="card order-head"><div class="order-title">${r[0]} ${r[1]}</div><span class="order-price">${r[2]}</span></div>`).join("")}
       </div>

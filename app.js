@@ -563,9 +563,9 @@ const App = {
         </div>
         <input type="file" id="p-photo-input" accept="image/*" hidden>
         <div class="field"><label>اسم المستخدم في Pi</label><input value="@${esc(u.username || "")}" disabled dir="ltr" style="text-align:left"></div>
-        <div class="field req"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
-        <div class="field req"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
-        <div class="field req"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
+        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
+        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
+        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
         <button class="btn btn-pi" id="p-save">حفظ</button>
       </div>
       <div class="card" style="margin-top:12px">

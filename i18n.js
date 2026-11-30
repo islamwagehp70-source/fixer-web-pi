@@ -381,7 +381,7 @@
       walk(document.getElementById("toast"));
       walk(document.getElementById("modal"));
       const btn = document.getElementById("lang-switch");
-      if (btn) btn.textContent = lang === "ar" ? "🌐 English" : "🌐 عربي";
+      if (btn) btn.textContent = lang === "ar" ? "EN" : "عربي"; btn.setAttribute("aria-label", lang === "ar" ? "English" : "العربية");
     } finally {
       applying = false;
     }
@@ -397,7 +397,7 @@
     }
     const b = document.createElement("button");
     b.id = "lang-switch";
-    b.textContent = lang === "ar" ? "🌐 English" : "🌐 عربي";
+    b.textContent = lang === "ar" ? "EN" : "عربي"; b.setAttribute("aria-label", lang === "ar" ? "English" : "العربية");
     b.onclick = () => {
       lang = lang === "ar" ? "en" : "ar";
       localStorage.setItem(KEY, lang);

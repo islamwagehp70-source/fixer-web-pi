@@ -142,3 +142,10 @@
 [data-theme="dark"] .fx4-stale{color:#FFD866!important}
 .fx4-live{color:#17703C!important}
 [data-theme="dark"] .fx4-live{color:#6FE0A0!important}
+
+/* ===== language button: top-left of header (physical left, both languages) ===== */
+#lang-switch{position:fixed!important;inset-inline-end:auto!important;inset-inline-start:auto!important;top:13px!important;left:10px!important;right:auto!important;bottom:auto!important;
+  width:34px;height:34px;min-width:34px;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;
+  font-size:11px!important;font-weight:800;line-height:1;z-index:260!important;box-shadow:0 3px 0 var(--fx-gold-d)!important}
+#topbar{padding-left:54px}
+#user-chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12.5px}
