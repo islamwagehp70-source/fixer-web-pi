@@ -389,6 +389,13 @@
         if (el.getAttribute(a) !== v) el.setAttribute(a, v);
       });
     });
+    // قيم الحقول المقفولة (للعرض فقط) زي نوع الحساب: value مش نص عادي فالـ TreeWalker مش بيشوفها
+    root.querySelectorAll("input[disabled],input[readonly]").forEach(el => {
+      if (el.type === "password" || /^\s*@/.test(el.value)) return;
+      if (el.__i18nV === undefined) el.__i18nV = el.value;
+      const v = pickLang(el.__i18nV);
+      if (el.value !== v) el.value = v;
+    });
     root.querySelectorAll("[placeholder]").forEach(el => {
       if (el.__i18nPh === undefined) el.__i18nPh = el.getAttribute("placeholder");
       const ph = lang === "en" ? toEn(el.__i18nPh) : toAr(el.__i18nPh);

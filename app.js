@@ -569,7 +569,7 @@ const App = {
         <button class="btn btn-pi" id="p-save">حفظ</button>
       </div>
       <div class="card" style="margin-top:12px">
-        <div class="field"><label>نوع الحساب</label><input value="${localStorage.getItem("fixer_role") === "provider" ? "مقدم خدمة 🧰" : "عميل 👤"}" disabled></div>
+        <div class="field"><label>نوع الحساب</label><input value="${(localStorage.getItem("fixer_lang") || "ar") === "ar" ? (localStorage.getItem("fixer_role") === "provider" ? "مقدم خدمة 🧰" : "عميل 👤") : (localStorage.getItem("fixer_role") === "provider" ? "Provider 🧰" : "Client 👤")}" disabled></div>
         <button class="btn btn-ghost btn-block" id="p-switch-role">🔄 تبديل نوع الحساب (عميل / مقدم خدمة)</button>
       </div>`;
     document.getElementById("p-switch-role").onclick = () => {
