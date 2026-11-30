@@ -149,3 +149,9 @@
   font-size:11px!important;font-weight:800;line-height:1;z-index:260!important;box-shadow:0 3px 0 var(--fx-gold-d)!important}
 #topbar{padding-left:54px}
 #user-chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12.5px}
+
+/* order modal actions: stacked full-width on small screens */
+@media (max-width:480px){
+  .modal-actions{flex-direction:column;gap:14px}
+  .modal-actions .btn{width:100%;flex:none;white-space:normal}
+}
