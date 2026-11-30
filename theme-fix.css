@@ -138,3 +138,4 @@
 [style*="color:#42536b"],[style*="color: #42536b"]{color:var(--fx-text-2)!important}
 .card div[style*="color:#6B7A90"],.card div[style*="color:#6b7a90"],.card div[style*="#6b7a90"]{color:var(--fx-text-2)!important}
 .fx4-stale{color:#5E4700!important}
+[style*="6b7a90" i],[style*="42536b" i],.geo-sheet p,.geo-close{color:var(--fx-text-2)!important}
