@@ -46,13 +46,26 @@ const PiAuth = {
   // ودخول Firebase بنفس المُعرّف pi_<uid> عشان قواعد Firestore تشتغل زي تطبيق الموبايل
   async signInToFirebase() {
     if (!this.accessToken) throw new Error("مفيش accessToken من Pi — سجل الدخول الأول");
-    const res = await fetch(PI_BACKEND_URL + "/auth/verify", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: this.accessToken }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.firebaseToken) {
-      throw new Error("فشل التحقق من الهوية على السيرفر (" + (data.error || res.status) + ")");
+    // الباك إند على خطة مجانية وممكن يكون نايم: مهلة 25 ثانية ومحاولة تانية لو فشل الاتصال أو رجّع 5xx
+    let res, data = {};
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const tm = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+      try {
+        res = await fetch(PI_BACKEND_URL + "/auth/verify", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accessToken: this.accessToken }),
+          ...(ctl ? { signal: ctl.signal } : {}),
+        });
+        data = await res.json().catch(() => ({}));
+        if (res.status < 500) break;
+      } catch (e) {
+        res = null;
+        if (attempt === 1) throw new Error("السيرفر مردّش. تأكد من النت وحاول تاني");
+      } finally { if (tm) clearTimeout(tm); }
+    }
+    if (!res || !res.ok || !data.firebaseToken) {
+      throw new Error("فشل التحقق من الهوية على السيرفر (" + (data.error || (res && res.status) || "no response") + ")");
     }
     await firebase.auth().signInWithCustomToken(data.firebaseToken);
   },

@@ -38,15 +38,29 @@ const App = {
         </div>
       </div>`;
 
-    document.getElementById("btn-pi-login").onclick = async () => {
+    const piBtn = document.getElementById("btn-pi-login");
+    const piLabel = piBtn.textContent;
+    piBtn.onclick = async () => {
+      // ضغطة تانية أثناء الدخول بتتجاهل (كانت بتشغّل Pi.authenticate مرتين وتطلع خطأ أو تعطّل الدخول)
+      if (this._loginBusy) return;
+      // لو Pi SDK اتحمل بعد بدء التطبيق، نجرّب نشغّله دلوقتي بدل ما نقول "افتح من Pi Browser" غلط
+      if (!PiAuth.available) { try { if (PiAuth.init()) DEMO_MODE = false; } catch (_) {} }
+      if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
+      this._loginBusy = true;
+      const cur = document.getElementById("btn-pi-login");
+      if (cur) { cur.disabled = true; cur.textContent = "⏳ جارٍ تسجيل الدخول…"; }
+      const slow = setTimeout(() => toast("لسه بنكمّل تسجيل الدخول… ثواني", "ok"), 8000);
+      const release = () => { clearTimeout(slow); clearTimeout(wd); this._loginBusy = false; const b = document.getElementById("btn-pi-login"); if (b) { b.disabled = false; b.textContent = piLabel; } };
+      // لو Pi ما ردّش خالص، نفك الزر بعد 45 ثانية ونوضّح بدل ما يفضل معلّق
+      const wd = setTimeout(() => { if (this._loginBusy) { toast("تسجيل الدخول اتأخر. اضغط تاني للمحاولة", "err"); release(); } }, 45000);
       try {
-        if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
         // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
         const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
         // دخول Firebase بتوكن مخصص من الباك إند (pi_<uid>) — مطلوب لقواعد Firestore قبل أي قراءة
-                await PiAuth.signInToFirebase();
+        await PiAuth.signInToFirebase();
         await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
-      } catch (e) { toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
+        release();
+      } catch (e) { release(); toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
     };
 
     const loginBack = document.getElementById("login-back");

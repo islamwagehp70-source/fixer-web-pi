@@ -10,6 +10,12 @@
 
   // [عربي, English]
   const PAIRS = [
+    ["تبديل الوضع الداكن / الفاتح", "Toggle dark / light mode"],
+    ["تبديل لون الثيم (كحلي / بنفسجي)", "Switch colour theme (navy / purple)"],
+    ["⏳ جارٍ تسجيل الدخول…", "⏳ Signing in…"],
+    ["لسه بنكمّل تسجيل الدخول… ثواني", "Still signing you in… a few seconds"],
+    ["تسجيل الدخول اتأخر. اضغط تاني للمحاولة", "Sign-in is taking too long. Tap to try again"],
+    ["السيرفر مردّش. تأكد من النت وحاول تاني", "The server did not respond. Check your connection and try again"],
     ["عاملات نظافة", "Cleaning Workers"],
     ["صيانة أجهزة كهربائية", "Appliance Repair"],
     ["تنظيف واجهات وزجاج", "Facade & Window Cleaning"],
