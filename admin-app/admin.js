@@ -505,6 +505,39 @@
     },
   };
 
+
+  AdminPanel.orderModal = async function (id) {
+    const o = await Store.getOrder(id);
+    if (!o) { toast(t("الطلب مش موجود", "Order not found"), "err"); return; }
+    const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+    const st = stOf(o.statusKey);
+    const row = (k, v) => `<div class="adm-row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><span class="adm-muted">${k}</span><b style="text-align:end">${v}</b></div>`;
+    openModal(`
+      <h3>${icon(o.specialtyKey)} ${svcName(o.specialtyKey)} <span class="st ${st.css}" style="margin-inline-start:6px">${t(st.ar, st.en)}</span></h3>
+      ${row(t("رقم الطلب", "Order id"), escH(o.id))}
+      ${row(t("العميل", "Client"), escH(o.clientName || ""))}
+      ${row(t("تليفون العميل", "Client phone"), `<span dir="ltr">${escH(o.clientPhone || "-")}</span>`)}
+      ${row(t("العنوان", "Address"), escH(o.clientAddress || "-"))}
+      ${row(t("الفني", "Provider"), escH(o.providerName || ""))}
+      ${row(t("السعر", "Price"), (o.price == null ? "-" : o.price + " π"))}
+      ${row(t("العمولة", "Fee"), (o.commissionAmount == null ? "-" : o.commissionAmount + " π"))}
+      ${row(t("صافي الفني", "Provider net"), (o.providerNetAmount == null ? "-" : o.providerNetAmount + " π"))}
+      ${row(t("الدفع", "Payment"), o.isPaid ? t("مدفوع", "Paid") : t("غير مدفوع", "Unpaid"))}
+      ${row(t("التاريخ", "Date"), fmtD(o.createdAt))}
+      ${o.notes ? row(t("ملاحظات", "Notes"), escH(o.notes)) : ""}
+      ${demo ? `<div class="adm-row" style="margin-top:12px;justify-content:flex-start">
+        ${["statusPending", "statusInProgress", "statusCompleted", "statusCancelled"].map(k => `<button class="adm-chip ${o.statusKey === k ? "active" : ""}" data-st="${k}">${t(stOf(k).ar, stOf(k).en)}</button>`).join("")}</div>
+        <div class="adm-note">${t("تغيير الحالة تجريبي ومحلي بس.", "Status change is local demo only.")}</div>`
+        : `<div class="adm-note">${t("عرض فقط. تعديل الطلبات من لوحة الأدمن مش مفعّل على البيانات الحية.", "View only. Editing orders from the admin panel is not enabled on live data.")}</div>`}
+      <div class="adm-row" style="margin-top:12px"><button class="adm-btn navy" id="adm-om-close">${t("إغلاق", "Close")}</button></div>`);
+    document.getElementById("adm-om-close").onclick = closeModal;
+    document.querySelectorAll("#modal [data-st]").forEach(b => b.onclick = async () => {
+      await Store.updateOrderStatus(o.id, b.dataset.st, "demo-admin");
+      closeModal(); toast(t("اتحدثت الحالة (وضع تجريبي)", "Status updated (demo)"), "ok");
+      AdminPanel.renderSection();
+    });
+  };
+
   // ---------- الربط: زر الإدارة في القائمة بيفتح اللوحة الكاملة ----------
   App.viewAdmin = function () { AdminPanel.render(); };
   window.AdminPanel = AdminPanel;

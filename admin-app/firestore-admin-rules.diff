@@ -1,0 +1,39 @@
+--- current.rules	2026-11-30 13:48:41.562397707 +0200
++++ proposed.rules	2026-11-30 13:48:41.569946358 +0200
+@@ -52,11 +52,22 @@
+ 
+     match /providers/{uid} {
+       allow read: if true; // قائمة الفنيين عامة داخل التطبيق
+-      allow create, update: if isSelf(uid)
++      // [تعديل مقترح] حقول verified/suspended للأدمن بس: الفني ما يقدرش يوثق نفسه
++      allow create: if !request.resource.data.keys().hasAny(['verified','suspended']) && (isSelf(uid)
+         || request.resource.data.keys().hasOnly(
+              ['uid','accountType','fullName','companyName','email','phone','specialties',
+               'governorate','city','latitude','longitude','profileImageUrl','isOnline',
+-              'locationUpdatedAt','createdAt','updatedAt','piUsername','source']);
++              'locationUpdatedAt','createdAt','updatedAt','piUsername','source']));
++      allow update: if
++        ( !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verified','suspended'])
++          && ( isSelf(uid)
++               || request.resource.data.keys().hasOnly(
++                    ['uid','accountType','fullName','companyName','email','phone','specialties',
++                     'governorate','city','latitude','longitude','profileImageUrl','isOnline',
++                     'locationUpdatedAt','createdAt','updatedAt','piUsername','source']) ) )
++        || ( isAdmin()
++             && request.resource.data.diff(resource.data).affectedKeys()
++                  .hasOnly(['verified','suspended','updatedAt']) );
+       allow delete: if false;
+ 
+       match /private/{doc} {
+@@ -104,7 +115,10 @@
+       allow read: if isAdmin();
+       allow create: if request.resource.data.keys().hasOnly(
+         ['orderId','reporterId','reporterRole','createdAt']);
+-      allow update, delete: if false;
++      // [تعديل مقترح] الأدمن يعلّم البلاغ محلول فقط
++      allow update: if isAdmin()
++        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','resolvedAt','resolvedBy']);
++      allow delete: if false;
+     }
+ 
+     // chats/{orderId}/messages: طرفا الطلب فقط — شكل الرسالة ثابت

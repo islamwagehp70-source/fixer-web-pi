@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة إدارة المُنقذ</title>
-<link rel="stylesheet" href="styles.css">
+<script>
+(function(){try{var t=localStorage.getItem("fixer_theme"),l=localStorage.getItem("fixer_lang")||"ar",r=document.documentElement;
+if(t!=="light"){r.dataset.theme="dark";if(localStorage.getItem("fixer_palette")==="purple")r.dataset.palette="purple";}
+r.lang=l;r.dir=l==="ar"?"rtl":"ltr";}catch(e){}})();
+</script>
+<link rel="stylesheet" href="styles.css?v=adm1">
+<link rel="stylesheet" href="../purple.css?v=adm1">
 <style>
   body{min-height:100vh;background:var(--bg,#F4F6FB)}
   #screen{max-width:860px;margin:0 auto;padding:18px 14px 60px}
@@ -29,20 +35,43 @@
   #adm-signout{background:none;border:1px solid var(--border);border-radius:999px;padding:6px 14px;
     font-size:12px;font-weight:700;cursor:pointer;color:#8a8f9c;font-family:inherit}
   .hidden{display:none!important}
+  html[dir="ltr"] body{font-family:'Poppins','Tajawal',sans-serif}
+  #adm-topbar .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .adm-ic{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:999px;min-width:36px;height:36px;
+    padding:0 11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center}
+  .adm-demo-banner{max-width:1180px;margin:10px auto 0;padding:8px 14px;border-radius:12px;background:#FFF6E0;color:#8a5a00;
+    border:1px dashed #E8C56A;font-size:12.5px;font-weight:700;text-align:center}
+  [data-theme="dark"] .adm-demo-banner{background:#2E2508;color:#FFC53D;border-color:#5c4a12}
+  [data-theme="dark"] body,[data-theme="dark"][data-palette="purple"] body{background:var(--bg)}
+  [data-theme="dark"] .adm-login input{background:#0E1D34;color:var(--text)}
+  [data-theme="dark"][data-palette="purple"] .adm-login input{background:#1B0E36}
+  [data-theme="dark"] .adm-login .adm-sub{color:var(--text-2)}
+  [data-theme="dark"] #adm-topbar .brand,[data-theme="dark"] .adm-login h1{color:#EAF0F8}
+  .adm-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 14px}
+  @media (min-width:900px){
+    #screen,#adm-topbar,.adm-demo-banner{max-width:1180px}
+    #screen{padding:22px 24px 70px}
+    .adm-tabs{flex-wrap:wrap;overflow:visible}
+    #adm-body .adm-grid{grid-template-columns:repeat(4,1fr)}
+    #adm-body .adm-list{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+  }
+  #modal-backdrop #modal{max-width:520px;width:92vw;max-height:88vh;overflow:auto}
 </style>
 </head>
 <body>
 <div class="adm-login" id="adm-login">
-  <h1>🛠️ لوحة إدارة <span style="color:#E89800">المُنقذ</span></h1>
-  <div class="adm-sub">دخول المالك فقط — مفيش تسجيل جديد</div>
-  <div class="field"><label>البريد الإلكتروني</label><input id="adm-email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
-  <div class="field"><label>كلمة السر</label><input id="adm-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
-  <button id="adm-go">دخول</button>
+  <div class="adm-login-tools" style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px"><button class="adm-ic" data-act="lang" type="button"></button><button class="adm-ic" data-act="theme" type="button"></button><button class="adm-ic" data-act="palette" type="button"></button></div>
+  <h1><span data-ar="🛠️ لوحة إدارة" data-en="🛠️ Admin panel">🛠️ لوحة إدارة</span> <span style="color:#E89800" data-ar="المُنقذ" data-en="Fixer">المُنقذ</span></h1>
+  <div class="adm-sub" data-ar="دخول المالك فقط — مفيش تسجيل جديد" data-en="Owner access only — no sign-up">دخول المالك فقط — مفيش تسجيل جديد</div>
+  <div class="field"><label data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</label><input id="adm-email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+  <div class="field"><label data-ar="كلمة السر" data-en="Password">كلمة السر</label><input id="adm-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <button id="adm-go" data-ar="دخول" data-en="Sign in">دخول</button>
 </div>
 <div id="adm-topbar" class="hidden">
-  <div class="brand">🛠️ إدارة <span>المُنقذ</span></div>
-  <button id="adm-signout">تسجيل خروج</button>
+  <div class="brand"><span data-ar="🛠️ إدارة" data-en="🛠️ Admin">🛠️ إدارة</span> <span data-ar="المُنقذ" data-en="Fixer">المُنقذ</span></div>
+  <div class="tools"><button class="adm-ic" data-act="lang" type="button"></button><button class="adm-ic" data-act="theme" type="button"></button><button class="adm-ic" data-act="palette" type="button"></button><button id="adm-signout" data-ar="تسجيل خروج" data-en="Sign out">تسجيل خروج</button></div>
 </div>
+<div id="adm-demo-banner" class="adm-demo-banner hidden"></div>
 <div id="screen"></div>
 <div id="toast" class="hidden"></div>
 <div id="modal-backdrop" class="hidden"><div id="modal"></div></div>
