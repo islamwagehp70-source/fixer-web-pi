@@ -81,7 +81,7 @@
 
 /* ---- Floating buttons (lang / theme) ---- */
 #lang-switch{background:var(--fx-gold)!important;color:var(--fx-navy)!important;border:2px solid var(--fx-navy)!important}
-#theme-toggle{background:var(--surface)!important;color:var(--text)!important;border:2px solid var(--fx-edge)!important}
+#theme-toggle,#palette-toggle{background:var(--surface)!important;color:var(--text)!important;border:2px solid var(--fx-edge)!important}
 
 /* ===== round 2 ===== */
 /* status badges: pair bg + text in each mode */
