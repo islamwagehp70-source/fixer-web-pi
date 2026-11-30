@@ -13,8 +13,8 @@
     border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
     font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
   .fx2-splash .fx2-hero { width: auto; max-width: min(74vw, 320px); max-height: 34svh; object-fit: contain; }
-  .fx2-splash .fx2-logo { width: 58px; height: 58px; padding: 9px; background: #fff; border-radius: 20px;
-    border: 2px solid #F8B020; box-shadow: 0 10px 22px rgba(0,32,72,.22), inset 0 -3px 0 rgba(0,32,72,.08), inset 0 2px 0 #fff; }
+  .fx2-splash .fx2-logo { width: 72px; height: 72px; padding: 0; background: transparent; border-radius: 0;
+    border: 0; box-shadow: none; }
   .fx2-splash .fx2-word { color: #002048; font-size: 25px; font-weight: 800; letter-spacing: .3px; margin-top: 4px; }
   .fx2-splash .fx2-tag { color: #7A5200; font-size: 14px; font-weight: 700; max-width: 320px; line-height: 1.7; }
   .fx2-splash .fx2-start { margin-top: 8px; flex-shrink: 0; width: min(100%, 320px); background: linear-gradient(180deg, #FFC53D, #F8B020);
@@ -172,7 +172,7 @@
     d.innerHTML = `<button class="fx2-lang" id="fx2-lang">${((localStorage.getItem("fixer_lang") || "ar") === "ar" ? "EN" : "عربي")}</button>
       <img class="fx2-hero" src="${heroSrc}" onerror="this.style.display='none'" alt="${t("فني المُنقذ", "FIXER technician")}">
       <div class="fx2-word">${t("مرحبًا بك في المُنقذ", "Welcome to FIXER")}</div>
-      <img class="fx2-logo" src="logo.svg" alt="FIXER">
+      <img class="fx2-logo" src="assets/logo-shield.png?v=20261130-28" alt="FIXER">
       <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
       <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>`;
     document.body.appendChild(d);
