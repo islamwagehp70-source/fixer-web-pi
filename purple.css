@@ -55,4 +55,7 @@
 [data-theme="dark"][data-palette="purple"] .fx4-row span:first-child, [data-theme="dark"][data-palette="purple"] .fx4-note{color: #BDAEDD !important}
 [data-theme="dark"][data-palette="purple"] .btn-pi{background:#F8B020;color:#2B1055}
 [data-theme="dark"][data-palette="purple"] #topbar{background:#220D45}
+[data-theme="dark"][data-palette="purple"]{--fx-navy:#2B1055}
+[data-theme="dark"][data-palette="purple"] .field input, [data-theme="dark"][data-palette="purple"] .field textarea, [data-theme="dark"][data-palette="purple"] .field select, [data-theme="dark"][data-palette="purple"] .fx-chat-input input, [data-theme="dark"][data-palette="purple"] .fx4-tick{border-color:#A08CCB !important}
+[data-theme="dark"][data-palette="purple"] .fx2-tab.active{background:#F8B020 !important;color:#2B1055 !important;border-color:#F8B020 !important}
 [data-theme="dark"][data-palette="purple"]{--primary:#2B1055;--pi-purple:#220D45;--primary-dark:#220D45;--depth-primary:#3A1C70;--bg:#150B2A;--surface:#20113D;--border:#8570B5;--divider:#35205E;--disabled:#6B5A96;--fx-edge:#A08CCB;--text-2:#D2C8E8;--fx-text-2:#D2C8E8}
