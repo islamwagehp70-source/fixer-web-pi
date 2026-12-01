@@ -1,15 +1,250 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixer</title><style>:root{color-scheme:dark}body{margin:0;background:#002048;color:#eef;font-family:Tajawal,Poppins,system-ui,sans-serif;line-height:1.7}main{max-width:720px;margin:0 auto;padding:20px 18px 60px}h1{color:#F8B020;font-size:26px}h2{color:#F8B020;font-size:18px;margin-top:26px}a,.tg{color:#F8B020}.tg{cursor:pointer;border:1px solid #F8B020;border-radius:20px;padding:4px 14px;background:none;font:inherit}.ph{background:#F8B02033;border-radius:4px;padding:0 4px}html[lang=ar] [data-l=en],html[lang=en] [data-l=ar]{display:none}</style><script>(function(){var l=localStorage.getItem("fixer_lang");var h=document.documentElement;function s(x){h.lang=x;h.dir=x=="ar"?"rtl":"ltr"}s(l=="en"?"en":"ar");window.tg=function(){var n=h.lang=="ar"?"en":"ar";localStorage.setItem("fixer_lang",n);s(n)}})()</script></head><body><main><button class="tg" onclick="tg()">AR / EN</button><h1 data-l="ar">سياسة الخصوصية: المُنقذ (Fixer)</h1><h1 data-l="en">Privacy Policy: Fixer</h1>
-<div data-l="en"><p>Last updated: November 30, 2026. Operated by <span >Islam wageh</span>. Contact: islam.wagehp70@gmail.com.</p>
-<h2>What we collect</h2><p>Your Pi username and Pi user ID from Pi sign-in. Details you type: name, phone and address (clients); name or company name, work field, short bio, profile photo, a service location rounded to about 1 km, and a company registration number if you register as a company (technicians). Orders, chat messages, ratings, notifications and support messages. Pi payment IDs and transaction IDs for orders you pay.</p>
-<h2>What we do not collect</h2><p>ID cards or other documents, Pi wallet keys or passphrases, your contacts, or precise GPS tracking.</p>
-<h2>How we use it</h2><p>To run orders and chat between the two sides of an order, show technician profiles, process Pi payments, handle support and safety reports, and prevent abuse.</p>
-<h2>Who sees what</h2><p>The other side of an order sees only what that order needs. Public technician profiles show name, work field, bio, photo, rounded location and rating. Phone and address are not shown publicly.</p>
-<h2>Storage and sharing</h2><p>Data is stored in Google Firebase and protected by access rules. We do not sell data. We share it only with the hosting and database providers needed to run the app, or when the law requires.</p>
-<h2>Your rights</h2><p>You can ask to access, correct or delete your data by contacting us. The app is not intended for users under 18. We will post any change here with a new date.</p></div>
-<div data-l="ar"><p>آخر تحديث: 30 نوفمبر 2026. المشغّل: <span >Islam wageh</span>. التواصل: islam.wagehp70@gmail.com.</p>
-<h2>اللي بنجمعه</h2><p>اسم مستخدم Pi ومعرّفه من تسجيل الدخول بـ Pi. والبيانات اللي بتكتبها: الاسم والهاتف والعنوان (للعميل)، والاسم أو اسم الشركة ومجال الشغل ونبذة وصورة شخصية وموقع الخدمة مقرّب لحوالي 1 كم ورقم السجل لو شركة (للفني). الطلبات ورسائل الشات والتقييمات والإشعارات ورسائل الدعم. ومعرّفات دفعات Pi لما تدفع طلب.</p>
-<h2>اللي مش بنجمعه</h2><p>بطاقة هوية أو أي وثيقة، ولا مفاتيح محفظة Pi أو عبارة الاسترداد، ولا جهات اتصالك، ولا تتبع GPS دقيق.</p>
-<h2>بنستخدمها في إيه</h2><p>تشغيل الطلبات والشات بين طرفي الطلب، وعرض ملفات الفنيين، ومعالجة مدفوعات Pi، والدعم وبلاغات الأمان، ومنع إساءة الاستخدام.</p>
-<h2>مين بيشوف إيه</h2><p>الطرف التاني في الطلب بيشوف اللي الطلب محتاجه بس. الملف العام للفني فيه الاسم ومجال الشغل والنبذة والصورة والموقع المقرّب والتقييم. الهاتف والعنوان مش بيظهروا للعامة.</p>
-<h2>التخزين والمشاركة</h2><p>البيانات مخزنة في Google Firebase ومحمية بقواعد وصول. مبنبيعش بيانات. بنشاركها بس مع مزودي الاستضافة وقاعدة البيانات اللازمين لتشغيل التطبيق، أو لو القانون طلب.</p>
-<h2>حقوقك</h2><p>تقدر تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها بالتواصل معانا. التطبيق مش لمن هم أقل من 18 سنة. أي تعديل هيتنشر هنا بتاريخ جديد.</p></div></main></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fixer – سياسة الخصوصية / Privacy Policy</title>
+  <style>
+    :root {
+      --brand: #7c3aed;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      font-size: 15px;
+    }
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 28px 20px 20px;
+      text-align: center;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p  { font-size: 0.85rem; opacity: .85; margin-top: 6px; }
+    .lang-toggle {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px auto 0;
+    }
+    .lang-toggle button {
+      border: 2px solid #fff;
+      background: transparent;
+      color: #fff;
+      padding: 4px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background .2s;
+    }
+    .lang-toggle button.active,
+    .lang-toggle button:hover { background: rgba(255,255,255,.25); }
+
+    main {
+      max-width: 760px;
+      margin: 30px auto;
+      padding: 0 16px 60px;
+    }
+    .pi-badge {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 0.88rem;
+      color: #92400e;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .pi-badge span { font-size: 1.2rem; flex-shrink: 0; }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    section h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    section p  { margin-bottom: 8px; }
+    section ul { padding-right: 20px; padding-left: 20px; }
+    section ul li { margin-bottom: 6px; }
+    .note {
+      background: #f0fdf4;
+      border-left: 4px solid #22c55e;
+      border-right: none;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: #166534;
+      margin-top: 10px;
+    }
+    html[lang="ar"] .note { border-left: none; border-right: 4px solid #22c55e; }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      margin-top: 10px;
+    }
+
+    /* language switching */
+    .ar { display: block; }
+    .en { display: none;  }
+    html[lang="en"] .ar { display: none;  }
+    html[lang="en"] .en { display: block; }
+    html[lang="en"] { direction: ltr; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <span class="ar">سياسة الخصوصية — المُنقذ (Fixer)</span>
+    <span class="en">Privacy Policy — Fixer</span>
+  </h1>
+  <p>
+    <span class="ar">آخر تحديث: 1 ديسمبر 2026 &nbsp;|&nbsp; المشغّل: Islam Wageh &nbsp;|&nbsp; <a href="mailto:islam.wagehp70@gmail.com" style="color:#fff">islam.wagehp70@gmail.com</a></span>
+    <span class="en">Last updated: December 1, 2026 &nbsp;|&nbsp; Operated by Islam Wageh &nbsp;|&nbsp; <a href="mailto:islam.wagehp70@gmail.com" style="color:#fff">islam.wagehp70@gmail.com</a></span>
+  </p>
+  <div class="lang-toggle">
+    <button class="active" onclick="setLang('ar')">عربي</button>
+    <button onclick="setLang('en')">English</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- Pi Network independence notice -->
+  <div class="pi-badge">
+    <span>⚡</span>
+    <div>
+      <strong class="ar">تطبيق مستقل على شبكة Pi</strong>
+      <strong class="en">Independent App on Pi Network</strong>
+      <p class="ar" style="margin-top:4px">المُنقذ (Fixer) تطبيق مستقل مبني على شبكة Pi ولا ينتمي إلى Pi Network أو Minepi, Inc. ولا تتحمل Pi Network أي مسؤولية عن خدماتنا.</p>
+      <p class="en" style="margin-top:4px">Fixer is an independent application built on Pi Network and is not affiliated with Pi Network or Minepi, Inc. Pi Network bears no responsibility for our services.</p>
+    </div>
+  </div>
+
+  <!-- 1. ما نجمعه -->
+  <section>
+    <h2>📋 <span class="ar">اللي بنجمعه</span><span class="en">What we collect</span></h2>
+
+    <p class="ar">بنجمع البيانات الضرورية فقط لتشغيل التطبيق:</p>
+    <p class="en">We collect only the data necessary to operate the app:</p>
+
+    <ul>
+      <li>
+        <span class="ar">اسم مستخدم Pi ومعرّفه من تسجيل الدخول بـ Pi.</span>
+        <span class="en">Your Pi username and Pi user ID from Pi sign-in.</span>
+      </li>
+      <li>
+        <span class="ar"><strong>للعميل:</strong> الاسم ورقم الهاتف والعنوان — مطلوبون لتنسيق تنفيذ الطلب بين العميل والفني.</span>
+        <span class="en"><strong>Clients:</strong> name, phone number and address — required to coordinate order fulfilment between client and technician.</span>
+      </li>
+      <li>
+        <span class="ar"><strong>للفني:</strong> الاسم أو اسم الشركة، مجال الشغل، نبذة قصيرة، صورة شخصية، موقع الخدمة مقرّب لحوالي 1 كم، ورقم السجل التجاري للشركات.</span>
+        <span class="en"><strong>Technicians:</strong> name or company name, work field, short bio, profile photo, service location rounded to ~1 km, and company registration number if applicable.</span>
+      </li>
+      <li>
+        <span class="ar">الطلبات ورسائل الشات والتقييمات والإشعارات ورسائل الدعم.</span>
+        <span class="en">Orders, chat messages, ratings, notifications and support messages.</span>
+      </li>
+      <li>
+        <span class="ar">معرّفات دفعات Pi ومعرّفات المعاملات للطلبات المدفوعة.</span>
+        <span class="en">Pi payment IDs and transaction IDs for paid orders.</span>
+      </li>
+    </ul>
+
+    <div class="note">
+      <span class="ar">📌 نلتزم بمبدأ الحد الأدنى من البيانات وفق معايير Pi Network — لا نجمع أي معلومات شخصية غير ضرورية لتشغيل التطبيق.</span>
+      <span class="en">📌 We follow Pi Network's minimal data collection principle — we do not collect any personal information beyond what is necessary to operate the app.</span>
+    </div>
+  </section>
+
+  <!-- 2. ما لا نجمعه -->
+  <section>
+    <h2>🚫 <span class="ar">اللي مش بنجمعه</span><span class="en">What we do not collect</span></h2>
+    <ul>
+      <li><span class="ar">بطاقة هوية أو أي وثيقة رسمية.</span><span class="en">ID cards or other official documents.</span></li>
+      <li><span class="ar">مفاتيح محفظة Pi أو عبارة الاسترداد.</span><span class="en">Pi wallet keys or passphrases.</span></li>
+      <li><span class="ar">جهات الاتصال الموجودة في هاتفك.</span><span class="en">Your device contacts.</span></li>
+      <li><span class="ar">تتبع GPS الدقيق أو تتبع موقعك في الخلفية.</span><span class="en">Precise GPS tracking or background location tracking.</span></li>
+    </ul>
+    <p class="ar">مش بنطلب منك إيميل عشان تستخدم التطبيق. لو بعتت رسالة للدعم على بريدنا، الإيميل والمحتوى بيتحفظوا لمعالجة طلبك بس.</p>
+    <p class="en">We do not ask you for an email address to use the app. If you email our support, your email address and the message are kept only to handle your request.</p>
+  </section>
+
+  <!-- 3. كيف نستخدمها -->
+  <section>
+    <h2>⚙️ <span class="ar">بنستخدمها في إيه</span><span class="en">How we use it</span></h2>
+    <ul>
+      <li><span class="ar">تشغيل الطلبات والشات بين طرفي الطلب.</span><span class="en">Running orders and chat between the two sides of an order.</span></li>
+      <li><span class="ar">عرض ملفات الفنيين للعملاء.</span><span class="en">Showing technician profiles to clients.</span></li>
+      <li><span class="ar">معالجة مدفوعات Pi وتسجيل معرّفاتها.</span><span class="en">Processing Pi payments and recording their IDs.</span></li>
+      <li><span class="ar">الدعم وبلاغات الأمان ومنع إساءة الاستخدام.</span><span class="en">Handling support, safety reports and abuse prevention.</span></li>
+    </ul>
+  </section>
+
+  <!-- 4. من يرى ماذا -->
+  <section>
+    <h2>👁️ <span class="ar">مين بيشوف إيه</span><span class="en">Who sees what</span></h2>
+    <p class="ar">الطرف التاني في الطلب بيشوف اللي الطلب محتاجه بس. الملف العام للفني يعرض: الاسم، مجال الشغل، النبذة، الصورة، الموقع المقرّب، والتقييم. رقم الهاتف والعنوان لا يظهران للعامة أبداً.</p>
+    <p class="en">The other side of an order sees only what that order needs. Public technician profiles show: name, work field, bio, photo, rounded location and rating. Phone number and address are never shown publicly.</p>
+  </section>
+
+  <!-- 5. التخزين والمشاركة -->
+  <section>
+    <h2>🔒 <span class="ar">التخزين والمشاركة</span><span class="en">Storage and sharing</span></h2>
+    <p class="ar">البيانات مخزنة في Google Firebase ومحمية بقواعد وصول صارمة. لا نبيع البيانات لأي طرف. نشاركها فقط مع مزودي الاستضافة وقاعدة البيانات اللازمين لتشغيل التطبيق، أو عند الطلب القانوني.</p>
+    <p class="en">Data is stored in Google Firebase and protected by strict access rules. We do not sell data to any party. We share it only with the hosting and database providers needed to run the app, or when required by law.</p>
+    <p class="ar">شاشة تفاصيل الطلب بتحمّل الخريطة من OpenStreetMap (بلاطات الخرائط) وسكربت الخريطة من مستضيف خارجي، وده بيعرّض عنوان IP بتاعك لهم كجزء من تحميل الصفحة.</p>
+    <p class="en">The order-details screen loads the map from OpenStreetMap (map tiles) and the map script from a third-party host, which exposes your IP address to them as part of loading the page.</p>
+  </section>
+
+  <!-- 6. حقوقك -->
+  <section>
+    <h2>✅ <span class="ar">حقوقك</span><span class="en">Your rights</span></h2>
+    <p class="ar">تقدر تطلب في أي وقت الاطلاع على بياناتك أو تصحيحها أو حذفها عن طريق التواصل معانا على <a href="mailto:islam.wagehp70@gmail.com">islam.wagehp70@gmail.com</a>. التطبيق مخصص لمن هم 18 سنة فأكتر. أي تعديل على هذه السياسة سيُنشر هنا بتاريخ جديد.</p>
+    <p class="en">You may request at any time to access, correct or delete your data by contacting us at <a href="mailto:islam.wagehp70@gmail.com">islam.wagehp70@gmail.com</a>. The app is intended for users aged 18 and above. Any changes to this policy will be posted here with a new date.</p>
+  </section>
+
+</main>
+
+<footer>
+  <span class="ar">المُنقذ (Fixer) — تطبيق مستقل مبني على شبكة Pi — غير تابع لـ Minepi, Inc.</span>
+  <span class="en">Fixer — An independent app built on Pi Network — Not affiliated with Minepi, Inc.</span>
+</footer>
+
+<script>
+  function setLang(lang) {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('.lang-toggle button').forEach(function(btn, i) {
+      btn.classList.toggle('active', (lang === 'ar' && i === 0) || (lang === 'en' && i === 1));
+    });
+  }
+</script>
+
+</body>
+</html>
