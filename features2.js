@@ -653,7 +653,7 @@
       const sv = serviceByKey(b.dataset.key);
       const nm = sv ? t(sv.ar, sv.en) : b.dataset.key;
       if (!confirm(t("تحذف ", "Remove ") + nm + t(" من خدماتك؟", " from your services?"))) return;
-      await Store.removeMyService(uid, b.dataset.key);
+      await Store.removeMyService(uid, b.dataset.key, App.user);
       toast(t("اتحذفت ✅", "Removed ✅"), "ok");
       App.viewMyServices();
     });
@@ -676,7 +676,7 @@
       });
       document.getElementById("fx2-picker-add").onclick = async () => {
         if (!picked.size) { closeModal(); return; }
-        await Store.addMyServices(uid, Array.from(picked));
+        await Store.addMyServices(uid, Array.from(picked), App.user);
         closeModal();
         toast(t("اتضافت ✅", "Added ✅"), "ok");
         App.viewMyServices();

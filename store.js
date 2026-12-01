@@ -16,21 +16,36 @@ const Store = {
     if (DEMO_MODE || !db()) return (this._demo.myServices[uid] || []).slice();
     try { return JSON.parse(localStorage.getItem(this._mysvcKey(uid)) || "[]"); } catch (_) { return []; }
   },
-  async _saveMyServices(uid, keys) {
+  async _saveMyServices(uid, keys, profile) {
     if (DEMO_MODE || !db()) { this._demo.myServices[uid] = keys.slice(); return; }
     localStorage.setItem(this._mysvcKey(uid), JSON.stringify(keys));
+    // مزامنة مع Firestore: القواعد الحية (v4) بتسمح لصاحب المستند يكتب specialties على providers/{uid}.
+    // من غير الكتابة دي العميل ما بيلاقيش الفني، لأن البحث في قايمة الفنيين على specialties.
+    const ref = db().collection("providers").doc(uid);
+    const exists = (await ref.get()).exists;
+    const data = { specialties: keys.slice(), updatedAt: serverTimestamp() };
+    if (!exists) {
+      Object.assign(data, {
+        uid,
+        piUsername: (profile && profile.username) || "",
+        fullName: (profile && (profile.fullName || profile.username)) || "",
+        source: "web-pi",
+        createdAt: serverTimestamp(),
+      });
+    }
+    await ref.set(data, { merge: true });
   },
-  async addMyServices(uid, keys) {
+  async addMyServices(uid, keys, profile) {
     const cur = await this.getMyServices(uid);
     const merged = cur.slice();
     keys.forEach(k => { if (!merged.includes(k)) merged.push(k); });
-    await this._saveMyServices(uid, merged);
+    await this._saveMyServices(uid, merged, profile);
     return merged;
   },
-  async removeMyService(uid, key) {
+  async removeMyService(uid, key, profile) {
     const cur = await this.getMyServices(uid);
     const next = cur.filter(k => k !== key);
-    await this._saveMyServices(uid, next);
+    await this._saveMyServices(uid, next, profile);
     return next;
   },
 
@@ -112,12 +127,22 @@ const Store = {
       this.seedDemo();
       return this._demo.providers.filter(p => p.verified === true && (!specialtyKey || p.specialties.includes(specialtyKey)));
     }
-    let q = db().collection("providers");
-    if (specialtyKey) q = q.where("specialties", "array-contains", specialtyKey);
-    const snap = await q.get();
-    // مستندات ناقصة (من غير اسم أو تخصصات) ما تظهرش للعملاء
-    return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
-      .filter(p => p.verified === true && (p.fullName || p.companyName || p.piUsername) && Array.isArray(p.specialties) && p.specialties.length > 0);
+    const byUid = new Map();
+    const add = docs => docs.forEach(d => byUid.set(d.id, { uid: d.id, ...d.data() }));
+    if (specialtyKey) {
+      // الفني ممكن يكون مسجّل الخدمة في specialties (قايمة) أو في workField (خدمة واحدة).
+      // بنسأل على الاتنين وبنضم النتيجتين، وبعدها لازم يكون موثّق.
+      const [bySpec, byField] = await Promise.all([
+        db().collection("providers").where("specialties", "array-contains", specialtyKey).get(),
+        db().collection("providers").where("workField", "==", specialtyKey).get(),
+      ]);
+      add(bySpec.docs); add(byField.docs);
+    } else {
+      add((await db().collection("providers").get()).docs);
+    }
+    // مستندات ناقصة (من غير اسم) ما تظهرش للعملاء
+    return Array.from(byUid.values())
+      .filter(p => p.verified === true && (p.fullName || p.companyName || p.piUsername));
   },
 
   // ---------- توثيق الفني (بيانات معلنة ذاتيًا + مراجعة يدوية). مفيش رفع ملفات ----------
