@@ -417,9 +417,8 @@
       const prog = realOrders.filter(o => o.statusKey === "statusInProgress");
       const paidDone = realOrders.filter(o => o.statusKey === "statusCompleted" && o.isPaid);
       const net = Math.round(paidDone.reduce((a, o) => a + (Number(o.providerNetAmount != null ? o.providerNetAmount : o.price) || 0), 0) * 100) / 100;
-      const rated = realOrders.filter(o => stars(o) > 0);
-      const avg = rated.length ? Math.round(rated.reduce((a, o) => a + stars(o), 0) / rated.length * 10) / 10 : null;
-      return { pend, prog, net, rated, avg };
+      const rs = Store.ratingStats(realOrders);
+      return { pend, prog, net, rated: rs.reviews, avg: rs.avg };
     };
     const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
     const updateStatsReal = () => {

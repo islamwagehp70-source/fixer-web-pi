@@ -343,20 +343,6 @@ const Store = {
     return { avg, count: rated.length, reviews: rated };
   },
 
-  // متوسطات مجموعة فنيين في قراءة واحدة (كروت "أقرب الفنيين" للعميل)
-  async ratingsForProviders(uids) {
-    const ids = (uids || []).filter(Boolean).slice(0, 10);
-    const out = {};
-    ids.forEach(id => { out[id] = { avg: null, count: 0, reviews: [] }; });
-    if (!ids.length || DEMO_MODE || !db()) return out;
-    try {
-      const snap = await db().collection("orders").where("providerId", "in", ids).get();
-      const rows = snap.docs.map(d => d.data());
-      ids.forEach(id => { out[id] = this.ratingStats(rows.filter(o => o.providerId === id)); });
-    } catch (_) { /* القراءة اختيارية: لو فشلت نعرض "من غير تقييم" بدل ما الشاشة تتكسر */ }
-    return out;
-  },
-
   // نفس منطق updateStatus في التطبيق: تحديث الحالة + إشعار الطرف التاني
   async updateOrderStatus(orderId, statusKey, actorUid) {
     if (DEMO_MODE || !db()) {
