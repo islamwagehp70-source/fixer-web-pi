@@ -639,6 +639,8 @@ const App = {
       </div>`;
     document.getElementById("p-switch-role").onclick = () => {
       localStorage.removeItem("fixer_role");
+      // من غير مسح الـ hash الشاشة القديمة (#/profile) بتفضل وتفتح تاني بعد الدخول الجديد
+      try { location.hash = ""; } catch (_) { }
       location.reload();
     };
     const photoInput = document.getElementById("p-photo-input");
