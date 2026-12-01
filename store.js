@@ -521,6 +521,16 @@ const Store = {
   },
 
   // ---------- أدوات لوحة الإدارة ----------
+  // قايمة كل الفنيين — بما فيهم غير الموثقين. للوحة الإدارة بس، عشان الأدمن يشوف الفني الجديد ويوثّقه.
+  // قايمة العملاء (listProviders) بتفضل على الموثّقين بس.
+  async allProviders() {
+    if (DEMO_MODE || !db()) return (this._demo.providers || []).slice();
+    try {
+      const snap = await db().collection("providers").get();
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    } catch (_) { return []; }
+  },
+
   // قراءة مجموعة العملاء (مسموحة للأدمن في القواعد)
   async allClients() {
     if (DEMO_MODE || !db()) return [];

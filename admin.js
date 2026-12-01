@@ -223,7 +223,8 @@
     },
 
     async secProviders(body) {
-      const provs = await Store.listProviders();
+      // اللوحة بتعرض كل الفنيين (حتى غير الموثقين) عشان الأدمن يقدر يوثّقهم
+      const provs = await Store.allProviders();
       const orders = await Store.allOrders();
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const doneBy = {}; orders.forEach(o => { if (o.statusKey === "statusCompleted") doneBy[o.providerId] = (doneBy[o.providerId] || 0) + 1; });
@@ -330,7 +331,7 @@
 
     async secWallets(body) {
       const orders = await Store.allOrders();
-      const provs = await Store.listProviders();
+      const provs = await Store.allProviders();
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const w = {};
       orders.filter(o => o.statusKey === "statusCompleted" && o.isPaid).forEach(o => {
