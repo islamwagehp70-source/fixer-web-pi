@@ -94,6 +94,8 @@
       }
       box.innerHTML = sorted.map((p, i) => {
         const svc = serviceByKey((p.specialties || [])[0]);
+        // المسافة جاية من Geo.rank في p._km — كانت متغير مفقود (dist) وبتكسر رسم القسم كله
+        const dist = (p._km != null && typeof Geo.fmtKm === "function") ? Geo.fmtKm(p._km) + " · " : "";
         const rateTxt = Number(p.ratingCount) > 0 && p.ratingAvg != null
           ? `⭐ ${p.ratingAvg} (${p.ratingCount})`
           : `⭐ ${t("من غير تقييم", "No ratings yet")}`;
