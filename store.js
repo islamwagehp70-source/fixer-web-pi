@@ -231,11 +231,11 @@ const Store = {
 
   // ---------- الطلبات — نفس حقول OrderRepository.createOrder ----------
   async createOrder({ client, providerId, providerName, specialtyKey, notes, distanceKm }) {
-    const price = priceFor(specialtyKey);
-    // نسبة العمولة بقت من config/global (اللي الأدمن بيحفظها) — والافتراضي 5% لو مفيش مستند.
+    const base = priceFor(specialtyKey);
+    // النسبتين من config/global (اللي الأدمن بيحفظها): عمولة الفني + رسوم خدمة العميل.
     const rate = await this.getCommissionRate();
-    const commission = price * rate;
-    const providerNet = price - commission;
+    const feeRate = await this.getCustomerFeeRate();
+    const t = orderTotals(base, rate, feeRate);
     const order = {
       clientId: client.uid,
       clientName: client.fullName || "",
@@ -246,10 +246,13 @@ const Store = {
       specialtyKey,
       notes: notes || "",
       statusKey: "statusPending",
-      price,
-      commissionRate: rate,
-      commissionAmount: commission,
-      providerNetAmount: providerNet,
+      price: t.total,
+      basePrice: t.base,
+      commissionRate: t.commissionRate,
+      commissionAmount: t.commission,
+      customerFeeRate: t.customerFeeRate,
+      customerFee: t.customerFee,
+      providerNetAmount: t.providerNet,
       distanceKm: distanceKm || null,
       paymentMethod: "pi",
       isPaid: false,
@@ -473,6 +476,17 @@ const Store = {
       const r = d.exists ? d.data().commissionRate : null;
       return (typeof r === "number" && r >= 0 && r <= 0.5) ? r : COMMISSION_RATE;
     } catch (_) { return COMMISSION_RATE; }
+  },
+
+  // رسوم خدمة العميل من config/global — افتراضي 0. النموذج ثنائي الجانب:
+  // عمولة على الفني (بتتخصم من سعره) + رسوم على العميل (بتتضاف على الإجمالي).
+  async getCustomerFeeRate() {
+    if (DEMO_MODE || !db()) return 0;
+    try {
+      const d = await db().collection("config").doc("global").get();
+      const r = d.exists ? d.data().customerFeeRate : null;
+      return (typeof r === "number" && r >= 0 && r <= 0.5) ? r : 0;
+    } catch (_) { return 0; }
   },
 
   async setCommissionRate(rate) {

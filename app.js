@@ -323,16 +323,25 @@ const App = {
   },
 
   // ---------- إنشاء طلب ----------
-  openOrderModal(provider, svc) {
-    const price = priceFor(svc.key);
-    const commission = price * COMMISSION_RATE;
+  async openOrderModal(provider, svc) {
+    const base = priceFor(svc.key);
+    // النسبتين من config/global — نفس اللي createOrder بيستخدمه، عشان اللي العميل يشوفه يساوي اللي بيتحفظ واللي بيتدفع
+    let rate = COMMISSION_RATE, feeRate = 0;
+    try {
+      const rates = await Promise.all([Store.getCommissionRate(), Store.getCustomerFeeRate()]);
+      rate = rates[0]; feeRate = rates[1];
+    } catch (_) {}
+    const tot = orderTotals(base, rate, feeRate);
+    const pct = v => Math.round(v * 10000) / 100;
     openModal(`
       <h3>طلب ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
       <div class="card" style="margin-bottom:14px">
         <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
-        <div class="summary-row"><span>سعر الخدمة</span><span>${price} π</span></div>
-        <div class="summary-row"><span>عمولة التطبيق (${COMMISSION_RATE * 100}%)</span><span>${commission} π</span></div>
-        <div class="summary-row total"><span>صافي الفني</span><span>${price - commission} π</span></div>
+        <div class="summary-row"><span>سعر الخدمة</span><span>${tot.base} π</span></div>
+        <div class="summary-row"><span>عمولة التطبيق (${pct(tot.commissionRate)}%)</span><span>${tot.commission} π</span></div>
+        ${tot.customerFee > 0 ? `<div class="summary-row"><span>رسوم خدمة (${pct(tot.customerFeeRate)}%)</span><span>${tot.customerFee} π</span></div>` : ""}
+        <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
+        <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
       <div class="field req">
         <label>العنوان بالتفصيل</label>
@@ -347,7 +356,7 @@ const App = {
         <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${price} π</button>
+        <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${tot.total} π</button>
         <button class="btn btn-ghost" id="o-just">اطلب بدون دفع دلوقتي</button>
         <button class="btn btn-danger" id="o-cancel">إلغاء</button>
       </div>`);
@@ -382,7 +391,7 @@ const App = {
       if (!orderId) return;
       try {
         const pay = await PiAuth.createPayment(
-          { amount: price, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
+          { amount: tot.total, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
           {}
         );
         await Store.markPaid(orderId, pay.paymentId, pay.txid, this.user.uid);

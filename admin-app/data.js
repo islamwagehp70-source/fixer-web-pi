@@ -48,6 +48,27 @@ function serviceByKey(key) {
   return SERVICE_CATALOG.find(s => s.key === key) || null;
 }
 
+// حساب إجمالي الطلب من نسبتين: عمولة الفني (بتتخصم من سعر الخدمة) ورسوم خدمة العميل (بتتضاف فوقه).
+// النسبتين جايين من config/global عن طريق store.js، والدالة دي هي المصدر الوحيد للحساب
+// عشان اللي العميل يشوفه في نافذة الطلب يساوي اللي بيتحفظ واللي بيتدفع بالظبط.
+function orderTotals(base, commissionRate, customerFeeRate) {
+  const r6 = v => Math.round((Number(v) || 0) * 1e6) / 1e6;
+  const rate = Number(commissionRate) || 0;
+  const feeRate = Number(customerFeeRate) || 0;
+  const b = r6(base);
+  const commission = r6(b * rate);
+  const customerFee = r6(b * feeRate);
+  return {
+    base: b,
+    commissionRate: rate,
+    commission,
+    customerFeeRate: feeRate,
+    customerFee,
+    total: r6(b + customerFee),
+    providerNet: r6(b - commission),
+  };
+}
+
 // مفاتيح الحالات — نفس statusKey في التطبيق
 const ORDER_STATUSES = {
   statusPending:    { ar: "قيد الانتظار",  en: "Pending",     css: "st-pending" },
