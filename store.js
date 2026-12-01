@@ -466,6 +466,20 @@ const Store = {
     } catch (e) { /* الإشعار مش ضروري يوقف الحفظ */ }
   },
 
+  // مسح الإشعارات من عند المستخدم: تعليم غير المقروء كمقروء فقط — مفيش أي حذف (القواعد بتمنع الحذف)
+  async markAllRead(userId) {
+    if (!userId) return 0;
+    if (DEMO_MODE || !db()) {
+      let c = 0;
+      this._demo.notifications.forEach(n => { if (n.userId === userId && !n.read) { n.read = true; c++; } });
+      return c;
+    }
+    const snap = await db().collection("notifications").where("userId", "==", userId).get();
+    const docs = snap.docs.filter(d => !d.data().read);
+    await Promise.all(docs.map(d => d.ref.update({ read: true })));
+    return docs.length;
+  },
+
   async myNotifications(userId) {
     if (DEMO_MODE || !db()) return this._demo.notifications.filter(n => n.userId === userId);
     const snap = await db().collection("notifications").where("userId", "==", userId).get();

@@ -301,7 +301,8 @@ const App = {
   async viewChats() {
     const s = document.getElementById("screen");
     const isProvChat = localStorage.getItem("fixer_role") === "provider";
-    s.innerHTML = `<div class="section-title">${isProvChat ? "الشات مع العملاء" : "الشات مع الفنيين"}</div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">${isProvChat ? "الشات مع العملاء" : "الشات مع الفنيين"}<button class="btn btn-ghost btn-sm" id="clr-notifs" type="button">🧹 مسح الإشعارات</button></div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    this.wireClearNotifications();
     const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
@@ -609,9 +610,29 @@ const App = {
   },
 
   // ---------- الإشعارات ----------
+  // زر مسح الإشعارات: يعلّم إشعارات المستخدم كمقروءة (بدون حذف) ويحدّث الشارة فورًا
+  wireClearNotifications(afterClear) {
+    const btn = document.getElementById("clr-notifs");
+    if (!btn) return;
+    btn.onclick = async (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      btn.disabled = true;
+      try {
+        const n = await Store.markAllRead(this.user.uid);
+        toast(n > 0 ? `تم مسح ${n} إشعار ✅` : "مفيش إشعارات جديدة تمسحها", "ok");
+      } catch (err) {
+        toast("مش قادر أمسح الإشعارات دلوقتي", "err");
+      }
+      btn.disabled = false;
+      try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
+      if (typeof afterClear === "function") afterClear();
+    };
+  },
+
   async viewNotifications() {
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">الإشعارات</div><div class="list" id="nlist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">الإشعارات<button class="btn btn-ghost btn-sm" id="clr-notifs" type="button">🧹 مسح الإشعارات</button></div><div class="list" id="nlist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    this.wireClearNotifications(() => this.viewNotifications());
     const notifs = await Store.myNotifications(this.user.uid);
     const list = document.getElementById("nlist");
     if (!notifs.length) { list.innerHTML = `<div class="empty-state">مفيش إشعارات</div>`; return; }

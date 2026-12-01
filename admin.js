@@ -133,6 +133,7 @@
       ["providers", "👷 " + t("مقدمو الخدمة", "Providers")],
       ["clients", "🧑 " + t("العملاء", "Clients")],
       ["orders", "📋 " + t("الطلبات", "Orders")],
+      ["chats", "💬 " + t("المحادثات", "Chats")],
       ["wallets", "💰 " + t("المحافظ والتسويات", "Wallets")],
       ["commission", "٪ " + t("العمولة", "Commission")],
       ["complaints", "⚠️ " + t("الشكاوى", "Complaints")],
@@ -174,6 +175,7 @@
         providers: () => this.secProviders(body),
         clients: () => this.secClients(body),
         orders: () => this.secOrders(body),
+        chats: () => this.secChats(body),
         wallets: () => this.secWallets(body),
         commission: () => this.secCommission(body),
         complaints: () => this.secComplaints(body),
@@ -469,6 +471,66 @@
         a.download = "fixer-orders.csv"; a.click();
         toast(t("اتنزل الملف ✅", "File downloaded ✅"), "ok");
       };
+    },
+
+
+    // ---------- المحادثات: عرض فقط للأدمن (قراءة من chats/{orderId}/messages) ----------
+    async secChats(body) {
+      const orders = await Store.allOrders();
+      body.innerHTML = `
+        <div class="adm-card">
+          <b>${t("المحادثات", "Conversations")}</b>
+          <div class="adm-muted" style="margin-top:6px">${t("عرض فقط — مفيش حذف ولا تعديل من هنا. المحادثات محفوظة وبتفضل موجودة.", "Read-only — no delete or edit here. Conversations stay stored.")}</div>
+        </div>
+        <div class="section-title">${t("اختار طلب عشان تشوف محادثته", "Pick an order to view its conversation")}</div>
+        ${orders.length ? orders.map(o => `
+          <div class="adm-card adm-order" data-chat="${escH(o.id)}" style="cursor:pointer">
+            <div class="adm-row">
+              <div><b>${icon(o.specialtyKey)} ${svcName(o.specialtyKey)}</b>
+                <div class="adm-muted">${escH(o.clientName || "")} ← ${escH(o.providerName || "")}</div></div>
+              <span class="st ${stOf(o.statusKey).css}">${t(stOf(o.statusKey).ar, stOf(o.statusKey).en)}</span>
+            </div>
+            <div class="adm-row" style="margin-top:6px">
+              <span class="adm-muted">${fmtD(o.createdAt)}</span>
+              <span class="adm-muted">💬 ${t("فتح المحادثة", "Open chat")}</span>
+            </div>
+          </div>`).join("") : `<div class="adm-empty">${t("مفيش طلبات", "No orders")}</div>`}`;
+      body.querySelectorAll("[data-chat]").forEach(c => c.onclick = () => this.openChat(c.dataset.chat, body));
+    },
+
+    async openChat(orderId, body) {
+      body.innerHTML = `<div class="adm-empty">${t("جارٍ تحميل المحادثة…", "Loading conversation…")}</div>`;
+      let order = null, msgs = [];
+      try {
+        const d = await db().collection("orders").doc(orderId).get();
+        order = d.exists ? { id: d.id, ...d.data() } : null;
+      } catch (_) {}
+      try {
+        const snap = await db().collection("chats").doc(orderId).collection("messages").orderBy("createdAt", "asc").limit(300).get();
+        msgs = snap.docs.map(x => ({ id: x.id, ...x.data() }));
+      } catch (_) { msgs = []; }
+      const nameOf = (sid) => {
+        if (order && sid === order.clientId) return order.clientName || t("العميل", "Client");
+        if (order && sid === order.providerId) return order.providerName || t("الفني", "Provider");
+        return t("النظام", "System");
+      };
+      const textOf = (m) => (m.type === "system" || m.text === "welcome") ? t("بداية المحادثة بين الطرفين", "Conversation started") : String(m.text || "");
+      body.innerHTML = `
+        <button class="adm-btn" id="adm-chat-back" type="button">← ${t("رجوع للمحادثات", "Back to conversations")}</button>
+        <div class="adm-card" style="margin-top:10px">
+          <b>${order ? icon(order.specialtyKey) + " " + svcName(order.specialtyKey) : escH(orderId)}</b>
+          <div class="adm-muted" style="margin-top:6px">${t("رقم الطلب", "Order")}: ${escH(orderId)}</div>
+          <div class="adm-muted">${t("العميل", "Client")}: ${escH(order ? order.clientName || "" : "")} · ${t("الفني", "Provider")}: ${escH(order ? order.providerName || "" : "")}</div>
+          <div class="adm-muted">${order ? t(stOf(order.statusKey).ar, stOf(order.statusKey).en) + " · " + fmtD(order.createdAt) + " · " + escH(order.price) + " π" : ""}</div>
+          <div class="adm-note" style="margin-top:8px">${t("عرض فقط — مفيش حذف ولا تعديل من هنا.", "Read-only — no delete or edit here.")}</div>
+        </div>
+        ${msgs.length ? msgs.map(m => `
+          <div class="adm-card" style="margin-top:8px">
+            <div class="adm-row"><b>${escH(nameOf(m.senderId))}</b><span class="adm-muted">${fmtD(m.createdAt)}</span></div>
+            <div style="margin-top:6px;white-space:pre-wrap">${escH(textOf(m))}</div>
+          </div>`).join("") : `<div class="adm-empty">${t("مفيش رسائل في المحادثة دي", "No messages in this conversation")}</div>`}`;
+      const back = document.getElementById("adm-chat-back");
+      if (back) back.onclick = () => this.secChats(body);
     },
 
     async secNotifications(body) {
