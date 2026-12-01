@@ -224,6 +224,18 @@ const Store = {
     return { lat, lon, city: loc.city || "" };
   },
 
+  // حالة الاتصال (متاح/مش متاح) — القواعد (v4) بتسمح للفني يكتب isOnline على مستنده هو بس
+  async setProviderOnline(piUid, isOnline) {
+    if (!piUid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) { this._demo.online = !!isOnline; return !!isOnline; }
+    const ref = db().collection("providers").doc(piUid);
+    const exists = (await ref.get()).exists;
+    const data = { isOnline: !!isOnline, updatedAt: serverTimestamp() };
+    if (!exists) Object.assign(data, { uid: piUid, source: "web-pi", createdAt: serverTimestamp() });
+    await ref.set(data, { merge: true });
+    return !!isOnline;
+  },
+
   async clearProviderLocation(piUid) {
     if (DEMO_MODE || !db()) { this._demo.provLoc = null; return; }
     const del = firebase.firestore.FieldValue.delete();

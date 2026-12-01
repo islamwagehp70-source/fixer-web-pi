@@ -345,7 +345,7 @@
       <div class="section-title">🛠️ ${t("لوحة الفني", "Provider dashboard")}</div>
       <div class="fx2-toggle">
         <div><b>${t("حالة الاتصال", "Availability")}</b><div style="color:#777;font-size:12px" id="fx2-onoff-lbl">${t("متاح لاستقبال طلبات", "Online, receiving jobs")}</div></div>
-        <button class="fx2-switch on" id="fx2-switch" aria-label="${t("تفعيل", "Toggle")}"></button>
+        <button class="fx2-switch" id="fx2-switch" aria-label="${t("تفعيل", "Toggle")}"></button>
       </div>
       <div class="fx2-stats">
         <div class="fx2-stat"><b id="fx2-st-new">${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
@@ -373,10 +373,37 @@
     verifCard(document.getElementById("fx2-verif"));
     if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");
-    sw.onclick = () => {
-      sw.classList.toggle("on");
-      document.getElementById("fx2-onoff-lbl").textContent = sw.classList.contains("on")
+    const onLbl = document.getElementById("fx2-onoff-lbl");
+    // الحالة بتتقرأ من Firestore (providers/{uid}.isOnline) مش من شكل الزرار، عشان تفضل صح بعد التحديث
+    const paintOnline = on => {
+      sw.classList.toggle("on", !!on);
+      sw.setAttribute("aria-checked", on ? "true" : "false");
+      onLbl.textContent = on
         ? t("متاح لاستقبال طلبات", "Online, receiving jobs") : t("غير متاح حالياً", "Offline now");
+    };
+    let online = false;
+    paintOnline(online);
+    sw.disabled = true;
+    Store.getProvider(App.user && App.user.uid).then(p => {
+      online = !!(p && p.isOnline);
+      paintOnline(online);
+    }).catch(() => { }).then(() => { sw.disabled = false; });
+    sw.onclick = async () => {
+      if (sw.disabled) return;
+      const next = !sw.classList.contains("on");
+      const prev = online;
+      sw.disabled = true;
+      paintOnline(next); // تغيير فوري، وبيترجع لو الحفظ فشل
+      try {
+        await Store.setProviderOnline(App.user && App.user.uid, next);
+        online = next;
+        toast(next ? t("بقيت متاح ✅", "You are online ✅") : t("بقيت غير متاح", "You are offline"), "ok");
+      } catch (e) {
+        paintOnline(prev);
+        toast(t("ما اتحفظتش: ", "Not saved: ") + (e.message || e), "err");
+      } finally {
+        sw.disabled = false;
+      }
     };
     const tabNewDemo = () => {
       body.innerHTML = demoReqs.length ? `<div style="background:#FFF6DD;border:1px solid #F8B020;color:#6b4a00;border-radius:12px;padding:8px 12px;font-size:12.5px;margin-bottom:10px">🧪 ${t("عرض تجريبي: الطلبات والمسافات دي أمثلة ثابتة، مش طلبات حقيقية.", "Demo: these requests and distances are fixed samples, not real requests.")}</div>` + demoReqs.map(r => `
