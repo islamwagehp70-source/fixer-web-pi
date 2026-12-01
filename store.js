@@ -366,7 +366,14 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update(fields);
+    // Payment is marked ONLY by the backend (Admin SDK) after it verifies payer, amount and order with Pi.
+    // The client never writes isPaid / piPaymentId / piTxid. Here we just wait until the backend has done it.
+    let paid = false;
+    for (let i = 0; i < 12 && !paid; i++) {
+      try { const d0 = await db().collection("orders").doc(orderId).get(); paid = !!(d0.data() || {}).isPaid; } catch (_) {}
+      if (!paid) await new Promise(r => setTimeout(r, 1500));
+    }
+    if (!paid) throw new Error("payment not confirmed yet");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
