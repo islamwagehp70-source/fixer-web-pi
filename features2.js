@@ -381,11 +381,12 @@
       onLbl.textContent = on
         ? t("متاح لاستقبال طلبات", "Online, receiving jobs") : t("غير متاح حالياً", "Offline now");
     };
-    let online = false;
+    // الافتراضي "متاح": الفني الجديد بيبدأ متاح، ولو الحقل مش موجود بنعتبره متاح (زي ما فلتر العميل بيشوفه)
+    let online = true;
     paintOnline(online);
     sw.disabled = true;
     Store.getProvider(App.user && App.user.uid).then(p => {
-      online = !!(p && p.isOnline);
+      online = !(p && p.isOnline === false);
       paintOnline(online);
     }).catch(() => { }).then(() => { sw.disabled = false; });
     sw.onclick = async () => {

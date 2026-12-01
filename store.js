@@ -29,6 +29,8 @@ const Store = {
         uid,
         piUsername: (profile && profile.username) || "",
         fullName: (profile && (profile.fullName || profile.username)) || "",
+        // الفني الجديد بيبدأ متاح (isOnline) عشان يظهر للعميل من غير ما يلمس الزرار
+        isOnline: true,
         source: "web-pi",
         createdAt: serverTimestamp(),
       });
@@ -185,7 +187,7 @@ const Store = {
       workField: clean.workField, bio: clean.bio, photo,
       verificationStatus: "pending", verificationSubmittedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
-    if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", isOnline: true, source: "web-pi", createdAt: serverTimestamp() });
     await ref.set(pub, { merge: true });
     await ref.collection("private").doc("verification").set({ regNo: clean.regNo, submittedAt: serverTimestamp() }, { merge: true });
     return { status: "pending", ...clean };
@@ -219,7 +221,7 @@ const Store = {
       latitude: lat, longitude: lon, city: loc.city || "",
       locationUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
-    if (!exists) Object.assign(data, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    if (!exists) Object.assign(data, { uid: piUid, piUsername: piUsername || "", isOnline: true, source: "web-pi", createdAt: serverTimestamp() });
     await ref.set(data, { merge: true });
     return { lat, lon, city: loc.city || "" };
   },
