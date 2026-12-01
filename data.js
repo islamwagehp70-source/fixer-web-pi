@@ -5,7 +5,7 @@ const COMMISSION_RATE = 0.05; // نفس ServiceCatalog.commissionRate — يتغ
 
 // مؤقتًا للتجربة: سعر موحد 5π لكل الخدمات — للرجوع للأسعار الأصلية خلّي USE_FLAT_PRICE = false
 const USE_FLAT_PRICE = true;
-const FLAT_PRICE_PI = 5;
+const FLAT_PRICE_PI = 0.001;
 
 const SERVICE_CATALOG = [
   { key: "cleaningWorkers",     ar: "عاملات نظافة",          en: "Cleaning Workers",            icon: "🧹", basePrice: 150, isLive: true },
