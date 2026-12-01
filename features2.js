@@ -339,6 +339,8 @@
   function renderProvider() {
     const s = document.getElementById("screen");
     if (!s) return;
+    // لازم قبل أي استخدام: كان معرّف تحت فكان بيضرب ReferenceError عند فتح الرئيسية للفني
+    const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
     s.innerHTML = `
       <div class="section-title">🛠️ ${t("لوحة الفني", "Provider dashboard")}</div>
       <div class="fx2-toggle">
@@ -408,7 +410,6 @@
     };
 
     // ---------- الوضع الحقيقي: طلبات الفني من Firestore (قراءة + تغيير الحالة بنفس دوال الطلبات الواردة) ----------
-    const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
     const puid = () => App.user && App.user.uid;
     let realOrders = [], realErr = false, providerAgg = null;
     const stars = o => (o && o.rating && Number(o.rating.stars) > 0) ? Number(o.rating.stars) : 0;
@@ -427,7 +428,7 @@
       setTxt("fx2-st-earn", c.net + " π"); setTxt("fx2-st-earn-l", t("صافي أرباحي (مدفوع)", "Net earnings (paid)"));
       setTxt("fx2-st-rate", providerAgg && providerAgg.avg != null ? "⭐ " + providerAgg.avg : (c.avg != null ? "⭐ " + c.avg : "⭐ —"));
     };
-    const loadReal = async () => {
+    async function loadReal() {
       try { realOrders = await Store.providerOrders(puid()); realErr = false; } catch (_) { realOrders = []; realErr = true; }
       // المتوسط الرسمي على مستند الفني (يكتبه الباك إند)، وبندور على الحساب المحلي لو لسه مفيش
       try {
@@ -436,7 +437,7 @@
           ? { avg: pd.ratingAvg, count: Number(pd.ratingCount) } : null;
       } catch (_) { providerAgg = null; }
       updateStatsReal();
-    };
+    }
     const realCard = (o, btns) => {
       const sv = serviceByKey(o.specialtyKey);
       return `<div class="fx2-req" data-id="${escH(o.id)}"><div class="fx2-req-top"><span class="fx2-req-svc">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey || "")} — ${escH(o.clientName || t("عميل", "Client"))}</span><span class="fx2-req-price">${escH(String(o.providerNetAmount != null ? o.providerNetAmount : o.price))} π</span></div>
