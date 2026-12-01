@@ -69,17 +69,11 @@ const Store = {
     return d.exists ? d.data() : null;
   },
 
+  // القواعد الحية بتسمح لصاحب المستند بس يكتب clients/{uid}. الأدمن مش مالك، فالكتابة من هنا
+  // هترجع permission-denied. اتشالت بدل ما تبقى زرار بيفشل — القراءة لسه شغالة.
   async saveClientProfile(piUid, profile) {
     if (DEMO_MODE || !db()) { this._demo.profile = profile; return; }
-    await db().collection("clients").doc(piUid).set({
-      uid: piUid,
-      fullName: profile.fullName || "",
-      phone: profile.phone || "",
-      address: profile.address || "",
-      piUsername: profile.piUsername || "",
-      source: "piWeb",
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    throw new Error("كتابة بيانات عميل من لوحة الأدمن غير مسموحة في القواعد — التعديل بيتم من التطبيق نفسه");
   },
 
   // ---------- الطلبات — نفس حقول OrderRepository.createOrder ----------
@@ -115,9 +109,9 @@ const Store = {
       return order.id;
     }
 
-    const ref = await db().collection("orders").add({ ...order, createdAt: serverTimestamp() });
-    await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", ref.id);
-    return ref.id;
+    // إنشاء الطلب مسموح للعميل نفسه بس (clientId == request.auth.uid). الأدمن مش عميل،
+    // فالكتابة من هنا هترجع permission-denied — متعطلة بدل ما تفشل بصمت.
+    throw new Error("إنشاء طلب من لوحة الأدمن غير مسموح في القواعد — الطلبات بتتعمل من التطبيق");
   },
 
   async myOrders(clientUid) {
@@ -151,7 +145,8 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update({ statusKey });
+    // الأدمن مش طرف في الطلب، وتعديل الطلبات من الأدمن لسه مش في القواعد (بند مؤجل في v5).
+    throw new Error("تعديل حالة الطلب من لوحة الأدمن محتاج قاعدة v5 — متعطل حالياً");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
@@ -173,7 +168,9 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update(fields);
+    // الدفع بيتسجل من الباك إند بس (Admin SDK) بعد ما يتأكد من Pi. الكلاينت ممنوع يكتب
+    // isPaid / piPaymentId / piTxid — القواعد بترفضها.
+    throw new Error("تسجيل الدفع من لوحة الأدمن ممنوع — الباك إند هو اللي بيسجله بعد التحقق من Pi");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};

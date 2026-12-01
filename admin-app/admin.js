@@ -247,7 +247,7 @@
           </div>
         </div>`;
       }).join("") : `<div class="adm-empty">${t("مفيش مقدمي خدمة لسه", "No providers yet")}</div>`;
-      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("أزرار التوثيق والإيقاف محتاجة قواعد كتابة للأدمن على مجموعة providers — حاليا للعرض بس.", "Verify/suspend buttons need admin write rules on providers — view only for now.")}</div>`);
+      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("قواعد v4 بتسمح للأدمن بالتوثيق والإيقاف، بس الأزرار دي لسه محتاجة تفعيل في الكود. للعرض بس دلوقتي.", "Rules v4 already allow admin verify/suspend; the buttons still need enabling in the code. View only for now.")}</div>`);
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
         const id = b.dataset.id;
         if (!demo) { toast(t("الكتابة على بيانات حية متعطلة حاليا", "Live writes are disabled for now"), "err"); return; }
@@ -330,7 +330,7 @@
             </div>
           </div>`;
         }).join("") : `<div class="adm-empty">${t("مفيش أرباح مستحقة لسه", "No earnings yet")}</div>`}`;
-      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("تسجيل التسوية محتاج كتابة على بيانات حية — متعطل حالياً.", "Recording settlements needs live writes — disabled for now.")}</div>`);
+      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("تسجيل التسوية محتاج مجموعة settlements وقواعد ليها (بند مؤجل في v5) — متعطل حالياً.", "Recording settlements needs a settlements collection and rules (deferred to v5) — disabled for now.")}</div>`);
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
         const id = b.dataset.id, x = w[id];
         DemoAdmin.settlements[id] = (DemoAdmin.settlements[id] || 0) + (x ? r2(x.net - (DemoAdmin.settlements[id] || 0)) : 0);
@@ -453,7 +453,7 @@
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
             <button class="adm-btn gold" id="adm-bc-send" ${demo ? "" : "disabled"}>📣 ${t("إرسال للكل", "Send to all")}</button>
           </div>
-          ${demo ? "" : `<div class="adm-note">${t("الإرسال الحقيقي محتاج كتابة على مجموعة notifications لكل مستخدم — متعطل لحد ما قواعد الأدمن تتفعل.", "Real sending needs writes to every user's notifications — disabled until admin rules are active.")}</div>`}
+          ${demo ? "" : `<div class="adm-note">${t("الإرسال الحقيقي متعطل في الكود (بيكتب إشعار لكل مستخدم). القواعد بتسمح بيه، بس محتاج قرار وتفعيل.", "Real sending is disabled in the code (writes one notification per user). The rules allow it; it needs a decision and enabling.")}</div>`}
         </div>
         ${DemoAdmin.broadcasts.length ? `<div class="section-title">${t("أرسلت قبل كده", "Sent before")}</div>` +
           DemoAdmin.broadcasts.map(b => `<div class="adm-card"><b>${escH(b.title)}</b><div class="adm-muted">${escH(b.body)} · ${fmtD(b.at)}</div></div>`).join("") : ""}`;
@@ -470,6 +470,7 @@
     },
 
     async secSettings(body) {
+      const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const st = DemoAdmin.settings || (DemoAdmin.settings = { tagline: "خدمات منزلية موثوقة — الدفع بعملة Pi فقط", support: "01002455574", maintenance: false });
       body.innerHTML = `
         <div class="adm-card">
@@ -477,18 +478,20 @@
           <div class="field"><label>${t("رقم الدعم", "Support phone")}</label><input class="adm-input" id="adm-set-sup" value="${escH(st.support)}" style="width:100%"></div>
           <div class="adm-row" style="margin-top:6px">
             <span>${t("وضع الصيانة", "Maintenance mode")}</span>
-            <button class="adm-btn ${st.maintenance ? "danger" : ""}" id="adm-set-maint">${st.maintenance ? t("شغال 🛑", "ON 🛑") : t("مطفي", "OFF")}</button>
+            <button class="adm-btn ${st.maintenance ? "danger" : ""}" id="adm-set-maint" ${demo ? "" : "disabled"}>${st.maintenance ? t("شغال 🛑", "ON 🛑") : t("مطفي", "OFF")}</button>
           </div>
           <div class="adm-muted" style="margin-top:10px">${t("النسخة: fixer-web-pi · Pi only · عمولة افتراضية 5%", "Build: fixer-web-pi · Pi only · default fee 5%")}</div>
-          <button class="adm-btn navy" id="adm-set-save" style="margin-top:10px">${t("حفظ", "Save")}</button>
-          <div class="adm-note">${t("الإعدادات بتتحفظ محلياً في وضع العرض. الحفظ الدائم محتاج مستند config — بيتفعّل مع قواعد الأدمن.", "Settings save locally in demo. Persistent save needs the config doc — activates with admin rules.")}</div>
+          <button class="adm-btn navy" id="adm-set-save" style="margin-top:10px" ${demo ? "" : "disabled"}>${t("حفظ", "Save")}</button>
+          <div class="adm-note">${demo ? t("في وضع العرض الحفظ محلي بس.", "In demo mode the save is local only.") : t("الجملة ورقم الدعم ووضع الصيانة مش متخزنين على السيرفر لسه، فالحفظ متعطل بدل ما يوهمك إنه اتحفظ. نسبة العمولة وحدها هي اللي بتتحفظ فعلاً من تبويب العمولة.", "Tagline, support phone and maintenance mode are not stored on the server yet, so Save is disabled instead of pretending it saved. Only the commission rate really persists, from its own tab.")}</div>
         </div>`;
-      document.getElementById("adm-set-maint").onclick = () => { st.maintenance = !st.maintenance; this.renderSection(); };
-      document.getElementById("adm-set-save").onclick = () => {
-        st.tagline = document.getElementById("adm-set-tag").value;
-        st.support = document.getElementById("adm-set-sup").value;
-        toast(t("اتحفظ ✅", "Saved ✅"), "ok");
-      };
+      if (demo) {
+        document.getElementById("adm-set-maint").onclick = () => { st.maintenance = !st.maintenance; this.renderSection(); };
+        document.getElementById("adm-set-save").onclick = () => {
+          st.tagline = document.getElementById("adm-set-tag").value;
+          st.support = document.getElementById("adm-set-sup").value;
+          toast(t("اتحفظ ✅", "Saved ✅"), "ok");
+        };
+      }
     },
 
     async secAi(body) {
