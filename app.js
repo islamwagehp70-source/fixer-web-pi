@@ -378,8 +378,18 @@ const App = {
       return orderId;
     };
 
+    // أي فشل في حفظ الطلب يظهر كرسالة بدل ما الزر يفضل من غير أي رد
+    const safeBuildOrder = async () => {
+      try { return await buildOrder(); }
+      catch (e) {
+        console.warn("createOrder failed:", e && (e.code || e.message));
+        toast("مش قادر أحفظ الطلب — " + ((e && (e.code || e.message)) || "خطأ غير معروف"), "err");
+        return null;
+      }
+    };
+
     document.getElementById("o-just").onclick = async () => {
-      const orderId = await buildOrder();
+      const orderId = await safeBuildOrder();
       if (!orderId) return;
       closeModal();
       toast("اتبعت الطلب للفني — هتدفع بـ Pi لما يخلص", "ok");
@@ -387,7 +397,7 @@ const App = {
     };
 
     document.getElementById("o-pay").onclick = async () => {
-      const orderId = await buildOrder();
+      const orderId = await safeBuildOrder();
       if (!orderId) return;
       try {
         const pay = await PiAuth.createPayment(
