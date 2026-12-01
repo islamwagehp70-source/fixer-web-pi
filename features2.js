@@ -348,8 +348,8 @@
       <div class="fx2-stats">
         <div class="fx2-stat"><b id="fx2-st-new">${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
         <div class="fx2-stat"><b id="fx2-acc-count">${accepted.length}</b><span>${t("طلباتي الجارية", "My active jobs")}</span></div>
-        <div class="fx2-stat"><b id="fx2-st-earn">142.5 π</b><span id="fx2-st-earn-l">${t("أرباح الأسبوع", "This week's earnings")}</span></div>
-        <div class="fx2-stat"><b id="fx2-st-rate">⭐ 4.8</b><span>${t("تقييمي", "My rating")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-earn">${isDemoP ? "142.5 π" : "—"}</b><span id="fx2-st-earn-l">${t("أرباح الأسبوع", "This week's earnings")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-rate">${isDemoP ? "⭐ 4.8" : "⭐ —"}</b><span>${t("تقييمي", "My rating")}</span></div>
       </div>
       <div class="fx2-home-cards">
         <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
@@ -368,6 +368,8 @@
       </div>
       <div id="fx2-tab-body"></div>`;
     const body = document.getElementById("fx2-tab-body");
+    // الأرقام في الداشبورد تتحدث من الطلبات الحقيقية فوراً، مش بعد ما يفتح تاب
+    if (!isDemoP) loadReal();
     verifCard(document.getElementById("fx2-verif"));
     if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");

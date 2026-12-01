@@ -84,6 +84,10 @@
       }
       const r = Geo.rank(providers, { onlyAvailable: true });
       const sorted = r.list.slice(0, 6);
+      // متوسط التقييم الحقيقي لكل فني، من الطلبات اللي عليها تقييم
+      const demoNow = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+      let rmap = {};
+      try { rmap = await Store.ratingsForProviders(sorted.map(p => p.uid)); } catch (_) { rmap = {}; }
       if (!sorted.length) {
         const more = Geo.canWiden() && r.hidden > 0
           ? `<br><button class="btn btn-gold btn-sm" id="fx-geo-wide" type="button" style="margin-top:10px">${t("وسّع النطاق", "Widen the range")}</button>` : "";
@@ -95,11 +99,15 @@
       box.innerHTML = sorted.map((p, i) => {
         const svc = serviceByKey((p.specialties || [])[0]);
         const dist = p._km != null ? `${t("على بُعد", "")} ${Geo.fmtKm(p._km)} · ` : `${t("المسافة غير محددة", "Distance not set")} · `;
+        const rt = demoNow ? { avg: p.rating, count: 0 } : (rmap[p.uid] || { avg: null, count: 0 });
+        const rateTxt = rt.avg != null
+          ? `⭐ ${rt.avg}${rt.count ? " (" + rt.count + ")" : ""}`
+          : `⭐ ${t("من غير تقييم", "No ratings yet")}`;
         return `<div class="card fx-near-card" data-i="${i}">
         <div class="fx-ava"><span>${p.accountType === "company" ? "🏢" : "👷"}</span></div>
         <div class="info">
           <div class="name">${escH(p.fullName || p.companyName || t("فني", "Technician"))}</div>
-          <div class="meta">⭐ ${p.rating || "4.5"} · ${svc ? t(svc.ar, svc.en) : ""}</div>
+          <div class="meta">${rateTxt} · ${svc ? t(svc.ar, svc.en) : ""}</div>
           <div class="meta">${dist}${p.isOnline ? t("متاح", "Available") : t("مش متاح", "Unavailable")}</div>
         </div>
         <button class="btn btn-gold btn-sm">${t("احجز", "Book")}</button>
