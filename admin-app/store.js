@@ -256,4 +256,36 @@ const Store = {
     if (DEMO_MODE || !db()) { this._demo.commissionRate = rate; return; }
     await db().collection("config").doc("global").set({ commissionRate: rate, updatedAt: serverTimestamp() }, { merge: true });
   },
+
+  // قراءة مجموعة العملاء (مسموحة للأدمن في القواعد)
+  async allClients() {
+    if (DEMO_MODE || !db()) return [];
+    try {
+      const snap = await db().collection("clients").get();
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    } catch (_) { return []; }
+  },
+
+  // توثيق/إلغاء توثيق فني — الحقول دي هي الوحيدة اللي القواعد بتسمح للأدمن بكتابتها على الفني
+  async setProviderVerified(uid, verified, adminUid) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      verified: !!verified,
+      verificationStatus: verified ? "verified" : "pending",
+      verifiedAt: serverTimestamp(),
+      verifiedBy: adminUid || null,
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  // إيقاف/رفع إيقاف فني
+  async setProviderSuspended(uid, suspended) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      suspended: !!suspended,
+      updatedAt: serverTimestamp(),
+    });
+  },
 };

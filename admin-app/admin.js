@@ -1,6 +1,6 @@
 // مرحلة 5أ: لوحة الإدارة الكاملة — طبقة إضافية فوق app.js (12 قسم)
 // وضع العرض (?demo=1): بيانات محلية موسعة. الوضع الحقيقي: قراءة من Firestore،
-// وأي كتابة (تسوية/توثيق/بث) متعطلة برسالة واضحة لحد ما قواعد الأدمن تتفعل.
+// التوثيق والإيقاف شغالين على البيانات الحية (قواعد v4)، والتسوية والبث لسه متعطلين برسالة واضحة.
 (function () {
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -228,41 +228,68 @@
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const doneBy = {}; orders.forEach(o => { if (o.statusKey === "statusCompleted") doneBy[o.providerId] = (doneBy[o.providerId] || 0) + 1; });
       body.innerHTML = provs.length ? provs.map(p => {
-        const suspended = DemoAdmin["susp_" + p.uid];
-        const verified = p.verified || DemoAdmin["ver_" + p.uid];
+        const suspended = demo ? !!DemoAdmin["susp_" + p.uid] : !!p.suspended;
+        const verified = demo ? !!(p.verified || DemoAdmin["ver_" + p.uid]) : !!p.verified;
+        // التطبيق بيكتب workField (خدمة واحدة)، وspecialties حقل قديم مش مستخدم
+        const spec = p.workField ? svcName(p.workField) : ((p.specialties || []).map(k => svcName(k)).join("، ") || "—");
+        // المتوسط الحقيقي بقى ratingAvg + ratingCount (الباك إند هو اللي بيكتبهم)
+        const rating = (typeof p.ratingAvg === "number" && p.ratingAvg > 0)
+          ? `⭐ ${Math.round(p.ratingAvg * 10) / 10}${p.ratingCount ? " (" + p.ratingCount + ")" : ""}`
+          : "⭐ —";
         return `
         <div class="adm-card">
           <div class="adm-row">
-            <div><b>${escH(p.fullName)}</b> ${p.accountType === "company" ? `<span class="adm-badge">${t("شركة", "Company")}</span>` : ""}
-              <div class="adm-muted">${(p.specialties || []).map(k => svcName(k)).join("، ")} · ${escH(p.governorate || "")}</div></div>
+            <div><b>${escH(p.fullName || p.companyName || p.uid)}</b> ${p.accountType === "company" ? `<span class="adm-badge">${t("شركة", "Company")}</span>` : ""}
+              <div class="adm-muted">${spec} · ${escH(p.city || p.governorate || "")}</div></div>
             <span class="adm-badge ${suspended ? "err" : (p.isOnline ? "ok" : "")}">${suspended ? t("موقوف", "Suspended") : (p.isOnline ? t("متاح", "Online") : t("غير متاح", "Offline"))}</span>
           </div>
           <div class="adm-row" style="margin-top:8px">
-            <span class="adm-muted">⭐ ${p.rating || 0} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · ${escH(p.phone || "")}</span>
+            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · ${escH(p.phone || "")}</span>
             <span class="adm-badge ${verified ? "ok" : "warn"}">${verified ? t("موثق ✓", "Verified ✓") : t("قيد المراجعة", "Under review")}</span>
           </div>
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
-            <button class="adm-btn ${verified ? "" : "gold"}" data-act="ver" data-id="${escH(p.uid)}">${verified ? t("إلغاء التوثيق", "Unverify") : t("توثيق ✓", "Verify ✓")}</button>
-            <button class="adm-btn ${suspended ? "navy" : "danger"}" data-act="susp" data-id="${escH(p.uid)}">${suspended ? t("رفع الإيقاف", "Unsuspend") : t("إيقاف", "Suspend")}</button>
+            <button class="adm-btn ${verified ? "" : "gold"}" data-act="ver" data-ver="${verified ? 1 : 0}" data-id="${escH(p.uid)}">${verified ? t("إلغاء التوثيق", "Unverify") : t("توثيق ✓", "Verify ✓")}</button>
+            <button class="adm-btn ${suspended ? "navy" : "danger"}" data-act="susp" data-susp="${suspended ? 1 : 0}" data-id="${escH(p.uid)}">${suspended ? t("رفع الإيقاف", "Unsuspend") : t("إيقاف", "Suspend")}</button>
           </div>
         </div>`;
       }).join("") : `<div class="adm-empty">${t("مفيش مقدمي خدمة لسه", "No providers yet")}</div>`;
-      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("قواعد v4 بتسمح للأدمن بالتوثيق والإيقاف، بس الأزرار دي لسه محتاجة تفعيل في الكود. للعرض بس دلوقتي.", "Rules v4 already allow admin verify/suspend; the buttons still need enabling in the code. View only for now.")}</div>`);
-      body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
+      body.querySelectorAll(".adm-btn").forEach(b => b.onclick = async () => {
         const id = b.dataset.id;
-        if (!demo) { toast(t("الكتابة على بيانات حية متعطلة حاليا", "Live writes are disabled for now"), "err"); return; }
-        if (b.dataset.act === "ver") DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id];
-        else DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id];
-        toast(t("اتحفظ (وضع تجريبي)", "Saved (demo)"), "ok");
-        this.renderSection();
+        if (demo) {
+          if (b.dataset.act === "ver") DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id];
+          else DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id];
+          toast(t("اتحفظ (وضع تجريبي)", "Saved (demo)"), "ok");
+          this.renderSection();
+          return;
+        }
+        const act = b.dataset.act;
+        const nextVer = b.dataset.ver !== "1", nextSusp = b.dataset.susp !== "1";
+        const msg = act === "ver"
+          ? (nextVer ? t("أأكد توثيق الفني ده؟", "Verify this technician?") : t("ألغي توثيق الفني ده؟", "Remove this technician's verification?"))
+          : (nextSusp ? t("أوقف الفني ده؟", "Suspend this technician?") : t("أرفع الإيقاف؟", "Lift the suspension?"));
+        if (!confirm(msg)) return;
+        b.disabled = true;
+        try {
+          if (act === "ver") await Store.setProviderVerified(id, nextVer, (App.user && App.user.uid) || null);
+          else await Store.setProviderSuspended(id, nextSusp);
+          toast(t("اتحفظ ✅", "Saved ✅"), "ok");
+          this.renderSection();
+        } catch (e) {
+          b.disabled = false;
+          toast(t("فشل الحفظ: ", "Save failed: ") + (e.message || e), "err");
+        }
       });
     },
 
     async secClients(body) {
-      const orders = await Store.allOrders();
+      // المصدر الأساسي بقى مجموعة clients نفسها، والطلبات بتضيف عدّاد وإجمالي مدفوع
+      const [clients, orders] = await Promise.all([Store.allClients(), Store.allOrders()]);
       const map = {};
+      (clients || []).forEach(c => {
+        map[c.uid] = { name: c.fullName || c.uid, phone: c.phone || "", address: c.address || "", count: 0, spent: 0 };
+      });
       orders.forEach(o => {
-        const c = map[o.clientId] || (map[o.clientId] = { name: o.clientName, phone: o.clientPhone, address: o.clientAddress, count: 0, spent: 0 });
+        const c = map[o.clientId] || (map[o.clientId] = { name: o.clientName || o.clientId, phone: o.clientPhone || "", address: o.clientAddress || "", count: 0, spent: 0 });
         c.count++; if (o.isPaid) c.spent += Number(o.price) || 0;
       });
       const rows = Object.entries(map);

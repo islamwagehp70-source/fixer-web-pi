@@ -1,6 +1,6 @@
 // مرحلة 5أ: لوحة الإدارة الكاملة — طبقة إضافية فوق app.js (12 قسم)
 // وضع العرض (?demo=1): بيانات محلية موسعة. الوضع الحقيقي: قراءة من Firestore،
-// وأي كتابة (تسوية/توثيق/بث) متعطلة برسالة واضحة لحد ما قواعد الأدمن تتفعل.
+// التوثيق والإيقاف شغالين على البيانات الحية (قواعد v4)، والتسوية والبث لسه متعطلين برسالة واضحة.
 (function () {
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -219,7 +219,7 @@
         </div>
         <div class="section-title">${t("أحدث الطلبات", "Latest orders")}</div>
         ${orders.slice(0, 6).map(o => this.orderRow(o)).join("") || `<div class="adm-empty">${t("مفيش طلبات", "No orders")}</div>`}`;
-      body.querySelectorAll(".adm-order").forEach(c => c.onclick = () => App.go("orderDetails", c.dataset.id));
+      body.querySelectorAll(".adm-order").forEach(c => c.onclick = () => AdminPanel.orderModal(c.dataset.id));
     },
 
     async secProviders(body) {
@@ -228,41 +228,68 @@
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const doneBy = {}; orders.forEach(o => { if (o.statusKey === "statusCompleted") doneBy[o.providerId] = (doneBy[o.providerId] || 0) + 1; });
       body.innerHTML = provs.length ? provs.map(p => {
-        const suspended = DemoAdmin["susp_" + p.uid];
-        const verified = p.verified || DemoAdmin["ver_" + p.uid];
+        const suspended = demo ? !!DemoAdmin["susp_" + p.uid] : !!p.suspended;
+        const verified = demo ? !!(p.verified || DemoAdmin["ver_" + p.uid]) : !!p.verified;
+        // التطبيق بيكتب workField (خدمة واحدة)، وspecialties حقل قديم مش مستخدم
+        const spec = p.workField ? svcName(p.workField) : ((p.specialties || []).map(k => svcName(k)).join("، ") || "—");
+        // المتوسط الحقيقي بقى ratingAvg + ratingCount (الباك إند هو اللي بيكتبهم)
+        const rating = (typeof p.ratingAvg === "number" && p.ratingAvg > 0)
+          ? `⭐ ${Math.round(p.ratingAvg * 10) / 10}${p.ratingCount ? " (" + p.ratingCount + ")" : ""}`
+          : "⭐ —";
         return `
         <div class="adm-card">
           <div class="adm-row">
-            <div><b>${escH(p.fullName)}</b> ${p.accountType === "company" ? `<span class="adm-badge">${t("شركة", "Company")}</span>` : ""}
-              <div class="adm-muted">${(p.specialties || []).map(k => svcName(k)).join("، ")} · ${escH(p.governorate || "")}</div></div>
+            <div><b>${escH(p.fullName || p.companyName || p.uid)}</b> ${p.accountType === "company" ? `<span class="adm-badge">${t("شركة", "Company")}</span>` : ""}
+              <div class="adm-muted">${spec} · ${escH(p.city || p.governorate || "")}</div></div>
             <span class="adm-badge ${suspended ? "err" : (p.isOnline ? "ok" : "")}">${suspended ? t("موقوف", "Suspended") : (p.isOnline ? t("متاح", "Online") : t("غير متاح", "Offline"))}</span>
           </div>
           <div class="adm-row" style="margin-top:8px">
-            <span class="adm-muted">⭐ ${p.rating || 0} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · ${escH(p.phone || "")}</span>
+            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · ${escH(p.phone || "")}</span>
             <span class="adm-badge ${verified ? "ok" : "warn"}">${verified ? t("موثق ✓", "Verified ✓") : t("قيد المراجعة", "Under review")}</span>
           </div>
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
-            <button class="adm-btn ${verified ? "" : "gold"}" data-act="ver" data-id="${escH(p.uid)}">${verified ? t("إلغاء التوثيق", "Unverify") : t("توثيق ✓", "Verify ✓")}</button>
-            <button class="adm-btn ${suspended ? "navy" : "danger"}" data-act="susp" data-id="${escH(p.uid)}">${suspended ? t("رفع الإيقاف", "Unsuspend") : t("إيقاف", "Suspend")}</button>
+            <button class="adm-btn ${verified ? "" : "gold"}" data-act="ver" data-ver="${verified ? 1 : 0}" data-id="${escH(p.uid)}">${verified ? t("إلغاء التوثيق", "Unverify") : t("توثيق ✓", "Verify ✓")}</button>
+            <button class="adm-btn ${suspended ? "navy" : "danger"}" data-act="susp" data-susp="${suspended ? 1 : 0}" data-id="${escH(p.uid)}">${suspended ? t("رفع الإيقاف", "Unsuspend") : t("إيقاف", "Suspend")}</button>
           </div>
         </div>`;
       }).join("") : `<div class="adm-empty">${t("مفيش مقدمي خدمة لسه", "No providers yet")}</div>`;
-      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("أزرار التوثيق والإيقاف محتاجة قواعد كتابة للأدمن على مجموعة providers — حاليا للعرض بس.", "Verify/suspend buttons need admin write rules on providers — view only for now.")}</div>`);
-      body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
+      body.querySelectorAll(".adm-btn").forEach(b => b.onclick = async () => {
         const id = b.dataset.id;
-        if (!demo) { toast(t("الكتابة على بيانات حية متعطلة حاليا", "Live writes are disabled for now"), "err"); return; }
-        if (b.dataset.act === "ver") DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id];
-        else DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id];
-        toast(t("اتحفظ (وضع تجريبي)", "Saved (demo)"), "ok");
-        this.renderSection();
+        if (demo) {
+          if (b.dataset.act === "ver") DemoAdmin["ver_" + id] = !DemoAdmin["ver_" + id];
+          else DemoAdmin["susp_" + id] = !DemoAdmin["susp_" + id];
+          toast(t("اتحفظ (وضع تجريبي)", "Saved (demo)"), "ok");
+          this.renderSection();
+          return;
+        }
+        const act = b.dataset.act;
+        const nextVer = b.dataset.ver !== "1", nextSusp = b.dataset.susp !== "1";
+        const msg = act === "ver"
+          ? (nextVer ? t("أأكد توثيق الفني ده؟", "Verify this technician?") : t("ألغي توثيق الفني ده؟", "Remove this technician's verification?"))
+          : (nextSusp ? t("أوقف الفني ده؟", "Suspend this technician?") : t("أرفع الإيقاف؟", "Lift the suspension?"));
+        if (!confirm(msg)) return;
+        b.disabled = true;
+        try {
+          if (act === "ver") await Store.setProviderVerified(id, nextVer, (App.user && App.user.uid) || null);
+          else await Store.setProviderSuspended(id, nextSusp);
+          toast(t("اتحفظ ✅", "Saved ✅"), "ok");
+          this.renderSection();
+        } catch (e) {
+          b.disabled = false;
+          toast(t("فشل الحفظ: ", "Save failed: ") + (e.message || e), "err");
+        }
       });
     },
 
     async secClients(body) {
-      const orders = await Store.allOrders();
+      // المصدر الأساسي بقى مجموعة clients نفسها، والطلبات بتضيف عدّاد وإجمالي مدفوع
+      const [clients, orders] = await Promise.all([Store.allClients(), Store.allOrders()]);
       const map = {};
+      (clients || []).forEach(c => {
+        map[c.uid] = { name: c.fullName || c.uid, phone: c.phone || "", address: c.address || "", count: 0, spent: 0 };
+      });
       orders.forEach(o => {
-        const c = map[o.clientId] || (map[o.clientId] = { name: o.clientName, phone: o.clientPhone, address: o.clientAddress, count: 0, spent: 0 });
+        const c = map[o.clientId] || (map[o.clientId] = { name: o.clientName || o.clientId, phone: o.clientPhone || "", address: o.clientAddress || "", count: 0, spent: 0 });
         c.count++; if (o.isPaid) c.spent += Number(o.price) || 0;
       });
       const rows = Object.entries(map);
@@ -298,7 +325,7 @@
       body.querySelectorAll(".adm-chip").forEach(c => c.onclick = () => { this.orderFilter = c.dataset.f; this.renderSection(); });
       const qEl = document.getElementById("adm-q");
       qEl.oninput = () => { this.orderQuery = qEl.value; clearTimeout(this._qt); this._qt = setTimeout(() => this.renderSection(), 350); };
-      body.querySelectorAll(".adm-order").forEach(c => c.onclick = () => App.go("orderDetails", c.dataset.id));
+      body.querySelectorAll(".adm-order").forEach(c => c.onclick = () => AdminPanel.orderModal(c.dataset.id));
     },
 
     async secWallets(body) {
@@ -330,7 +357,7 @@
             </div>
           </div>`;
         }).join("") : `<div class="adm-empty">${t("مفيش أرباح مستحقة لسه", "No earnings yet")}</div>`}`;
-      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("تسجيل التسوية محتاج كتابة على بيانات حية — متعطل حالياً.", "Recording settlements needs live writes — disabled for now.")}</div>`);
+      if (!demo) body.insertAdjacentHTML("beforeend", `<div class="adm-note">${t("تسجيل التسوية محتاج مجموعة settlements وقواعد ليها (بند مؤجل في v5) — متعطل حالياً.", "Recording settlements needs a settlements collection and rules (deferred to v5) — disabled for now.")}</div>`);
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = () => {
         const id = b.dataset.id, x = w[id];
         DemoAdmin.settlements[id] = (DemoAdmin.settlements[id] || 0) + (x ? r2(x.net - (DemoAdmin.settlements[id] || 0)) : 0);
@@ -453,7 +480,7 @@
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
             <button class="adm-btn gold" id="adm-bc-send" ${demo ? "" : "disabled"}>📣 ${t("إرسال للكل", "Send to all")}</button>
           </div>
-          ${demo ? "" : `<div class="adm-note">${t("الإرسال الحقيقي محتاج كتابة على مجموعة notifications لكل مستخدم — متعطل لحد ما قواعد الأدمن تتفعل.", "Real sending needs writes to every user's notifications — disabled until admin rules are active.")}</div>`}
+          ${demo ? "" : `<div class="adm-note">${t("الإرسال الحقيقي متعطل في الكود (بيكتب إشعار لكل مستخدم). القواعد بتسمح بيه، بس محتاج قرار وتفعيل.", "Real sending is disabled in the code (writes one notification per user). The rules allow it; it needs a decision and enabling.")}</div>`}
         </div>
         ${DemoAdmin.broadcasts.length ? `<div class="section-title">${t("أرسلت قبل كده", "Sent before")}</div>` +
           DemoAdmin.broadcasts.map(b => `<div class="adm-card"><b>${escH(b.title)}</b><div class="adm-muted">${escH(b.body)} · ${fmtD(b.at)}</div></div>`).join("") : ""}`;
@@ -470,6 +497,7 @@
     },
 
     async secSettings(body) {
+      const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const st = DemoAdmin.settings || (DemoAdmin.settings = { tagline: "خدمات منزلية موثوقة — الدفع بعملة Pi فقط", support: "01002455574", maintenance: false });
       body.innerHTML = `
         <div class="adm-card">
@@ -477,18 +505,20 @@
           <div class="field"><label>${t("رقم الدعم", "Support phone")}</label><input class="adm-input" id="adm-set-sup" value="${escH(st.support)}" style="width:100%"></div>
           <div class="adm-row" style="margin-top:6px">
             <span>${t("وضع الصيانة", "Maintenance mode")}</span>
-            <button class="adm-btn ${st.maintenance ? "danger" : ""}" id="adm-set-maint">${st.maintenance ? t("شغال 🛑", "ON 🛑") : t("مطفي", "OFF")}</button>
+            <button class="adm-btn ${st.maintenance ? "danger" : ""}" id="adm-set-maint" ${demo ? "" : "disabled"}>${st.maintenance ? t("شغال 🛑", "ON 🛑") : t("مطفي", "OFF")}</button>
           </div>
           <div class="adm-muted" style="margin-top:10px">${t("النسخة: fixer-web-pi · Pi only · عمولة افتراضية 5%", "Build: fixer-web-pi · Pi only · default fee 5%")}</div>
-          <button class="adm-btn navy" id="adm-set-save" style="margin-top:10px">${t("حفظ", "Save")}</button>
-          <div class="adm-note">${t("الإعدادات بتتحفظ محلياً في وضع العرض. الحفظ الدائم محتاج مستند config — بيتفعّل مع قواعد الأدمن.", "Settings save locally in demo. Persistent save needs the config doc — activates with admin rules.")}</div>
+          <button class="adm-btn navy" id="adm-set-save" style="margin-top:10px" ${demo ? "" : "disabled"}>${t("حفظ", "Save")}</button>
+          <div class="adm-note">${demo ? t("في وضع العرض الحفظ محلي بس.", "In demo mode the save is local only.") : t("الجملة ورقم الدعم ووضع الصيانة مش متخزنين على السيرفر لسه، فالحفظ متعطل بدل ما يوهمك إنه اتحفظ. نسبة العمولة وحدها هي اللي بتتحفظ فعلاً من تبويب العمولة.", "Tagline, support phone and maintenance mode are not stored on the server yet, so Save is disabled instead of pretending it saved. Only the commission rate really persists, from its own tab.")}</div>
         </div>`;
-      document.getElementById("adm-set-maint").onclick = () => { st.maintenance = !st.maintenance; this.renderSection(); };
-      document.getElementById("adm-set-save").onclick = () => {
-        st.tagline = document.getElementById("adm-set-tag").value;
-        st.support = document.getElementById("adm-set-sup").value;
-        toast(t("اتحفظ ✅", "Saved ✅"), "ok");
-      };
+      if (demo) {
+        document.getElementById("adm-set-maint").onclick = () => { st.maintenance = !st.maintenance; this.renderSection(); };
+        document.getElementById("adm-set-save").onclick = () => {
+          st.tagline = document.getElementById("adm-set-tag").value;
+          st.support = document.getElementById("adm-set-sup").value;
+          toast(t("اتحفظ ✅", "Saved ✅"), "ok");
+        };
+      }
     },
 
     async secAi(body) {
@@ -503,6 +533,39 @@
           </div>
         </div>`;
     },
+  };
+
+  // نافذة تفاصيل الطلب للإدارة (نسخة اللوحة المستقلة) — عرض فقط على البيانات الحية
+  AdminPanel.orderModal = async function (id) {
+    const o = await Store.getOrder(id);
+    if (!o) { toast(t("الطلب مش موجود", "Order not found"), "err"); return; }
+    const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
+    const st = stOf(o.statusKey);
+    const row = (k, v) => `<div class="adm-row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><span class="adm-muted">${k}</span><b style="text-align:end">${v}</b></div>`;
+    openModal(`
+      <h3>${icon(o.specialtyKey)} ${svcName(o.specialtyKey)} <span class="st ${st.css}" style="margin-inline-start:6px">${t(st.ar, st.en)}</span></h3>
+      ${row(t("رقم الطلب", "Order id"), escH(o.id))}
+      ${row(t("العميل", "Client"), escH(o.clientName || ""))}
+      ${row(t("تليفون العميل", "Client phone"), `<span dir="ltr">${escH(o.clientPhone || "-")}</span>`)}
+      ${row(t("العنوان", "Address"), escH(o.clientAddress || "-"))}
+      ${row(t("الفني", "Provider"), escH(o.providerName || ""))}
+      ${row(t("السعر", "Price"), (o.price == null ? "-" : o.price + " π"))}
+      ${row(t("العمولة", "Fee"), (o.commissionAmount == null ? "-" : o.commissionAmount + " π"))}
+      ${row(t("صافي الفني", "Provider net"), (o.providerNetAmount == null ? "-" : o.providerNetAmount + " π"))}
+      ${row(t("الدفع", "Payment"), o.isPaid ? t("مدفوع", "Paid") : t("غير مدفوع", "Unpaid"))}
+      ${row(t("التاريخ", "Date"), fmtD(o.createdAt))}
+      ${o.notes ? row(t("ملاحظات", "Notes"), escH(o.notes)) : ""}
+      ${demo ? `<div class="adm-row" style="margin-top:12px;justify-content:flex-start">
+        ${["statusPending", "statusInProgress", "statusCompleted", "statusCancelled"].map(k => `<button class="adm-chip ${o.statusKey === k ? "active" : ""}" data-st="${k}">${t(stOf(k).ar, stOf(k).en)}</button>`).join("")}</div>
+        <div class="adm-note">${t("تغيير الحالة تجريبي ومحلي بس.", "Status change is local demo only.")}</div>`
+        : `<div class="adm-note">${t("عرض فقط. تعديل الطلبات من لوحة الأدمن مش مفعّل على البيانات الحية.", "View only. Editing orders from the admin panel is not enabled on live data.")}</div>`}
+      <div class="adm-row" style="margin-top:12px"><button class="adm-btn navy" id="adm-om-close">${t("إغلاق", "Close")}</button></div>`);
+    document.getElementById("adm-om-close").onclick = closeModal;
+    document.querySelectorAll("#modal [data-st]").forEach(b => b.onclick = async () => {
+      await Store.updateOrderStatus(o.id, b.dataset.st, "demo-admin");
+      closeModal(); toast(t("اتحدثت الحالة (وضع تجريبي)", "Status updated (demo)"), "ok");
+      AdminPanel.renderSection();
+    });
   };
 
   // ---------- الربط: زر الإدارة في القائمة بيفتح اللوحة الكاملة ----------
