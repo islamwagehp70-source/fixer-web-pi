@@ -167,6 +167,15 @@ const Store = {
   },
 
   // ---------- موقع خدمة الفني (حقول الموقع فقط، مقرّب لـ ~1 كم) ----------
+  async getProvider(piUid) {
+    if (!piUid) return null;
+    if (DEMO_MODE || !db()) return (this._demo.providers || []).find(p => p.uid === piUid) || null;
+    try {
+      const d = await db().collection("providers").doc(piUid).get();
+      return d.exists ? { uid: piUid, ...d.data() } : null;
+    } catch (_) { return null; }
+  },
+
   async getProviderLocation(piUid) {
     if (DEMO_MODE || !db()) return this._demo.provLoc || null;
     const d = await db().collection("providers").doc(piUid).get();

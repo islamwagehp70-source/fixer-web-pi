@@ -410,7 +410,7 @@
     // ---------- الوضع الحقيقي: طلبات الفني من Firestore (قراءة + تغيير الحالة بنفس دوال الطلبات الواردة) ----------
     const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
     const puid = () => App.user && App.user.uid;
-    let realOrders = [], realErr = false;
+    let realOrders = [], realErr = false, providerAgg = null;
     const stars = o => (o && o.rating && Number(o.rating.stars) > 0) ? Number(o.rating.stars) : 0;
     const calcReal = () => {
       const pend = realOrders.filter(o => o.statusKey === "statusPending");
@@ -425,10 +425,16 @@
       const c = calcReal();
       setTxt("fx2-st-new", c.pend.length); setTxt("fx2-acc-count", c.prog.length);
       setTxt("fx2-st-earn", c.net + " π"); setTxt("fx2-st-earn-l", t("صافي أرباحي (مدفوع)", "Net earnings (paid)"));
-      setTxt("fx2-st-rate", c.avg != null ? "⭐ " + c.avg : "⭐ —");
+      setTxt("fx2-st-rate", providerAgg && providerAgg.avg != null ? "⭐ " + providerAgg.avg : (c.avg != null ? "⭐ " + c.avg : "⭐ —"));
     };
     const loadReal = async () => {
       try { realOrders = await Store.providerOrders(puid()); realErr = false; } catch (_) { realOrders = []; realErr = true; }
+      // المتوسط الرسمي على مستند الفني (يكتبه الباك إند)، وبندور على الحساب المحلي لو لسه مفيش
+      try {
+        const pd = await Store.getProvider(puid());
+        providerAgg = pd && Number(pd.ratingCount) > 0 && pd.ratingAvg != null
+          ? { avg: pd.ratingAvg, count: Number(pd.ratingCount) } : null;
+      } catch (_) { providerAgg = null; }
       updateStatsReal();
     };
     const realCard = (o, btns) => {
@@ -480,7 +486,7 @@
       const net = r2(sum(paid, o => o.providerNetAmount));
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const rcalc = isDemoP ? null : calcReal();
-      const rating = isDemoP ? ((me && me.rating) || 4.5) : (rcalc.avg != null ? rcalc.avg : "—");
+      const rating = isDemoP ? ((me && me.rating) || 4.5) : (providerAgg && providerAgg.avg != null ? providerAgg.avg : (rcalc.avg != null ? rcalc.avg : "—"));
       const rated = isDemoP ? done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) })) : rcalc.rated.map(o => ({ order: o, stars: stars(o) }));
       const vInfo = await Store.getProviderVerification(App.user && App.user.uid).catch(() => null);
       const vst = vInfo ? vInfo.status : "none";
@@ -781,7 +787,21 @@
             const ord = Store._demo.orders.find(x => x.id === orderId);
             if (ord) ord.rating = rating;
           } else {
-            await db().collection("orders").doc(orderId).update({ rating });
+            // الباك إند هو اللي بيحسب متوسط تقييم الفني ويحفظه على مستند الفني (Admin SDK).
+            // لو مش متاح، التقييم يتسجل مباشرة في الطلب زي الأول بدل ما الطلب يفضل من غير تقييم.
+            let viaBackend = false;
+            try {
+              const u = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+              const idToken = u ? await u.getIdToken() : null;
+              if (idToken && typeof PI_BACKEND_URL === "string" && PI_BACKEND_URL) {
+                const res = await fetch(PI_BACKEND_URL + "/ratings/submit", {
+                  method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ idToken, orderId, stars, comment }),
+                });
+                viaBackend = res.ok;
+              }
+            } catch (_) { viaBackend = false; }
+            if (!viaBackend) await db().collection("orders").doc(orderId).update({ rating });
           }
           toast(t("شكراً! وصل تقييمك ✅", "Thanks! Rating received ✅"), "ok");
           App.viewOrderDetails(orderId);

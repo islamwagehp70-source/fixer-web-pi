@@ -94,12 +94,14 @@
       }
       box.innerHTML = sorted.map((p, i) => {
         const svc = serviceByKey((p.specialties || [])[0]);
-        const dist = p._km != null ? `${t("على بُعد", "")} ${Geo.fmtKm(p._km)} · ` : `${t("المسافة غير محددة", "Distance not set")} · `;
+        const rateTxt = Number(p.ratingCount) > 0 && p.ratingAvg != null
+          ? `⭐ ${p.ratingAvg} (${p.ratingCount})`
+          : `⭐ ${t("من غير تقييم", "No ratings yet")}`;
         return `<div class="card fx-near-card" data-i="${i}">
         <div class="fx-ava"><span>${p.accountType === "company" ? "🏢" : "👷"}</span></div>
         <div class="info">
           <div class="name">${escH(p.fullName || p.companyName || t("فني", "Technician"))}</div>
-          <div class="meta">⭐ ${p.rating || "4.5"} · ${svc ? t(svc.ar, svc.en) : ""}</div>
+          <div class="meta">${rateTxt} · ${svc ? t(svc.ar, svc.en) : ""}</div>
           <div class="meta">${dist}${p.isOnline ? t("متاح", "Available") : t("مش متاح", "Unavailable")}</div>
         </div>
         <button class="btn btn-gold btn-sm">${t("احجز", "Book")}</button>
