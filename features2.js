@@ -370,8 +370,6 @@
       </div>
       <div id="fx2-tab-body"></div>`;
     const body = document.getElementById("fx2-tab-body");
-    // الأرقام في الداشبورد تتحدث من الطلبات الحقيقية فوراً، مش بعد ما يفتح تاب
-    if (!isDemoP) loadReal();
     verifCard(document.getElementById("fx2-verif"));
     if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");
@@ -428,7 +426,7 @@
       setTxt("fx2-st-earn", c.net + " π"); setTxt("fx2-st-earn-l", t("صافي أرباحي (مدفوع)", "Net earnings (paid)"));
       setTxt("fx2-st-rate", providerAgg && providerAgg.avg != null ? "⭐ " + providerAgg.avg : (c.avg != null ? "⭐ " + c.avg : "⭐ —"));
     };
-    async function loadReal() {
+    const loadReal = async () => {
       try { realOrders = await Store.providerOrders(puid()); realErr = false; } catch (_) { realOrders = []; realErr = true; }
       // المتوسط الرسمي على مستند الفني (يكتبه الباك إند)، وبندور على الحساب المحلي لو لسه مفيش
       try {
@@ -437,7 +435,7 @@
           ? { avg: pd.ratingAvg, count: Number(pd.ratingCount) } : null;
       } catch (_) { providerAgg = null; }
       updateStatsReal();
-    }
+    };
     const realCard = (o, btns) => {
       const sv = serviceByKey(o.specialtyKey);
       return `<div class="fx2-req" data-id="${escH(o.id)}"><div class="fx2-req-top"><span class="fx2-req-svc">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey || "")} — ${escH(o.clientName || t("عميل", "Client"))}</span><span class="fx2-req-price">${escH(String(o.providerNetAmount != null ? o.providerNetAmount : o.price))} π</span></div>
