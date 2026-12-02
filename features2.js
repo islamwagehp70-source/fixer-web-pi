@@ -670,43 +670,8 @@
   function svcPhoto(key) {
     const svc = serviceByKey(key);
     const iconSvg = (svc && typeof svcIconImg === "function") ? svcIconImg(svc) : "🛠️";
-    // الخدمات المعتمدة الجديدة ملهاش صور في assets/services — بنعرض الأيقونة بس
-    // بدل ما نحمّل صورة مش موجودة (كانت بتطلع مربع فاضي)
-    const hasPhoto = (typeof SVC_PHOTOS !== "undefined" && SVC_PHOTOS[key]) || !(svc && svc.custom);
-    const src = hasPhoto ? ((typeof SVC_PHOTOS !== "undefined" && SVC_PHOTOS[key]) || ("assets/services/" + key + ".jpg")) : "";
-    const img = src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : "";
-    return `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${iconSvg}</div>${img}</div>`;
-  }
-
-  // ---------- "أضف خدمة" للفني: اقتراح خدمة جديدة بتراجعها الإدارة ----------
-  function openAddService() {
-    const escA = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    openModal(`
-      <h3>✨ ${t("أضف خدمة جديدة", "Add a new service")}</h3>
-      <div class="field"><label>${t("اسم الخدمة بالعربي", "Service name (Arabic)")}</label><input id="ns-ar" placeholder="${t("مثال: صيانة سخانات", "e.g. Heater repair")}"></div>
-      <div class="field"><label>${t("اسم الخدمة بالإنجليزي", "Service name (English)")}</label><input id="ns-en" placeholder="Heater repair"></div>
-      <div class="field"><label>${t("أيقونة (إيموجي)", "Icon (emoji)")}</label><input id="ns-icon" maxlength="4" value="🛠️"></div>
-      <div class="field"><label>${t("السعر المقترح (π)", "Suggested price (π)")}</label><input id="ns-price" type="number" min="1" step="1" inputmode="decimal" value="${typeof FLAT_PRICE_PI !== "undefined" ? FLAT_PRICE_PI : 5}"></div>
-      <div class="field"><label>${t("وصف قصير", "Short description")}</label><textarea id="ns-desc" rows="3" placeholder="${t("بتعمل ايه بالظبط؟", "What exactly do you do?")}"></textarea></div>
-      <div class="adm-note" style="font-size:11.5px;color:#8a5a00;background:#FFF6E0;border:1px dashed #E8C56A;border-radius:10px;padding:8px 10px;margin:8px 0">${t("الخدمة مش بتنزل للتطبيق فوراً — الإدارة بتراجعها الأول، ولو اتوافقت بتتضاف لخدماتك.", "The service is not published right away. An admin reviews it first, and if approved it is added to your services.")}</div>
-      <button class="btn btn-pi btn-block" id="ns-send">${t("إرسال للمراجعة", "Send for review")}</button>`);
-    document.getElementById("ns-send").onclick = async () => {
-      const ar = document.getElementById("ns-ar").value.trim();
-      const en = document.getElementById("ns-en").value.trim();
-      const icon = document.getElementById("ns-icon").value.trim() || "🛠️";
-      const price = Number(document.getElementById("ns-price").value);
-      const description = document.getElementById("ns-desc").value.trim();
-      if (!ar) { toast(t("اكتب اسم الخدمة بالعربي", "Write the service name in Arabic"), "err"); return; }
-      if (!(price > 0)) { toast(t("اكتب سعر مقترح أكبر من صفر", "Enter a suggested price above zero"), "err"); return; }
-      const res = await Store.submitServiceSuggestion({
-        ar, en: en || ar, icon, basePrice: price, description, role: "technician",
-        suggestedBy: (App.user && App.user.uid) || null,
-        username: (App.user && App.user.username) || null,
-      });
-      closeModal();
-      if (res && res.ok) toast(t("وصلنا طلبك ✅ هيتراجع من الإدارة", "Sent ✅ An admin will review it"), "ok");
-      else toast(t("اتحفظ على جهازك — هيوصلنا أول ما الصلاحيات تتفعل", "Saved on your device — it will reach us once permissions are on"), "err");
-    };
+    const src = (typeof SVC_PHOTOS !== "undefined" && SVC_PHOTOS[key]) || ("assets/services/" + key + ".jpg");
+    return `<div class="fx2-svc-photo"><div class="fx2-svc-fb">${iconSvg}</div><img src="${src}" alt="" loading="lazy" onerror="this.remove()"></div>`;
   }
 
   App.svcPhoto = svcPhoto; // مشاركة مع الصفحة الرئيسية (app.js viewHome)
@@ -717,8 +682,6 @@
     if (!s) return;
     if (localStorage.getItem("fixer_role") !== "provider") { App.go("home"); return; }
     const uid = App.user && App.user.uid;
-    // الخدمات اللي الإدارة وافقت عليها للفني ده بتتضاف لخدماته أول ما يفتح الشاشة
-    try { await Store.syncApprovedServices(uid); } catch (_) {}
     const mine = await Store.getMyServices(uid);
     const card = (svc) => `
       <div class="fx2-svc-card" data-key="${svc.key}">
@@ -732,11 +695,8 @@
       ${mine.length
         ? `<div class="fx2-svc-grid">${mine.map(k => { const sv = serviceByKey(k); return sv ? card(sv) : ""; }).join("")}</div>`
         : `<div class="empty-state">${t("لسه مضفتش خدمات", "No services added yet")}<br><span style="color:#999;font-size:13px">${t("اختار الخدمات اللي بتقدمها عشان العملاء يلاقوك في البحث", "Pick the services you offer so clients can find you in search")}</span></div>`}
-      <div style="margin-top:14px"><button class="btn btn-pi btn-block" id="fx2-mysvc-add">➕ ${t("إضافة خدمة", "Add service")}</button>
-        <button class="btn btn-ghost btn-block" id="fx2-mysvc-new" style="margin-top:8px">✨ ${t("أضف خدمة جديدة", "Add a new service")}</button></div>`;
+      <div style="margin-top:14px"><button class="btn btn-pi btn-block" id="fx2-mysvc-add">➕ ${t("إضافة خدمة", "Add service")}</button></div>`;
     document.getElementById("fx2-mysvc-back").onclick = () => App.go("home");
-    const newSvcBtn = document.getElementById("fx2-mysvc-new");
-    if (newSvcBtn) newSvcBtn.onclick = () => openAddService();
     s.querySelectorAll(".fx2-mysvc-del").forEach(b => b.onclick = async () => {
       const sv = serviceByKey(b.dataset.key);
       const nm = sv ? t(sv.ar, sv.en) : b.dataset.key;
@@ -749,7 +709,7 @@
       const picked = new Set();
       openModal(`<h3>${t("اختار الخدمات اللي بتقدمها", "Pick the services you offer")}</h3>
         <div class="fx2-svc-grid" id="fx2-picker" style="max-height:55vh;overflow:auto">
-          ${allServices().filter(sv => !mine.includes(sv.key)).map(sv => `
+          ${SERVICE_CATALOG.filter(sv => !mine.includes(sv.key)).map(sv => `
             <div class="fx2-svc-card fx2-pick" data-key="${sv.key}" style="cursor:pointer">
               ${svcPhoto(sv.key)}
               <div class="fx2-svc-info"><b>${t(sv.ar, sv.en)}</b><span>${sv.basePrice} π</span></div>
@@ -782,7 +742,7 @@
       const name = document.getElementById("sg-name").value.trim();
       const desc = document.getElementById("sg-desc").value.trim();
       if (!name) { toast(t("اكتب اسم الخدمة", "Write the service name"), "err"); return; }
-      const rec = { name, ar: name, en: "", icon: "🛠️", basePrice: (typeof FLAT_PRICE_PI !== "undefined" ? FLAT_PRICE_PI : 0), description: desc, role: "client", status: "pending", suggestedBy: (App.user && App.user.uid) || null, username: (App.user && App.user.username) || null, createdAt: new Date().toISOString(), source: "piWeb" };
+      const rec = { name, description: desc, suggestedBy: (App.user && App.user.uid) || null, username: (App.user && App.user.username) || null, createdAt: new Date().toISOString(), source: "piWeb" };
       try {
         const ls = JSON.parse(localStorage.getItem("fixer_suggestions") || "[]");
         ls.unshift(rec); localStorage.setItem("fixer_suggestions", JSON.stringify(ls));

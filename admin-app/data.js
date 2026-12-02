@@ -38,43 +38,14 @@ const SERVICE_CATALOG = [
 if (USE_FLAT_PRICE) SERVICE_CATALOG.forEach(s => { s.basePrice = FLAT_PRICE_PI; });
 
 // نفس منطق priceFor في التطبيق
-// ---------- خدمات معتمدة من الإدارة (مجموعة serviceCatalog في Firestore) ----------
-// الكتالوج الأساسي فوق ثابت في الكود. الخدمات الجديدة اللي الإدارة بتوافق عليها
-// بتتحمّل وقت التشغيل من Store.loadServiceCatalog() وبتتسجل هنا، وبعد كده بتتعامل
-// زي أي خدمة أساسية (بحث، طلب، اختيار الفني). مفيش اعتماد على isLive في البيانات.
-const EXTRA_SERVICES = [];
-const BASE_SERVICE_KEYS = new Set(SERVICE_CATALOG.map(s => s.key));
-
-function registerServices(list) {
-  (list || []).forEach(sv => {
-    if (!sv || !sv.key || BASE_SERVICE_KEYS.has(sv.key)) return;
-    if (EXTRA_SERVICES.some(x => x.key === sv.key)) return;
-    EXTRA_SERVICES.push({
-      key: sv.key,
-      ar: sv.ar || sv.key,
-      en: sv.en || sv.ar || sv.key,
-      icon: sv.icon || "🛠️",
-      basePrice: USE_FLAT_PRICE ? FLAT_PRICE_PI : (Number(sv.basePrice) || FLAT_PRICE_PI),
-      isLive: true,
-      custom: true,
-      description: sv.description || "",
-    });
-  });
-  return EXTRA_SERVICES;
-}
-
-// كل الخدمات = الأساسية + المعتمدة من الإدارة
-function allServices() { return SERVICE_CATALOG.concat(EXTRA_SERVICES); }
-
-// نفس منطق priceFor في التطبيق
 function priceFor(specialtyKey) {
-  const match = allServices().find(s => s.key === specialtyKey) ||
-                (specialtyKey === "cleaning" ? allServices().find(s => s.key === "cleaningWorkers") : null);
+  const match = SERVICE_CATALOG.find(s => s.key === specialtyKey) ||
+                (specialtyKey === "cleaning" ? SERVICE_CATALOG.find(s => s.key === "cleaningWorkers") : null);
   return match ? match.basePrice : 150;
 }
 
 function serviceByKey(key) {
-  return allServices().find(s => s.key === key) || null;
+  return SERVICE_CATALOG.find(s => s.key === key) || null;
 }
 
 // حساب إجمالي الطلب من نسبتين: عمولة الفني (بتتخصم من سعر الخدمة) ورسوم خدمة العميل (بتتضاف فوقه).

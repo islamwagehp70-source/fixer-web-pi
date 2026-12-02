@@ -74,8 +74,6 @@ const App = {
     this.user = { uid, piUid: uid, username };
     const profile = await Store.getClient(uid);
     if (profile) Object.assign(this.user, profile);
-    // الخدمات المعتمدة من الإدارة (serviceCatalog) قبل رسم أي شاشة، عشان تظهر في البحث والطلب
-    try { await Store.loadServiceCatalog(); } catch (_) {}
     this.renderShell();
     // للتطوير: استعادة الشاشة من الـ hash (مثال: #/providers/plumbing)
     const m = location.hash.match(/^#\/(\w+)(?:\/(.+))?$/);
@@ -249,7 +247,7 @@ const App = {
       ${isVisitor ? `<div class="fx-visitor-bar"><span>${tt("أنت بتتصفح كزائر — سجّل دخولك بحساب Pi عشان تطلب خدمة", "You are browsing as a visitor. Sign in with Pi to request a service")}</span><button class="btn btn-gold btn-sm" id="v-bar-signin" type="button">${tt("تسجيل الدخول", "Sign in")}</button></div>` : ""}
       <div class="section-title">اختار الخدمة اللي محتاجها</div>
       <div class="${isVisitor ? "" : "grid "}fx2-svc-grid fx2-home-grid">
-        ${allServices().map(svc => `
+        ${SERVICE_CATALOG.map(svc => `
           <div class="fx2-svc-card" data-key="${svc.key}">
             ${photo(svc.key)}
             <div class="fx2-svc-info"><b>${tt(svc.ar, svc.en)}</b><span>يبدأ من ${svc.basePrice} π</span></div>
@@ -742,12 +740,7 @@ const App = {
 // أيقونة الخدمة — SVG أصلي من مكتبة الرموز، مع إيموجي احتياطي داخل title
 function svcIconImg(svc, cls) {
   if (!svc) return "";
-  const nm = (typeof t === "function" ? t(svc.ar, svc.en) : svc.ar);
-  // خدمة معتمدة جديدة ملهاش أيقونة SVG في assets/icons.svg — بنعرض الإيموجي بدلها
-  // بدل ما نطلع مربع فاضي (نفس الحالة لو الخدمة الأساسية ملها أيقونة)
-  const known = (typeof BASE_SERVICE_KEYS !== "undefined") ? BASE_SERVICE_KEYS.has(svc.key) : true;
-  if (!known) return `<span class="svc-emoji ${cls || ""}" role="img" aria-label="${nm}" title="${nm}" style="font-size:22px;line-height:1">${svc.icon || "🛠️"}</span>`;
-  return `<svg class="svc-svg ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${nm}"><title>${nm}</title><use href="assets/icons.svg#i-${svc.key}"></use></svg>`;
+  const nm = (typeof t === "function" ? t(svc.ar, svc.en) : svc.ar); return `<svg class="svc-svg ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${nm}"><title>${nm}</title><use href="assets/icons.svg#i-${svc.key}"></use></svg>`;
 }
 
 // سجل حالة الطلب — يقرأ orders/{id}/history لو موجود، وإلا يبني سجل مبدئي من الحالة الحالية (بيانات تجريبية)
