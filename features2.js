@@ -540,7 +540,7 @@
       const verified = vst === "verified";
       body.innerHTML = `
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">👷 ${escH((me && me.fullName) || (App.user && App.user.fullName) || (App.user && App.user.username) || "")}</span></div>
-        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span></div>
+        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? (window.fxShield ? fxShield(14) + " " : "✅ ") + t("موثق", "Verified") : vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span></div>
         ${me ? `<div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${(me.specialties || []).map(k => { const sv = serviceByKey(k); return sv ? t(sv.ar, sv.en) : k; }).join("، ")}</div>` : ""}
         <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("تفاصيل التوثيق في الرئيسية", "Verification details on Home")}</button></div></div>
         <div class="fx2-req" id="fx2-c-wallet"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
@@ -913,7 +913,8 @@
   function pinBottom() {
     const s = document.getElementById("screen");
     if (!s || !document.getElementById("p-save")) return;
-    s.appendChild(changeBtn());
+    // NOTE 4 (user-approved): the duplicate "تغيير نوع الحساب / الموقع" button was removed here.
+    // The account-type switch (#p-switch-role) and the separate location card (#fx2-profile-loc) stay.
     s.appendChild(logoutBtn());
     const rw = document.getElementById("fx-rewards-btn");
     if (rw) s.appendChild(rw);

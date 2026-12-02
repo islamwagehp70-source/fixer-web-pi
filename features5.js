@@ -5,7 +5,8 @@
   css.textContent = `#main-nav button { position: relative; }
   .fx5-badge { position: absolute; top: 2px; inset-inline-end: 8px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
     border-radius: 9px; background: #F8B020; color: #002048; font: 800 11px/18px Poppins, Tajawal, sans-serif; text-align: center;
-    box-shadow: 0 0 0 2px #002048; pointer-events: none; }`;
+    box-shadow: 0 0 0 2px #002048; pointer-events: none; }
+  .fx5-badge.fx5-badge-red { background: #E5322D; color: #fff; box-shadow: 0 0 0 2px #fff; }`;
   document.head.appendChild(css);
   let busy = false;
   async function refresh() {
@@ -20,6 +21,20 @@
         b.className = "fx5-badge"; b.textContent = n > 9 ? "9+" : String(n);
         b.setAttribute("aria-label", n + " unread");
         btn.appendChild(b);
+      }
+      // ملاحظة 3: شارة على "طلباتي" طول ما فيه طلب متسجلش دفعه
+      const obtn = document.querySelector('#main-nav button[data-r="orders"]');
+      if (obtn) {
+        const list = await Store.myOrders(App.user.uid);
+        const unpaid = list.filter(o => !o.isPaid && o.statusKey !== "statusCancelled").length;
+        const ob = obtn.querySelector(".fx5-badge-red");
+        if (unpaid > 0) {
+          const badge = ob || document.createElement("span");
+          badge.className = "fx5-badge fx5-badge-red";
+          badge.textContent = unpaid > 9 ? "9+" : String(unpaid);
+          badge.setAttribute("aria-label", unpaid + " unpaid");
+          if (!ob) obtn.appendChild(badge);
+        } else if (ob) ob.remove();
       }
     } catch (_) {} finally { busy = false; }
   }

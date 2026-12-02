@@ -1,3 +1,9 @@
+// Verified badge: gold shield with a navy check (user-approved design, option "ب")
+function fxShield(px) {
+  const n = px || 16;
+  return `<svg class="fx-shield" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px"><defs><linearGradient id="fxsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD36B"/><stop offset="1" stop-color="#F8B020"/></linearGradient></defs><path d="M12 1.6l8.4 3.1v6.3c0 5.1-3.5 9.2-8.4 11.4C7.1 20.2 3.6 16.1 3.6 11V4.7z" fill="url(#fxsg)" stroke="#B07500" stroke-width="1"/><path d="M7.6 12.2l3.1 3.1 5.8-6.2" fill="none" stroke="#002048" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+window.fxShield = fxShield;
 // التطبيق — توجيه الشاشات والعرض (نسخة Pi الويب من فيكسر)
 
 const App = {
@@ -283,7 +289,7 @@ const App = {
       <div class="card provider-card" data-i="${i}">
         <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
         <div class="info">
-          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vbadge" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}" style="display:inline-block;font-size:11px;font-weight:700;background:#E7F6EC;color:#1d7a3a;border:1px solid #B5E3C5;border-radius:999px;padding:1px 8px;margin-inline-start:4px">✅ ${tr("فني موثّق", "Verified")}</span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vbadge" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}" style="display:inline-block;font-size:11px;font-weight:700;background:#FFF4D6;color:#5C3D00;border:1px solid #F8B020;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;margin-inline-start:4px">${fxShield(15)}${tr("فني موثّق", "Verified")}</span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
             ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}
@@ -455,10 +461,11 @@ const App = {
     list.innerHTML = orders.map(o => {
       const svc = serviceByKey(o.specialtyKey);
       const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      const needsPay = !o.isPaid && o.statusKey !== "statusCancelled";
       return `
-      <div class="card order-card" data-id="${o.id}">
+      <div class="card order-card${needsPay ? " fx-unpaid" : ""}" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
+          <div class="order-title">${needsPay ? `<span class="fx-red-dot" aria-label="Unpaid"></span>` : ""}${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -468,13 +475,34 @@ const App = {
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
-          <span>${App.canRebook(o) ? `<button class="btn btn-gold btn-sm" data-rebook="${esc(o.id)}">🔁 احجز نفس الفني</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
+          <span>${needsPay ? `<button class="btn btn-gold btn-sm" data-pay="${esc(o.id)}">π ادفع دلوقتي</button> ` : ""}${App.canRebook(o) ? `<button class="btn btn-gold btn-sm" data-rebook="${esc(o.id)}">🔁 احجز نفس الفني</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
         </div>
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
     list.querySelectorAll("[data-rebook]").forEach(b => b.onclick = e => { e.stopPropagation(); App.rebook(orders.find(x => x.id === b.dataset.rebook)); });
+    list.querySelectorAll("[data-pay]").forEach(b => b.onclick = e => { e.stopPropagation(); App.payOrderById(b.dataset.pay); });
     this.wirePeerBadges(list, true);
+  },
+
+  // دفع طلب اتحفظ من غير دفع (ملاحظة 3): من شاشة طلباتي
+  async payOrderById(orderId) {
+    const o = await Store.getOrder(orderId);
+    if (!o || o.isPaid) return;
+    const svc = serviceByKey(o.specialtyKey);
+    try {
+      const pay = await PiAuth.createPayment(
+        { amount: o.price, memo: `FIXER — ${svc ? svc.ar : o.specialtyKey}`, metadata: { orderId: o.id, service: o.specialtyKey, source: "fixer_web_pi" } }, {});
+      await Store.markPaid(o.id, pay.paymentId, pay.txid, this.user.uid);
+      await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", o.id);
+      toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+    } catch (e) {
+      if (e && e.cancelled) toast("الدفع اتلغى — الطلب لسه محفوظ", "err");
+      else if (!PiAuth.available) toast("الدفع بـ Pi بيشتغل من جوه Pi Browser", "err");
+      else toast("حصل خطأ في الدفع — جرب تاني", "err");
+    }
+    try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
+    if (document.getElementById("olist")) this.viewOrders(); else this.viewOrderDetails(orderId);
   },
 
   // ---------- لوحة الإدارة ----------
@@ -614,7 +642,7 @@ const App = {
         </div>
       </div>
       <div class="modal-actions" style="margin-top:16px">
-        ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
+        ${!o.isPaid && o.statusKey !== "statusCancelled" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
         ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
         ${App.canRebook(o) ? `<button class="btn btn-gold" id="d-rebook">🔁 احجز نفس الفني تاني</button>` : ""}
       </div>`;

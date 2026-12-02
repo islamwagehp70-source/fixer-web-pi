@@ -121,7 +121,7 @@
       if (p && isClient) {
         const verified = p.verified === true;
         const svcs = Array.isArray(p.specialties) ? p.specialties.map(k => { const sv = (typeof serviceByKey === "function") ? serviceByKey(k) : null; return sv ? t(sv.ar, sv.en) : ""; }).filter(Boolean).join("، ") : "";
-        rows = `<div class="fx-peer-row"><span>${t("التوثيق", "Verification")}</span><b>${verified ? "✅ " + t("موثّق", "Verified") : t("غير موثّق", "Not verified")}</b></div>`
+        rows = `<div class="fx-peer-row"><span>${t("التوثيق", "Verification")}</span><b>${verified ? (window.fxShield ? fxShield(15) + " " : "✅ ") + t("موثّق", "Verified") : t("غير موثّق", "Not verified")}</b></div>`
           + row(t("النوع", "Type"), p.accountType === "company" ? t("شركة", "Company") : p.accountType === "individual" ? t("فرد", "Individual") : "")
           + row(t("التخصصات", "Services"), svcs)
           + row(t("المنطقة", "Area"), [p.city, p.governorate].filter(Boolean).join("، "))
