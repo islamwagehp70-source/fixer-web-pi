@@ -155,3 +155,15 @@
   .modal-actions{flex-direction:column;gap:14px}
   .modal-actions .btn{width:100%;flex:none;white-space:normal}
 }
+
+/* ===== desktop layout (>= 900px): smaller service cards + bottom bar aligned with the content column ===== */
+@media (min-width: 900px) {
+  .fx2-svc-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .fx2-svc-photo { aspect-ratio: 16/10; }
+  .fx2-svc-fb svg { width: 44px; height: 44px; }
+  .fx2-svc-info { padding: 8px 10px 10px; }
+  .fx2-svc-info b { font-size: 14px; }
+  #main-nav { max-width: 960px; margin: 0 auto; border-radius: 18px 18px 0 0; }
+}
+/* visitor "Sign in" tab had no icon, so its label sat at the top of the bar */
+#main-nav button[data-r="login"]::before { content: "🔑"; }
