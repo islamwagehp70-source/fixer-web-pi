@@ -17,6 +17,11 @@
 
   var BLOCKED_HOSTS = ["fixer-main.vercel.app", "fixer.app", "www.fixer.app"];
 
+  // Scopes A2U needs: payments + wallet_address (Pi requires wallet_address for app_to_user).
+  var SCOPES = ["payments", "wallet_address", "username"];
+  var INIT_TIMEOUT_MS = 15000;
+  var AUTH_TIMEOUT_MS = 45000;
+
   var el = {
     login: document.getElementById("login"),
     claim: document.getElementById("claim"),
@@ -56,15 +61,51 @@
     return;
   }
 
-  var ready = false;
-  try {
-    Pi.init({ version: "2.0", sandbox: false });
-    ready = true;
-  } catch (e) {
-    fatal("Pi.init فشل: " + (e && e.message ? e.message : "خطأ غير معروف"));
-    return;
+  // Pi docs: you must settle the promise returned by Pi.init() before any other Pi SDK call.
+  // A never-settling SDK call used to leave the button stuck on "بنسجل الدخول..." forever, so
+  // every SDK call below is raced against a timer that reports exactly what did not answer.
+  function withTimeout(promise, ms, timeoutMessage) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        reject(new Error(timeoutMessage));
+      }, ms);
+      Promise.resolve(promise).then(function (value) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(value);
+      }, function (err) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
   }
-  if (!ready) return;
+
+  var initPromise = null;
+  function ensureInit() {
+    if (initPromise) return initPromise;
+    var raw;
+    try {
+      raw = Pi.init({ version: "2.0", sandbox: false });
+    } catch (e) {
+      initPromise = Promise.reject(new Error(
+        "Pi.init رفض يشتغل: " + (e && e.message ? e.message : "خطأ غير معروف")
+      ));
+      return initPromise;
+    }
+    initPromise = withTimeout(
+      raw,
+      INIT_TIMEOUT_MS,
+      "مكتبة Pi ماردّتش على التهيئة (Pi.init) خلال " + (INIT_TIMEOUT_MS / 1000) + " ثانية. " +
+      "اتأكد إن الصفحة مفتوحة من داخل Pi Browser، وإن رابط الصفحة هو نفس الرابط المسجّل للتطبيق في البورتال."
+    );
+    return initPromise;
+  }
 
   function onIncompletePaymentFound(payment) {
     // A leftover incomplete payment must be reported to the backend that owns it; for this test
@@ -75,11 +116,35 @@
   el.login.addEventListener("click", function () {
     el.login.disabled = true;
     el.login.textContent = "بنسجل الدخول...";
-    Pi.authenticate(["payments", "wallet_address", "username"], onIncompletePaymentFound)
+    show('<div class="kv"><b>الخطوة</b> بنجهز مكتبة Pi...</div>');
+
+    ensureInit()
+      .then(function () {
+        show('<div class="kv"><b>الخطوة</b> بانتظار موافقتك في Pi Browser... (الصلاحيات: ' + SCOPES.join(", ") + ')</div>');
+        var authCall;
+        try {
+          authCall = Pi.authenticate(SCOPES, onIncompletePaymentFound);
+        } catch (e) {
+          throw new Error("Pi.authenticate رفض يبدأ: " + (e && e.message ? e.message : "خطأ غير معروف"));
+        }
+        return withTimeout(
+          authCall,
+          AUTH_TIMEOUT_MS,
+          "Pi.authenticate ماردّتش على الطلب خلال " + (AUTH_TIMEOUT_MS / 1000) + " ثانية، " +
+          "والصلاحيات المطلوبة كانت: " + SCOPES.join(", ") + ". الأسباب المحتملة: " +
+          "الصفحة مش مفتوحة على الرابط المسجّل للتطبيق في البورتال، أو نافذة الموافقة اتقفلت، " +
+          "أو التطبيق مش مربوط بمحفظة فطلب wallet_address بيقف."
+        );
+      })
       .then(function (auth) {
         accessToken = auth && auth.accessToken ? auth.accessToken : null;
         username = (auth && auth.user && auth.user.username) || "";
-        if (!accessToken) throw new Error("مفيش accessToken من Pi");
+        if (!accessToken) {
+          throw new Error(
+            "Pi رجّعت رد من غير accessToken. الرد اللي وصل: " +
+            JSON.stringify(auth || {}).slice(0, 300)
+          );
+        }
         el.who.textContent = username ? "مسجل الدخول: @" + username : "مسجل الدخول";
         el.login.hidden = true;
         el.claim.hidden = false;
@@ -88,7 +153,13 @@
       .catch(function (err) {
         el.login.disabled = false;
         el.login.textContent = "تسجيل الدخول بـ Pi";
-        show('<div class="bad">' + (err && err.message ? err.message : "فشل تسجيل الدخول") + "</div>");
+        show(
+          '<div class="bad">فشل تسجيل الدخول: ' +
+          (err && err.message ? err.message : "خطأ غير معروف") +
+          "</div>" +
+          kv("الصفحة", location.hostname + location.pathname) +
+          kv("Pi SDK", typeof Pi === "undefined" ? "مش محمّل" : "محمّل")
+        );
       });
   });
 
