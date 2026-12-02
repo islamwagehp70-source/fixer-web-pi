@@ -264,7 +264,7 @@ const App = {
   async viewProviders(specialtyKey) {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div>${guaranteeHTML()}<div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
 
     const all = await Store.listProviders(specialtyKey);
     const list = document.getElementById("plist");
@@ -285,7 +285,7 @@ const App = {
       <div class="card provider-card" data-i="${i}">
         <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
         <div class="info">
-          <div class="name">${esc(p.fullName || p.companyName || "فني")}</div>
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vbadge" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}" style="display:inline-block;font-size:11px;font-weight:700;background:#E7F6EC;color:#1d7a3a;border:1px solid #B5E3C5;border-radius:999px;padding:1px 8px;margin-inline-start:4px">✅ ${tr("فني موثّق", "Verified")}</span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
             ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}
@@ -346,6 +346,7 @@ const App = {
         <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
         <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
+      ${guaranteeHTML()}
       <div class="field req">
         <label>العنوان بالتفصيل</label>
         <input id="o-address" placeholder="الشارع، العمارة، الدور…" value="${esc(this.user.address || "")}">
@@ -576,6 +577,7 @@ const App = {
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
         <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
       </div>
+      <div style="margin-top:12px">${guaranteeHTML()}</div>
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">

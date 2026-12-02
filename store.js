@@ -51,6 +51,35 @@ const Store = {
     return next;
   },
 
+  // ---------- التقييمات: مستند واحد لكل طلب مكتمل، مفتاحه = رقم الطلب (يمنع التقييم مرتين) ----------
+  // reviews/{orderId}: { orderId, providerId, clientId, stars, comment, createdAt }
+  // الكتابة بتتم من العميل صاحب الطلب بس، والطلب لازم يكون مكتمل (القواعد المقترحة بتفرض ده).
+  async hasReview(orderId) {
+    if (DEMO_MODE || !db()) return !!((this._demo.reviews || {})[orderId]);
+    try { return (await db().collection("reviews").doc(orderId).get()).exists; } catch (_) { return false; }
+  },
+  async submitReview(o, stars, comment) {
+    if (!o || o.statusKey !== "statusCompleted") return { ok: false, reason: "not_completed" };
+    if (await this.hasReview(o.id)) return { ok: false, reason: "duplicate" };
+    const doc = { orderId: o.id, providerId: o.providerId || null, clientId: o.clientId || null,
+      stars: Number(stars) || 0, comment: String(comment || "").slice(0, 500), createdAt: new Date().toISOString() };
+    if (DEMO_MODE || !db()) { (this._demo.reviews = this._demo.reviews || {})[o.id] = doc; return { ok: true, demo: true }; }
+    try { await db().collection("reviews").doc(o.id).set(doc); return { ok: true }; }
+    catch (e) { return { ok: false, reason: "denied", error: (e && e.message) || String(e) }; }
+  },
+  async listProviderReviews(providerId, limit) {
+    const n = limit || 10;
+    if (DEMO_MODE || !db()) {
+      const seeded = [{ orderId: "demo_r1", providerId, stars: 5, comment: "شغل ممتاز وسريع", createdAt: new Date(Date.now() - 864e5).toISOString() },
+                      { orderId: "demo_r2", providerId, stars: 4, comment: "", createdAt: new Date(Date.now() - 3 * 864e5).toISOString() }];
+      return seeded.concat(Object.values(this._demo.reviews || {}).filter(r => r.providerId === providerId)).slice(0, n);
+    }
+    try {
+      const snap = await db().collection("reviews").where("providerId", "==", providerId).limit(n).get();
+      return snap.docs.map(d => d.data()).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    } catch (_) { return null; }
+  },
+
   // ---------- كتالوج الخدمات المعتمد + اقتراحات الخدمات ----------
   // serviceCatalog/{key}: { ar, en, icon, basePrice, description, status:"approved", suggestedBy, approvedBy, approvedAt }
   // serviceSuggestions/{id}: { ar, en, icon, basePrice, description, role, status, suggestedBy, username, createdAt, source }

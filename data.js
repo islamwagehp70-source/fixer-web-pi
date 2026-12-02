@@ -37,6 +37,14 @@ const SERVICE_CATALOG = [
 
 if (USE_FLAT_PRICE) SERVICE_CATALOG.forEach(s => { s.basePrice = FLAT_PRICE_PI; });
 
+// ---------- ضمان المُنقذ (النص معتمد من المالك): زيارة تانية مجانية خلال 48 ساعة لو المشكلة رجعت ----------
+function guaranteeHTML(extraStyle) {
+  const ar = (localStorage.getItem("fixer_lang") || "ar") === "ar";
+  const title = ar ? "ضمان المُنقذ" : "Fixer guarantee";
+  const body = ar ? "زيارة تانية مجانية خلال 48 ساعة لو المشكلة رجعت." : "A free second visit within 48 hours if the problem returns.";
+  return `<div class="fx-guarantee" role="note" style="display:flex;gap:10px;align-items:center;background:#E7F6EC;color:#14602d;border:1px solid #B5E3C5;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.6;${extraStyle || ""}"><span style="font-size:22px">🛡️</span><span><b>${title}:</b> ${body}</span></div>`;
+}
+
 // نفس منطق priceFor في التطبيق
 // ---------- خدمات معتمدة من الإدارة (مجموعة serviceCatalog في Firestore) ----------
 // الكتالوج الأساسي فوق ثابت في الكود. الخدمات الجديدة اللي الإدارة بتوافق عليها

@@ -129,6 +129,18 @@
       } else if (p) {
         rows = row(t("اسم المستخدم", "Username"), p.piUsername ? "@" + p.piUsername : "");
       }
+      if (isClient && peerId) {
+        let revs = null;
+        try { revs = await Store.listProviderReviews(peerId, 10); } catch (_) { revs = null; }
+        if (revs === null) rows += `<div class="fx-peer-note">${t("التقييمات مش متاحة دلوقتي.", "Reviews are not available right now.")}</div>`;
+        else if (!revs.length) rows += `<div class="fx-peer-row"><span>${t("التقييمات", "Reviews")}</span><b>${t("لسه مفيش تقييمات", "No reviews yet")}</b></div>`;
+        else {
+          const avg = revs.reduce((a, r) => a + Number(r.stars || 0), 0) / revs.length;
+          rows += `<div class="fx-peer-row"><span>${t("التقييمات", "Reviews")}</span><b>⭐ ${avg.toFixed(1)} (${revs.length})</b></div>`
+            + revs.slice(0, 5).map(r => `<div class="fx-peer-note" style="text-align:start">${"★".repeat(Number(r.stars) || 0)}${"☆".repeat(5 - (Number(r.stars) || 0))}${r.comment ? " — " + escH(r.comment) : ""}</div>`).join("")
+            + `<div class="fx-peer-note">${t("التقييمات من عملاء أنهوا طلباتهم فعلاً.", "Reviews come only from customers with a completed booking.")}</div>`;
+        }
+      }
       if (!photo) rows += `<div class="fx-peer-note">${t("مفيش صورة شخصية مرفوعة لحد دلوقتي.", "No profile photo uploaded yet.")}</div>`;
       if (note) rows += `<div class="fx-peer-note">${note}</div>`;
       openModal(`<div class="fx-peer"><div class="fx-peer-top">${ava}<div><h3>${escH(name)}</h3><span>${isClient ? t("مقدم الخدمة", "Service provider") : t("العميل", "Client")}</span></div></div>${rows}
