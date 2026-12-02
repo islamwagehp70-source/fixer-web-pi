@@ -16,21 +16,38 @@ const Store = {
     if (DEMO_MODE || !db()) return (this._demo.myServices[uid] || []).slice();
     try { return JSON.parse(localStorage.getItem(this._mysvcKey(uid)) || "[]"); } catch (_) { return []; }
   },
-  async _saveMyServices(uid, keys) {
+  async _saveMyServices(uid, keys, profile) {
     if (DEMO_MODE || !db()) { this._demo.myServices[uid] = keys.slice(); return; }
     localStorage.setItem(this._mysvcKey(uid), JSON.stringify(keys));
+    // مزامنة مع Firestore: القواعد الحية (v4) بتسمح لصاحب المستند يكتب specialties على providers/{uid}.
+    // من غير الكتابة دي العميل ما بيلاقيش الفني، لأن البحث في قايمة الفنيين على specialties.
+    const ref = db().collection("providers").doc(uid);
+    const exists = (await ref.get()).exists;
+    const data = { specialties: keys.slice(), updatedAt: serverTimestamp() };
+    if (!exists) {
+      Object.assign(data, {
+        uid,
+        piUsername: (profile && profile.username) || "",
+        fullName: (profile && (profile.fullName || profile.username)) || "",
+        // الفني الجديد بيبدأ متاح (isOnline) عشان يظهر للعميل من غير ما يلمس الزرار
+        isOnline: true,
+        source: "web-pi",
+        createdAt: serverTimestamp(),
+      });
+    }
+    await ref.set(data, { merge: true });
   },
-  async addMyServices(uid, keys) {
+  async addMyServices(uid, keys, profile) {
     const cur = await this.getMyServices(uid);
     const merged = cur.slice();
     keys.forEach(k => { if (!merged.includes(k)) merged.push(k); });
-    await this._saveMyServices(uid, merged);
+    await this._saveMyServices(uid, merged, profile);
     return merged;
   },
-  async removeMyService(uid, key) {
+  async removeMyService(uid, key, profile) {
     const cur = await this.getMyServices(uid);
     const next = cur.filter(k => k !== key);
-    await this._saveMyServices(uid, next);
+    await this._saveMyServices(uid, next, profile);
     return next;
   },
 
@@ -112,12 +129,22 @@ const Store = {
       this.seedDemo();
       return this._demo.providers.filter(p => p.verified === true && (!specialtyKey || p.specialties.includes(specialtyKey)));
     }
-    let q = db().collection("providers");
-    if (specialtyKey) q = q.where("specialties", "array-contains", specialtyKey);
-    const snap = await q.get();
-    // مستندات ناقصة (من غير اسم أو تخصصات) ما تظهرش للعملاء
-    return snap.docs.map(d => ({ uid: d.id, ...d.data() }))
-      .filter(p => p.verified === true && (p.fullName || p.companyName || p.piUsername) && Array.isArray(p.specialties) && p.specialties.length > 0);
+    const byUid = new Map();
+    const add = docs => docs.forEach(d => byUid.set(d.id, { uid: d.id, ...d.data() }));
+    if (specialtyKey) {
+      // الفني ممكن يكون مسجّل الخدمة في specialties (قايمة) أو في workField (خدمة واحدة).
+      // بنسأل على الاتنين وبنضم النتيجتين، وبعدها لازم يكون موثّق.
+      const [bySpec, byField] = await Promise.all([
+        db().collection("providers").where("specialties", "array-contains", specialtyKey).get(),
+        db().collection("providers").where("workField", "==", specialtyKey).get(),
+      ]);
+      add(bySpec.docs); add(byField.docs);
+    } else {
+      add((await db().collection("providers").get()).docs);
+    }
+    // مستندات ناقصة (من غير اسم) ما تظهرش للعملاء
+    return Array.from(byUid.values())
+      .filter(p => p.verified === true && (p.fullName || p.companyName || p.piUsername));
   },
 
   // ---------- توثيق الفني (بيانات معلنة ذاتيًا + مراجعة يدوية). مفيش رفع ملفات ----------
@@ -160,13 +187,22 @@ const Store = {
       workField: clean.workField, bio: clean.bio, photo,
       verificationStatus: "pending", verificationSubmittedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
-    if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    if (!exists) Object.assign(pub, { uid: piUid, piUsername: piUsername || "", isOnline: true, source: "web-pi", createdAt: serverTimestamp() });
     await ref.set(pub, { merge: true });
     await ref.collection("private").doc("verification").set({ regNo: clean.regNo, submittedAt: serverTimestamp() }, { merge: true });
     return { status: "pending", ...clean };
   },
 
   // ---------- موقع خدمة الفني (حقول الموقع فقط، مقرّب لـ ~1 كم) ----------
+  async getProvider(piUid) {
+    if (!piUid) return null;
+    if (DEMO_MODE || !db()) return (this._demo.providers || []).find(p => p.uid === piUid) || null;
+    try {
+      const d = await db().collection("providers").doc(piUid).get();
+      return d.exists ? { uid: piUid, ...d.data() } : null;
+    } catch (_) { return null; }
+  },
+
   async getProviderLocation(piUid) {
     if (DEMO_MODE || !db()) return this._demo.provLoc || null;
     const d = await db().collection("providers").doc(piUid).get();
@@ -185,9 +221,21 @@ const Store = {
       latitude: lat, longitude: lon, city: loc.city || "",
       locationUpdatedAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
-    if (!exists) Object.assign(data, { uid: piUid, piUsername: piUsername || "", source: "web-pi", createdAt: serverTimestamp() });
+    if (!exists) Object.assign(data, { uid: piUid, piUsername: piUsername || "", isOnline: true, source: "web-pi", createdAt: serverTimestamp() });
     await ref.set(data, { merge: true });
     return { lat, lon, city: loc.city || "" };
+  },
+
+  // حالة الاتصال (متاح/مش متاح) — القواعد (v4) بتسمح للفني يكتب isOnline على مستنده هو بس
+  async setProviderOnline(piUid, isOnline) {
+    if (!piUid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) { this._demo.online = !!isOnline; return !!isOnline; }
+    const ref = db().collection("providers").doc(piUid);
+    const exists = (await ref.get()).exists;
+    const data = { isOnline: !!isOnline, updatedAt: serverTimestamp() };
+    if (!exists) Object.assign(data, { uid: piUid, source: "web-pi", createdAt: serverTimestamp() });
+    await ref.set(data, { merge: true });
+    return !!isOnline;
   },
 
   async clearProviderLocation(piUid) {
@@ -222,9 +270,11 @@ const Store = {
 
   // ---------- الطلبات — نفس حقول OrderRepository.createOrder ----------
   async createOrder({ client, providerId, providerName, specialtyKey, notes, distanceKm }) {
-    const price = priceFor(specialtyKey);
-    const commission = price * COMMISSION_RATE;
-    const providerNet = price - commission;
+    const base = priceFor(specialtyKey);
+    // النسبتين من config/global (اللي الأدمن بيحفظها): عمولة الفني + رسوم خدمة العميل.
+    const rate = await this.getCommissionRate();
+    const feeRate = await this.getCustomerFeeRate();
+    const t = orderTotals(base, rate, feeRate);
     const order = {
       clientId: client.uid,
       clientName: client.fullName || "",
@@ -235,10 +285,13 @@ const Store = {
       specialtyKey,
       notes: notes || "",
       statusKey: "statusPending",
-      price,
-      commissionRate: COMMISSION_RATE,
-      commissionAmount: commission,
-      providerNetAmount: providerNet,
+      price: t.total,
+      basePrice: t.base,
+      commissionRate: t.commissionRate,
+      commissionAmount: t.commission,
+      customerFeeRate: t.customerFeeRate,
+      customerFee: t.customerFee,
+      providerNetAmount: t.providerNet,
       distanceKm: distanceKm || null,
       paymentMethod: "pi",
       isPaid: false,
@@ -333,6 +386,16 @@ const Store = {
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   },
 
+  // ---------- التقييمات: محسوبة من الطلبات اللي عليها تقييم فعلي ----------
+  // مفيش حقل مجمّع على مستند الفني، فالمتوسط بيتحسب من الطلبات نفسها.
+  ratingStats(orders) {
+    const rated = (orders || []).filter(o => o && o.rating && Number(o.rating.stars) > 0);
+    const avg = rated.length
+      ? Math.round((rated.reduce((a, o) => a + Number(o.rating.stars), 0) / rated.length) * 10) / 10
+      : null;
+    return { avg, count: rated.length, reviews: rated };
+  },
+
   // نفس منطق updateStatus في التطبيق: تحديث الحالة + إشعار الطرف التاني
   async updateOrderStatus(orderId, statusKey, actorUid) {
     if (DEMO_MODE || !db()) {
@@ -366,7 +429,14 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update(fields);
+    // Payment is marked ONLY by the backend (Admin SDK) after it verifies payer, amount and order with Pi.
+    // The client never writes isPaid / piPaymentId / piTxid. Here we just wait until the backend has done it.
+    let paid = false;
+    for (let i = 0; i < 12 && !paid; i++) {
+      try { const d0 = await db().collection("orders").doc(orderId).get(); paid = !!(d0.data() || {}).isPaid; } catch (_) {}
+      if (!paid) await new Promise(r => setTimeout(r, 1500));
+    }
+    if (!paid) throw new Error("payment not confirmed yet");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
@@ -394,6 +464,20 @@ const Store = {
         createdAt: serverTimestamp(),
       });
     } catch (e) { /* الإشعار مش ضروري يوقف الحفظ */ }
+  },
+
+  // مسح الإشعارات من عند المستخدم: تعليم غير المقروء كمقروء فقط — مفيش أي حذف (القواعد بتمنع الحذف)
+  async markAllRead(userId) {
+    if (!userId) return 0;
+    if (DEMO_MODE || !db()) {
+      let c = 0;
+      this._demo.notifications.forEach(n => { if (n.userId === userId && !n.read) { n.read = true; c++; } });
+      return c;
+    }
+    const snap = await db().collection("notifications").where("userId", "==", userId).get();
+    const docs = snap.docs.filter(d => !d.data().read);
+    await Promise.all(docs.map(d => d.ref.update({ read: true })));
+    return docs.length;
   },
 
   async myNotifications(userId) {
@@ -447,9 +531,63 @@ const Store = {
     } catch (_) { return COMMISSION_RATE; }
   },
 
+  // رسوم خدمة العميل من config/global — افتراضي 0. النموذج ثنائي الجانب:
+  // عمولة على الفني (بتتخصم من سعره) + رسوم على العميل (بتتضاف على الإجمالي).
+  async getCustomerFeeRate() {
+    if (DEMO_MODE || !db()) return 0;
+    try {
+      const d = await db().collection("config").doc("global").get();
+      const r = d.exists ? d.data().customerFeeRate : null;
+      return (typeof r === "number" && r >= 0 && r <= 0.5) ? r : 0;
+    } catch (_) { return 0; }
+  },
+
   async setCommissionRate(rate) {
     if (typeof rate !== "number" || !(rate >= 0 && rate <= 0.5)) throw new Error("نسبة غير صالحة");
     if (DEMO_MODE || !db()) { this._demo.commissionRate = rate; return; }
     await db().collection("config").doc("global").set({ commissionRate: rate, updatedAt: serverTimestamp() }, { merge: true });
+  },
+
+  // ---------- أدوات لوحة الإدارة ----------
+  // قايمة كل الفنيين — بما فيهم غير الموثقين. للوحة الإدارة بس، عشان الأدمن يشوف الفني الجديد ويوثّقه.
+  // قايمة العملاء (listProviders) بتفضل على الموثّقين بس.
+  async allProviders() {
+    if (DEMO_MODE || !db()) return (this._demo.providers || []).slice();
+    try {
+      const snap = await db().collection("providers").get();
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    } catch (_) { return []; }
+  },
+
+  // قراءة مجموعة العملاء (مسموحة للأدمن في القواعد)
+  async allClients() {
+    if (DEMO_MODE || !db()) return [];
+    try {
+      const snap = await db().collection("clients").get();
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    } catch (_) { return []; }
+  },
+
+  // توثيق/إلغاء توثيق فني — الحقول دي هي الوحيدة اللي القواعد بتسمح للأدمن بكتابتها على الفني
+  async setProviderVerified(uid, verified, adminUid) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      verified: !!verified,
+      verificationStatus: verified ? "verified" : "pending",
+      verifiedAt: serverTimestamp(),
+      verifiedBy: adminUid || null,
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  // إيقاف/رفع إيقاف فني
+  async setProviderSuspended(uid, suspended) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      suspended: !!suspended,
+      updatedAt: serverTimestamp(),
+    });
   },
 };

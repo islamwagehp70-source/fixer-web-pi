@@ -69,24 +69,20 @@ const Store = {
     return d.exists ? d.data() : null;
   },
 
+  // القواعد الحية بتسمح لصاحب المستند بس يكتب clients/{uid}. الأدمن مش مالك، فالكتابة من هنا
+  // هترجع permission-denied. اتشالت بدل ما تبقى زرار بيفشل — القراءة لسه شغالة.
   async saveClientProfile(piUid, profile) {
     if (DEMO_MODE || !db()) { this._demo.profile = profile; return; }
-    await db().collection("clients").doc(piUid).set({
-      uid: piUid,
-      fullName: profile.fullName || "",
-      phone: profile.phone || "",
-      address: profile.address || "",
-      piUsername: profile.piUsername || "",
-      source: "piWeb",
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
+    throw new Error("كتابة بيانات عميل من لوحة الأدمن غير مسموحة في القواعد — التعديل بيتم من التطبيق نفسه");
   },
 
   // ---------- الطلبات — نفس حقول OrderRepository.createOrder ----------
   async createOrder({ client, providerId, providerName, specialtyKey, notes, distanceKm }) {
-    const price = priceFor(specialtyKey);
-    const commission = price * COMMISSION_RATE;
-    const providerNet = price - commission;
+    const base = priceFor(specialtyKey);
+    // النسبتين من config/global زي التطبيق بالظبط (مش ثابتة في الكود).
+    const rate = await this.getCommissionRate();
+    const feeRate = await this.getCustomerFeeRate();
+    const t = orderTotals(base, rate, feeRate);
     const order = {
       clientId: client.uid,
       clientName: client.fullName || "",
@@ -97,10 +93,13 @@ const Store = {
       specialtyKey,
       notes: notes || "",
       statusKey: "statusPending",
-      price,
-      commissionRate: COMMISSION_RATE,
-      commissionAmount: commission,
-      providerNetAmount: providerNet,
+      price: t.total,
+      basePrice: t.base,
+      commissionRate: t.commissionRate,
+      commissionAmount: t.commission,
+      customerFeeRate: t.customerFeeRate,
+      customerFee: t.customerFee,
+      providerNetAmount: t.providerNet,
       distanceKm: distanceKm || null,
       paymentMethod: "pi",
       isPaid: false,
@@ -115,9 +114,9 @@ const Store = {
       return order.id;
     }
 
-    const ref = await db().collection("orders").add({ ...order, createdAt: serverTimestamp() });
-    await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", ref.id);
-    return ref.id;
+    // إنشاء الطلب مسموح للعميل نفسه بس (clientId == request.auth.uid). الأدمن مش عميل،
+    // فالكتابة من هنا هترجع permission-denied — متعطلة بدل ما تفشل بصمت.
+    throw new Error("إنشاء طلب من لوحة الأدمن غير مسموح في القواعد — الطلبات بتتعمل من التطبيق");
   },
 
   async myOrders(clientUid) {
@@ -151,7 +150,8 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update({ statusKey });
+    // الأدمن مش طرف في الطلب، وتعديل الطلبات من الأدمن لسه مش في القواعد (بند مؤجل في v5).
+    throw new Error("تعديل حالة الطلب من لوحة الأدمن محتاج قاعدة v5 — متعطل حالياً");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
@@ -173,7 +173,9 @@ const Store = {
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update(fields);
+    // الدفع بيتسجل من الباك إند بس (Admin SDK) بعد ما يتأكد من Pi. الكلاينت ممنوع يكتب
+    // isPaid / piPaymentId / piTxid — القواعد بترفضها.
+    throw new Error("تسجيل الدفع من لوحة الأدمن ممنوع — الباك إند هو اللي بيسجله بعد التحقق من Pi");
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
@@ -254,9 +256,52 @@ const Store = {
     } catch (_) { return COMMISSION_RATE; }
   },
 
+  // رسوم خدمة العميل من config/global — افتراضي 0. النموذج ثنائي الجانب:
+  // عمولة على الفني (بتتخصم من سعره) + رسوم على العميل (بتتضاف على الإجمالي).
+  async getCustomerFeeRate() {
+    if (DEMO_MODE || !db()) return 0;
+    try {
+      const d = await db().collection("config").doc("global").get();
+      const r = d.exists ? d.data().customerFeeRate : null;
+      return (typeof r === "number" && r >= 0 && r <= 0.5) ? r : 0;
+    } catch (_) { return 0; }
+  },
+
   async setCommissionRate(rate) {
     if (typeof rate !== "number" || !(rate >= 0 && rate <= 0.5)) throw new Error("نسبة غير صالحة");
     if (DEMO_MODE || !db()) { this._demo.commissionRate = rate; return; }
     await db().collection("config").doc("global").set({ commissionRate: rate, updatedAt: serverTimestamp() }, { merge: true });
+  },
+
+  // قراءة مجموعة العملاء (مسموحة للأدمن في القواعد)
+  async allClients() {
+    if (DEMO_MODE || !db()) return [];
+    try {
+      const snap = await db().collection("clients").get();
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    } catch (_) { return []; }
+  },
+
+  // توثيق/إلغاء توثيق فني — الحقول دي هي الوحيدة اللي القواعد بتسمح للأدمن بكتابتها على الفني
+  async setProviderVerified(uid, verified, adminUid) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      verified: !!verified,
+      verificationStatus: verified ? "verified" : "pending",
+      verifiedAt: serverTimestamp(),
+      verifiedBy: adminUid || null,
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  // إيقاف/رفع إيقاف فني
+  async setProviderSuspended(uid, suspended) {
+    if (!uid) throw new Error("uid مطلوب");
+    if (DEMO_MODE || !db()) return;
+    await db().collection("providers").doc(uid).update({
+      suspended: !!suspended,
+      updatedAt: serverTimestamp(),
+    });
   },
 };

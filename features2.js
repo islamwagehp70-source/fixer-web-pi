@@ -339,17 +339,19 @@
   function renderProvider() {
     const s = document.getElementById("screen");
     if (!s) return;
+    // لازم قبل أي استخدام: كان معرّف تحت فكان بيضرب ReferenceError عند فتح الرئيسية للفني
+    const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
     s.innerHTML = `
       <div class="section-title">🛠️ ${t("لوحة الفني", "Provider dashboard")}</div>
       <div class="fx2-toggle">
         <div><b>${t("حالة الاتصال", "Availability")}</b><div style="color:#777;font-size:12px" id="fx2-onoff-lbl">${t("متاح لاستقبال طلبات", "Online, receiving jobs")}</div></div>
-        <button class="fx2-switch on" id="fx2-switch" aria-label="${t("تفعيل", "Toggle")}"></button>
+        <button class="fx2-switch" id="fx2-switch" aria-label="${t("تفعيل", "Toggle")}"></button>
       </div>
       <div class="fx2-stats">
         <div class="fx2-stat"><b id="fx2-st-new">${demoReqs.length}</b><span>${t("طلبات جديدة", "New requests")}</span></div>
         <div class="fx2-stat"><b id="fx2-acc-count">${accepted.length}</b><span>${t("طلباتي الجارية", "My active jobs")}</span></div>
-        <div class="fx2-stat"><b id="fx2-st-earn">142.5 π</b><span id="fx2-st-earn-l">${t("أرباح الأسبوع", "This week's earnings")}</span></div>
-        <div class="fx2-stat"><b id="fx2-st-rate">⭐ 4.8</b><span>${t("تقييمي", "My rating")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-earn">${isDemoP ? "142.5 π" : "—"}</b><span id="fx2-st-earn-l">${t("أرباح الأسبوع", "This week's earnings")}</span></div>
+        <div class="fx2-stat"><b id="fx2-st-rate">${isDemoP ? "⭐ 4.8" : "⭐ —"}</b><span>${t("تقييمي", "My rating")}</span></div>
       </div>
       <div class="fx2-home-cards">
         <button data-go="incoming"><span class="ci">📥</span>${t("الطلبات الواردة", "Incoming")}</button>
@@ -371,10 +373,38 @@
     verifCard(document.getElementById("fx2-verif"));
     if (window.Geo && Geo.providerCard) Geo.providerCard(document.getElementById("fx2-ploc"));
     const sw = document.getElementById("fx2-switch");
-    sw.onclick = () => {
-      sw.classList.toggle("on");
-      document.getElementById("fx2-onoff-lbl").textContent = sw.classList.contains("on")
+    const onLbl = document.getElementById("fx2-onoff-lbl");
+    // الحالة بتتقرأ من Firestore (providers/{uid}.isOnline) مش من شكل الزرار، عشان تفضل صح بعد التحديث
+    const paintOnline = on => {
+      sw.classList.toggle("on", !!on);
+      sw.setAttribute("aria-checked", on ? "true" : "false");
+      onLbl.textContent = on
         ? t("متاح لاستقبال طلبات", "Online, receiving jobs") : t("غير متاح حالياً", "Offline now");
+    };
+    // الافتراضي "متاح": الفني الجديد بيبدأ متاح، ولو الحقل مش موجود بنعتبره متاح (زي ما فلتر العميل بيشوفه)
+    let online = true;
+    paintOnline(online);
+    sw.disabled = true;
+    Store.getProvider(App.user && App.user.uid).then(p => {
+      online = !(p && p.isOnline === false);
+      paintOnline(online);
+    }).catch(() => { }).then(() => { sw.disabled = false; });
+    sw.onclick = async () => {
+      if (sw.disabled) return;
+      const next = !sw.classList.contains("on");
+      const prev = online;
+      sw.disabled = true;
+      paintOnline(next); // تغيير فوري، وبيترجع لو الحفظ فشل
+      try {
+        await Store.setProviderOnline(App.user && App.user.uid, next);
+        online = next;
+        toast(next ? t("بقيت متاح ✅", "You are online ✅") : t("بقيت غير متاح", "You are offline"), "ok");
+      } catch (e) {
+        paintOnline(prev);
+        toast(t("ما اتحفظتش: ", "Not saved: ") + (e.message || e), "err");
+      } finally {
+        sw.disabled = false;
+      }
     };
     const tabNewDemo = () => {
       body.innerHTML = demoReqs.length ? `<div style="background:#FFF6DD;border:1px solid #F8B020;color:#6b4a00;border-radius:12px;padding:8px 12px;font-size:12.5px;margin-bottom:10px">🧪 ${t("عرض تجريبي: الطلبات والمسافات دي أمثلة ثابتة، مش طلبات حقيقية.", "Demo: these requests and distances are fixed samples, not real requests.")}</div>` + demoReqs.map(r => `
@@ -406,28 +436,32 @@
     };
 
     // ---------- الوضع الحقيقي: طلبات الفني من Firestore (قراءة + تغيير الحالة بنفس دوال الطلبات الواردة) ----------
-    const isDemoP = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
     const puid = () => App.user && App.user.uid;
-    let realOrders = [], realErr = false;
+    let realOrders = [], realErr = false, providerAgg = null;
     const stars = o => (o && o.rating && Number(o.rating.stars) > 0) ? Number(o.rating.stars) : 0;
     const calcReal = () => {
       const pend = realOrders.filter(o => o.statusKey === "statusPending");
       const prog = realOrders.filter(o => o.statusKey === "statusInProgress");
       const paidDone = realOrders.filter(o => o.statusKey === "statusCompleted" && o.isPaid);
       const net = Math.round(paidDone.reduce((a, o) => a + (Number(o.providerNetAmount != null ? o.providerNetAmount : o.price) || 0), 0) * 100) / 100;
-      const rated = realOrders.filter(o => stars(o) > 0);
-      const avg = rated.length ? Math.round(rated.reduce((a, o) => a + stars(o), 0) / rated.length * 10) / 10 : null;
-      return { pend, prog, net, rated, avg };
+      const rs = Store.ratingStats(realOrders);
+      return { pend, prog, net, rated: rs.reviews, avg: rs.avg };
     };
     const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
     const updateStatsReal = () => {
       const c = calcReal();
       setTxt("fx2-st-new", c.pend.length); setTxt("fx2-acc-count", c.prog.length);
       setTxt("fx2-st-earn", c.net + " π"); setTxt("fx2-st-earn-l", t("صافي أرباحي (مدفوع)", "Net earnings (paid)"));
-      setTxt("fx2-st-rate", c.avg != null ? "⭐ " + c.avg : "⭐ —");
+      setTxt("fx2-st-rate", providerAgg && providerAgg.avg != null ? "⭐ " + providerAgg.avg : (c.avg != null ? "⭐ " + c.avg : "⭐ —"));
     };
     const loadReal = async () => {
       try { realOrders = await Store.providerOrders(puid()); realErr = false; } catch (_) { realOrders = []; realErr = true; }
+      // المتوسط الرسمي على مستند الفني (يكتبه الباك إند)، وبندور على الحساب المحلي لو لسه مفيش
+      try {
+        const pd = await Store.getProvider(puid());
+        providerAgg = pd && Number(pd.ratingCount) > 0 && pd.ratingAvg != null
+          ? { avg: pd.ratingAvg, count: Number(pd.ratingCount) } : null;
+      } catch (_) { providerAgg = null; }
       updateStatsReal();
     };
     const realCard = (o, btns) => {
@@ -479,7 +513,7 @@
       const net = r2(sum(paid, o => o.providerNetAmount));
       const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
       const rcalc = isDemoP ? null : calcReal();
-      const rating = isDemoP ? ((me && me.rating) || 4.5) : (rcalc.avg != null ? rcalc.avg : "—");
+      const rating = isDemoP ? ((me && me.rating) || 4.5) : (providerAgg && providerAgg.avg != null ? providerAgg.avg : (rcalc.avg != null ? rcalc.avg : "—"));
       const rated = isDemoP ? done.map((o, i) => ({ order: o, stars: (i % 2 === 0 ? 5 : 4) })) : rcalc.rated.map(o => ({ order: o, stars: stars(o) }));
       const vInfo = await Store.getProviderVerification(App.user && App.user.uid).catch(() => null);
       const vst = vInfo ? vInfo.status : "none";
@@ -647,7 +681,7 @@
       const sv = serviceByKey(b.dataset.key);
       const nm = sv ? t(sv.ar, sv.en) : b.dataset.key;
       if (!confirm(t("تحذف ", "Remove ") + nm + t(" من خدماتك؟", " from your services?"))) return;
-      await Store.removeMyService(uid, b.dataset.key);
+      await Store.removeMyService(uid, b.dataset.key, App.user);
       toast(t("اتحذفت ✅", "Removed ✅"), "ok");
       App.viewMyServices();
     });
@@ -670,7 +704,7 @@
       });
       document.getElementById("fx2-picker-add").onclick = async () => {
         if (!picked.size) { closeModal(); return; }
-        await Store.addMyServices(uid, Array.from(picked));
+        await Store.addMyServices(uid, Array.from(picked), App.user);
         closeModal();
         toast(t("اتضافت ✅", "Added ✅"), "ok");
         App.viewMyServices();
@@ -780,7 +814,21 @@
             const ord = Store._demo.orders.find(x => x.id === orderId);
             if (ord) ord.rating = rating;
           } else {
-            await db().collection("orders").doc(orderId).update({ rating });
+            // الباك إند هو اللي بيحسب متوسط تقييم الفني ويحفظه على مستند الفني (Admin SDK).
+            // لو مش متاح، التقييم يتسجل مباشرة في الطلب زي الأول بدل ما الطلب يفضل من غير تقييم.
+            let viaBackend = false;
+            try {
+              const u = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+              const idToken = u ? await u.getIdToken() : null;
+              if (idToken && typeof PI_BACKEND_URL === "string" && PI_BACKEND_URL) {
+                const res = await fetch(PI_BACKEND_URL + "/ratings/submit", {
+                  method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ idToken, orderId, stars, comment }),
+                });
+                viaBackend = res.ok;
+              }
+            } catch (_) { viaBackend = false; }
+            if (!viaBackend) await db().collection("orders").doc(orderId).update({ rating });
           }
           toast(t("شكراً! وصل تقييمك ✅", "Thanks! Rating received ✅"), "ok");
           App.viewOrderDetails(orderId);

@@ -280,6 +280,7 @@
     ["وضع تجريبي", "demo"],
     ["تقييماتي", "My ratings"],
     ["لسه مفيش تقييمات", "No ratings yet"],
+    ["من غير تقييم", "No ratings yet"],
     ["التقييمات دي تجريبية لحد ما تدفق التقييم الحقيقي يتفعل", "These ratings are mock until the real rating flow ships"],
     ["سجل الشغل", "Job history"],
     ["مدفوع ✓", "Paid ✓"],

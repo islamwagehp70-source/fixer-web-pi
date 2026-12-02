@@ -1,12 +1,12 @@
-// إعدادات Firebase للويب — من lib/firebase_options.dart في ريبو fixer-flutter-app (نفس مشروع fixer-83ee9)
+// إعدادات Firebase للويب — مشروع mainnet (fixer-mainnet)، نفس قيم env.js في التطبيق الأساسي.
+// دي مفاتيح عامة بتوصل للمتصفح أصلاً — مفيش أي سر هنا. الدخول إيميل/باسورد + مستند admins/{uid}.
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBU8AKz8EsPbj-pyulWH20Eied6_qoYL18",
-  appId: "1:575542427933:web:b72acf8f198a285b56e1f4",
-  messagingSenderId: "575542427933",
-  projectId: "fixer-83ee9",
-  authDomain: "fixer-83ee9.firebaseapp.com",
-  storageBucket: "fixer-83ee9.firebasestorage.app",
-  measurementId: "G-EE9YC83CR7"
+  apiKey: "AIzaSyBdmUtyKDgM16ZMR0GWgShp9I-c55WnG0o",
+  appId: "1:139651420873:web:2c585c7a4bda498fb4f318",
+  messagingSenderId: "139651420873",
+  projectId: "fixer-mainnet",
+  authDomain: "fixer-mainnet.firebaseapp.com",
+  storageBucket: "fixer-mainnet.firebasestorage.app"
 };
 
 // وضع التطوير المحلي: بدون Pi Browser وبدون Firestore (بيانات تجريبية في الذاكرة)

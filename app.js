@@ -301,7 +301,8 @@ const App = {
   async viewChats() {
     const s = document.getElementById("screen");
     const isProvChat = localStorage.getItem("fixer_role") === "provider";
-    s.innerHTML = `<div class="section-title">${isProvChat ? "الشات مع العملاء" : "الشات مع الفنيين"}</div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">${isProvChat ? "الشات مع العملاء" : "الشات مع الفنيين"}<button class="btn btn-ghost btn-sm" id="clr-notifs" type="button">🧹 مسح الإشعارات</button></div><div class="list" id="clist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    this.wireClearNotifications();
     const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
@@ -323,16 +324,25 @@ const App = {
   },
 
   // ---------- إنشاء طلب ----------
-  openOrderModal(provider, svc) {
-    const price = priceFor(svc.key);
-    const commission = price * COMMISSION_RATE;
+  async openOrderModal(provider, svc) {
+    const base = priceFor(svc.key);
+    // النسبتين من config/global — نفس اللي createOrder بيستخدمه، عشان اللي العميل يشوفه يساوي اللي بيتحفظ واللي بيتدفع
+    let rate = COMMISSION_RATE, feeRate = 0;
+    try {
+      const rates = await Promise.all([Store.getCommissionRate(), Store.getCustomerFeeRate()]);
+      rate = rates[0]; feeRate = rates[1];
+    } catch (_) {}
+    const tot = orderTotals(base, rate, feeRate);
+    const pct = v => Math.round(v * 10000) / 100;
     openModal(`
       <h3>طلب ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
       <div class="card" style="margin-bottom:14px">
         <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
-        <div class="summary-row"><span>سعر الخدمة</span><span>${price} π</span></div>
-        <div class="summary-row"><span>عمولة التطبيق (${COMMISSION_RATE * 100}%)</span><span>${commission} π</span></div>
-        <div class="summary-row total"><span>صافي الفني</span><span>${price - commission} π</span></div>
+        <div class="summary-row"><span>سعر الخدمة</span><span>${tot.base} π</span></div>
+        <div class="summary-row"><span>عمولة التطبيق (${pct(tot.commissionRate)}%)</span><span>${tot.commission} π</span></div>
+        ${tot.customerFee > 0 ? `<div class="summary-row"><span>رسوم خدمة (${pct(tot.customerFeeRate)}%)</span><span>${tot.customerFee} π</span></div>` : ""}
+        <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
+        <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
       <div class="field req">
         <label>العنوان بالتفصيل</label>
@@ -347,7 +357,7 @@ const App = {
         <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${price} π</button>
+        <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${tot.total} π</button>
         <button class="btn btn-ghost" id="o-just">اطلب بدون دفع دلوقتي</button>
         <button class="btn btn-danger" id="o-cancel">إلغاء</button>
       </div>`);
@@ -369,8 +379,18 @@ const App = {
       return orderId;
     };
 
+    // أي فشل في حفظ الطلب يظهر كرسالة بدل ما الزر يفضل من غير أي رد
+    const safeBuildOrder = async () => {
+      try { return await buildOrder(); }
+      catch (e) {
+        console.warn("createOrder failed:", e && (e.code || e.message));
+        toast("مش قادر أحفظ الطلب — " + ((e && (e.code || e.message)) || "خطأ غير معروف"), "err");
+        return null;
+      }
+    };
+
     document.getElementById("o-just").onclick = async () => {
-      const orderId = await buildOrder();
+      const orderId = await safeBuildOrder();
       if (!orderId) return;
       closeModal();
       toast("اتبعت الطلب للفني — هتدفع بـ Pi لما يخلص", "ok");
@@ -378,11 +398,11 @@ const App = {
     };
 
     document.getElementById("o-pay").onclick = async () => {
-      const orderId = await buildOrder();
+      const orderId = await safeBuildOrder();
       if (!orderId) return;
       try {
         const pay = await PiAuth.createPayment(
-          { amount: price, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
+          { amount: tot.total, memo: `FIXER — ${svc.ar}`, metadata: { orderId, service: svc.key, source: "fixer_web_pi" } },
           {}
         );
         await Store.markPaid(orderId, pay.paymentId, pay.txid, this.user.uid);
@@ -590,9 +610,29 @@ const App = {
   },
 
   // ---------- الإشعارات ----------
+  // زر مسح الإشعارات: يعلّم إشعارات المستخدم كمقروءة (بدون حذف) ويحدّث الشارة فورًا
+  wireClearNotifications(afterClear) {
+    const btn = document.getElementById("clr-notifs");
+    if (!btn) return;
+    btn.onclick = async (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      btn.disabled = true;
+      try {
+        const n = await Store.markAllRead(this.user.uid);
+        toast(n > 0 ? `تم مسح ${n} إشعار ✅` : "مفيش إشعارات جديدة تمسحها", "ok");
+      } catch (err) {
+        toast("مش قادر أمسح الإشعارات دلوقتي", "err");
+      }
+      btn.disabled = false;
+      try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
+      if (typeof afterClear === "function") afterClear();
+    };
+  },
+
   async viewNotifications() {
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">الإشعارات</div><div class="list" id="nlist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">الإشعارات<button class="btn btn-ghost btn-sm" id="clr-notifs" type="button">🧹 مسح الإشعارات</button></div><div class="list" id="nlist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    this.wireClearNotifications(() => this.viewNotifications());
     const notifs = await Store.myNotifications(this.user.uid);
     const list = document.getElementById("nlist");
     if (!notifs.length) { list.innerHTML = `<div class="empty-state">مفيش إشعارات</div>`; return; }
@@ -630,6 +670,8 @@ const App = {
       </div>`;
     document.getElementById("p-switch-role").onclick = () => {
       localStorage.removeItem("fixer_role");
+      // من غير مسح الـ hash الشاشة القديمة (#/profile) بتفضل وتفتح تاني بعد الدخول الجديد
+      try { location.hash = ""; } catch (_) { }
       location.reload();
     };
     const photoInput = document.getElementById("p-photo-input");
