@@ -138,6 +138,7 @@
       ["commission", "٪ " + t("العمولة", "Commission")],
       ["complaints", "⚠️ " + t("الشكاوى", "Complaints")],
       ["services", "🛠️ " + t("الخدمات", "Services")],
+      ["suggestions", "📥 " + t("خدمات مقترحة", "Suggested services")],
       ["reports", "📈 " + t("التقارير", "Reports")],
       ["notifications", "🔔 " + t("الإشعارات", "Notifications")],
       ["settings", "⚙️ " + t("الإعدادات", "Settings")],
@@ -180,6 +181,7 @@
         commission: () => this.secCommission(body),
         complaints: () => this.secComplaints(body),
         services: () => this.secServices(body),
+        suggestions: () => this.secSuggestions(body),
         reports: () => this.secReports(body),
         notifications: () => this.secNotifications(body),
         settings: () => this.secSettings(body),
@@ -429,7 +431,7 @@
         ${typeof USE_FLAT_PRICE !== "undefined" && USE_FLAT_PRICE ? `<div class="adm-note">${t("وضع السعر الموحد شغال: كل الخدمات", "Flat price mode is on: every service")} ${FLAT_PRICE_PI}π. ${t("الأسعار الأصلية محفوظة في الكتالوج.", "Original prices are kept in the catalog.")}</div>` : ""}
         <div class="adm-card" style="overflow-x:auto"><table class="adm-table">
           <tr><th></th><th>${t("الخدمة", "Service")}</th><th>${t("السعر", "Price")}</th><th>${t("العمولة", "Fee")}</th><th>${t("صافي الفني", "Net")}</th></tr>
-          ${SERVICE_CATALOG.map(s => `<tr>
+          ${allServices().map(s => `<tr>
             <td>${icon(s.key)}</td>
             <td><b>${t(s.ar, s.en)}</b><div class="adm-muted">${s.key}</div></td>
             <td><b style="color:var(--gold)">${s.basePrice} π</b></td>
@@ -437,6 +439,65 @@
             <td>${Math.round(s.basePrice * (1 - rate) * 100) / 100} π</td>
           </tr>`).join("")}
         </table></div>`;
+    },
+
+    // ---------- الخدمات المقترحة (من الفنيين والعملاء) ----------
+    async secSuggestions(body) {
+      let list = [];
+      try { list = await Store.listServiceSuggestions("pending"); } catch (e) { list = []; }
+      if (!list.length) {
+        body.innerHTML = `<div class="adm-empty">${t("مفيش اقتراحات مستنية المراجعة", "No suggestions waiting for review")}</div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div class="adm-note">${t("راجع الاقتراح، عدّل لو محتاج، وبعدين وافق. الموافقة بتنشر الخدمة في كتالوج التطبيق وتضيفها لخدمات الفني اللي اقترحها.", "Review it, edit if needed, then approve. Approving publishes the service to the app catalog and adds it to the suggesting technician's services.")}</div>
+        ${list.map(sg => `
+        <div class="adm-card" data-id="${escH(sg.id)}">
+          <div class="adm-row">
+            <b>${escH(sg.ar || sg.name || "—")}</b>
+            <span class="adm-badge ${sg.role === "technician" ? "warn" : ""}">${sg.role === "technician" ? t("فني", "Technician") : t("عميل", "Client")}</span>
+          </div>
+          <div class="adm-muted">${escH(sg.username || sg.suggestedBy || "")} · ${fmtD(sg.createdAt)}</div>
+          <div class="adm-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <label class="adm-muted">${t("بالعربي", "Arabic")}<input class="adm-input sg-ar" style="width:100%" value="${escH(sg.ar || sg.name || "")}"></label>
+            <label class="adm-muted">${t("بالإنجليزي", "English")}<input class="adm-input sg-en" style="width:100%" value="${escH(sg.en || "")}"></label>
+            <label class="adm-muted">${t("أيقونة", "Icon")}<input class="adm-input sg-icon" style="width:100%" maxlength="4" value="${escH(sg.icon || "🛠️")}"></label>
+            <label class="adm-muted">${t("السعر (π)", "Price (π)")}<input class="adm-input sg-price" type="number" min="1" step="1" style="width:100%" value="${escH(sg.basePrice || (typeof FLAT_PRICE_PI !== "undefined" ? FLAT_PRICE_PI : 0))}"></label>
+          </div>
+          ${sg.description ? `<div class="adm-muted" style="margin-top:8px">${escH(sg.description)}</div>` : ""}
+          <div class="adm-row" style="margin-top:10px;gap:8px">
+            <button class="adm-btn navy sg-approve">✅ ${t("موافقة ونشر", "Approve & publish")}</button>
+            <button class="adm-btn danger sg-reject">✖ ${t("رفض", "Reject")}</button>
+          </div>
+        </div>`).join("")}`;
+      body.querySelectorAll(".adm-card[data-id]").forEach(card => {
+        const id = card.dataset.id;
+        const sg = list.find(x => x.id === id) || {};
+        const val = sel => { const el = card.querySelector(sel); return el ? el.value.trim() : ""; };
+        const appr = card.querySelector(".sg-approve");
+        if (appr) appr.onclick = async () => {
+          const ar = val(".sg-ar"), en = val(".sg-en"), icon = val(".sg-icon") || "🛠️", price = Number(val(".sg-price"));
+          if (!ar) return toast(t("اسم الخدمة بالعربي مطلوب", "Arabic name is required"), "err");
+          if (!(price > 0)) return toast(t("السعر لازم يكون أكبر من صفر", "Price must be above zero"), "err");
+          appr.disabled = true;
+          const res = await Store.approveServiceSuggestion(id, {
+            ar, en: en || ar, icon, basePrice: price, description: sg.description || "",
+            suggestedBy: sg.suggestedBy || null, approvedBy: (App.user && App.user.uid) || null,
+          });
+          appr.disabled = false;
+          if (res && res.ok) { toast(t("اتنشرت الخدمة ✅", "Service published ✅"), "ok"); this.renderSection(); }
+          else toast(t("فشل النشر — الصلاحيات لسه مش مفعّلة", "Publish failed — permissions are not enabled yet"), "err");
+        };
+        const rej = card.querySelector(".sg-reject");
+        if (rej) rej.onclick = async () => {
+          if (!confirm(t("ترفض الاقتراح ده؟", "Reject this suggestion?"))) return;
+          rej.disabled = true;
+          const res = await Store.rejectServiceSuggestion(id);
+          rej.disabled = false;
+          if (res && res.ok) { toast(t("اترفض", "Rejected"), "ok"); this.renderSection(); }
+          else toast(t("فشل الرفض — الصلاحيات لسه مش مفعّلة", "Reject failed — permissions are not enabled yet"), "err");
+        };
+      });
     },
 
     async secReports(body) {
