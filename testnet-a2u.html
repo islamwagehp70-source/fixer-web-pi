@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Fixer — اختبار Testnet (A2U)</title>
+<style>
+  :root { --ink:#101828; --muted:#475467; --line:#e4e7ec; --warn:#b42318; --ok:#027a48; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background:#f7f8fa; color:var(--ink); }
+  .warn { background:var(--warn); color:#fff; text-align:center; font-weight:700; padding:10px 12px; font-size:14px; line-height:1.5; }
+  main { max-width:520px; margin:0 auto; padding:18px 16px 40px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  p.lead { margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.7; }
+  button { width:100%; border:0; border-radius:10px; padding:14px; font-size:16px; font-weight:700; cursor:pointer; margin-top:10px; }
+  button.primary { background:#6d28d9; color:#fff; }
+  button.primary:disabled { background:#c7c9d1; cursor:not-allowed; }
+  .who { font-size:14px; color:var(--muted); margin:10px 0 0; }
+  .out { margin-top:16px; font-size:14px; line-height:1.8; }
+  .out .ok { color:var(--ok); font-weight:700; }
+  .out .bad { color:var(--warn); font-weight:700; }
+  .kv { margin-top:8px; background:#f9fafb; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; word-break:break-all; }
+  .kv b { display:inline-block; min-width:96px; }
+</style>
+</head>
+<body>
+<div class="warn">TESTNET ONLY — صفحة اختبار منفصلة عن التطبيق. مفيش Pi حقيقي، كله Test-Pi.</div>
+<main>
+  <div class="card">
+    <h1>استلام Test-Pi</h1>
+    <p class="lead">افتح الصفحة من Pi Browser، سجل الدخول بـ Pi، وبعدها اضغط زر الاستلام. بتستلم مبلغ صغير جداً من محفظة تطبيق التيستنت لمحفظتك انت.</p>
+    <button id="login" class="primary">تسجيل الدخول بـ Pi</button>
+    <button id="claim" class="primary" hidden>استلم Test-Pi</button>
+    <p class="who" id="who"></p>
+    <div class="out" id="out"></div>
+  </div>
+</main>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script src="testnet-a2u.js?v=1"></script>
+</body>
+</html>
