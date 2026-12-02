@@ -487,7 +487,7 @@
     const realCard = (o, btns) => {
       const sv = serviceByKey(o.specialtyKey);
       return `<div class="fx2-req" data-id="${escH(o.id)}"><div class="fx2-req-top"><span class="fx2-req-svc">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey || "")} — ${escH(o.clientName || t("عميل", "Client"))}</span><span class="fx2-req-price">${escH(String(o.providerNetAmount != null ? o.providerNetAmount : o.price))} π</span></div>
-        <div class="fx2-req-meta">${o.clientAddress ? "📍 " + escH(o.clientAddress) + " · " : ""}${o.notes ? escH(o.notes) : ""}</div>
+        <div class="fx2-req-meta">${o.clientAddress ? "📍 " + escH(o.clientAddress) + " · " : ""}${o.notes ? escH(o.notes) : ""}${App.photoThumb(o)}</div>
         <div class="fx2-req-actions">${btns}</div></div>`;
     };
     const bindReal = (rerender) => body.querySelectorAll("[data-ract]").forEach(b => b.onclick = async () => {
@@ -1029,5 +1029,60 @@
       const host = sw.closest(".card");
       host.parentNode.insertBefore(card, host);
     } catch (_) {}
+  };
+})();
+
+
+// ---------- المرحلة 2: صورة المشكلة + إعادة حجز نفس الفني ----------
+(function () {
+  const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+  const okSrc = s => typeof s === "string" && s.indexOf("data:image/jpeg;base64,") === 0;
+  // تصغير الصورة: أطول ضلع 800px، JPEG، لحد ~180KB. بتتخزن جوه الطلب نفسه (من غير أي خدمة تخزين مدفوعة)
+  App.compressPhoto = function (file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let scale = Math.min(1, 800 / Math.max(img.width, img.height)), q = 0.7, out = "";
+          for (let i = 0; i < 5; i++) {
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            out = cv.toDataURL("image/jpeg", q);
+            if (out.length <= 180000) return resolve(out);
+            scale *= 0.8; q = Math.max(0.5, q - 0.05);
+          }
+          out.length <= 250000 ? resolve(out) : reject(new Error("too_big"));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  };
+  App.photoThumb = function (o, inline) {
+    if (!o || !okSrc(o.problemPhoto)) return "";
+    return `<span style="display:${inline ? "inline" : "block"};margin:6px 0"><img class="fx-prob-img" src="${o.problemPhoto}" alt="${t("صورة المشكلة", "Problem photo")}" style="width:${inline ? 120 : 96}px;height:${inline ? 90 : 72}px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid rgba(128,128,128,.35)"></span>`;
+  };
+  document.addEventListener("click", e => {
+    const im = e.target && e.target.closest && e.target.closest(".fx-prob-img");
+    if (!im) return;
+    e.stopPropagation();
+    openModal(`<h3>📷 ${t("صورة المشكلة", "Problem photo")}</h3><img src="${im.getAttribute("src")}" alt="" style="width:100%;border-radius:12px;display:block"><div class="modal-actions" style="margin-top:12px"><button class="btn btn-ghost" id="fx-prob-x" type="button">${t("إغلاق", "Close")}</button></div>`);
+    const x = document.getElementById("fx-prob-x"); if (x) x.onclick = closeModal;
+  }, true);
+
+  // إعادة الحجز: للعميل صاحب الطلب بس، بعد ما الطلب يخلص أو يتلغي. بتفتح نافذة الطلب العادية (نفس السعر والعمولة والضمان) والعميل بيأكد منها.
+  App.canRebook = function (o) {
+    return !!(o && App.user && !App.user.visitor && o.clientId === App.user.uid && o.providerId && (o.statusKey === "statusCompleted" || o.statusKey === "statusCancelled") && serviceByKey(o.specialtyKey));
+  };
+  App.rebook = async function (o) {
+    if (!App.canRebook(o)) return;
+    const p = await Store.getProvider(o.providerId);
+    if (!p || p.verified !== true || p.suspended === true) { toast(t("الفني ده مش متاح للحجز دلوقتي", "This technician is not available right now"), "err"); return; }
+    if (Array.isArray(p.specialties) && p.specialties.length && !p.specialties.includes(o.specialtyKey)) { toast(t("الفني ده مبقاش بيقدّم الخدمة دي", "This technician no longer offers this service"), "err"); return; }
+    App.openOrderModal(Object.assign({ uid: o.providerId }, p), serviceByKey(o.specialtyKey));
   };
 })();

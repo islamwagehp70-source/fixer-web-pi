@@ -413,7 +413,7 @@ const Store = {
   },
 
   // ---------- الطلبات — نفس حقول OrderRepository.createOrder ----------
-  async createOrder({ client, providerId, providerName, specialtyKey, notes, distanceKm }) {
+  async createOrder({ client, providerId, providerName, specialtyKey, notes, distanceKm, problemPhoto }) {
     const base = priceFor(specialtyKey);
     // النسبتين من config/global (اللي الأدمن بيحفظها): عمولة الفني + رسوم خدمة العميل.
     const rate = await this.getCommissionRate();
@@ -443,7 +443,10 @@ const Store = {
       createdAt: new Date().toISOString(),
     };
 
+    this.lastPhotoSkipped = false;
+    const okPhoto = typeof problemPhoto === "string" && problemPhoto.indexOf("data:image/jpeg;base64,") === 0 && problemPhoto.length <= 250000;
     if (DEMO_MODE || !db()) {
+      if (okPhoto) order.problemPhoto = problemPhoto;
       order.id = "demo-order-" + (this._demo.seq++);
       this._demo.orders.unshift(order);
       await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", order.id);
@@ -451,7 +454,16 @@ const Store = {
       return order.id;
     }
 
-    const ref = await db().collection("orders").add({ ...order, createdAt: serverTimestamp() });
+    let ref;
+    try {
+      ref = await db().collection("orders").add(okPhoto ? { ...order, problemPhoto, createdAt: serverTimestamp() } : { ...order, createdAt: serverTimestamp() });
+    } catch (e) {
+      // لو قواعد Firestore لسه ما اتفعّلتش لحقل الصورة: الطلب يتبعت من غير صورة والعميل يتقاله صراحة
+      if (okPhoto && e && e.code === "permission-denied") {
+        this.lastPhotoSkipped = true;
+        ref = await db().collection("orders").add({ ...order, createdAt: serverTimestamp() });
+      } else throw e;
+    }
     await this.notify(providerId, STR.newOrder, STR.reviewOrder, "newOrder", ref.id);
     await this.sendWelcome(ref.id, order.clientId, providerId);
     return ref.id;
