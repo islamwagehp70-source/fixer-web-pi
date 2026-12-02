@@ -262,7 +262,7 @@ const App = {
   async viewProviders(specialtyKey) {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div>${guaranteeHTML()}<div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
 
     const all = await Store.listProviders(specialtyKey);
     const list = document.getElementById("plist");
@@ -283,7 +283,7 @@ const App = {
       <div class="card provider-card" data-i="${i}">
         <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
         <div class="info">
-          <div class="name">${esc(p.fullName || p.companyName || "فني")}</div>
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vbadge" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}" style="display:inline-block;font-size:11px;font-weight:700;background:#E7F6EC;color:#1d7a3a;border:1px solid #B5E3C5;border-radius:999px;padding:1px 8px;margin-inline-start:4px">✅ ${tr("فني موثّق", "Verified")}</span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
             ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}
@@ -344,6 +344,7 @@ const App = {
         <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
         <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
+      ${guaranteeHTML()}
       <div class="field req">
         <label>العنوان بالتفصيل</label>
         <input id="o-address" placeholder="الشارع، العمارة، الدور…" value="${esc(this.user.address || "")}">
@@ -356,6 +357,12 @@ const App = {
         <label>ملاحظات للفني (اختياري)</label>
         <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
       </div>
+      <div class="field">
+        <label>📷 صورة المشكلة (اختياري)</label>
+        <input type="file" id="o-photo" accept="image/*">
+        <div id="o-photo-prev" style="margin-top:8px"></div>
+        <small style="opacity:.75;line-height:1.6">الصورة بتتصغّر وبتظهر للفني بتاع الطلب بس، عشان يجي مجهّز.</small>
+      </div>
       <div class="modal-actions">
         <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${tot.total} π</button>
         <button class="btn btn-ghost" id="o-just">اطلب بدون دفع دلوقتي</button>
@@ -363,6 +370,19 @@ const App = {
       </div>`);
 
     document.getElementById("o-cancel").onclick = closeModal;
+    let problemPhoto = null;
+    const photoIn = document.getElementById("o-photo"), photoPrev = document.getElementById("o-photo-prev");
+    if (photoIn) photoIn.onchange = async () => {
+      const f = photoIn.files && photoIn.files[0];
+      problemPhoto = null; photoPrev.innerHTML = "";
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { toast("اختار صورة بس", "err"); photoIn.value = ""; return; }
+      try {
+        problemPhoto = await App.compressPhoto(f);
+        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">شيل الصورة</button>`;
+        document.getElementById("o-photo-x").onclick = () => { problemPhoto = null; photoPrev.innerHTML = ""; photoIn.value = ""; };
+      } catch (e) { toast("ما قدرتش أجهّز الصورة. جرّب صورة تانية.", "err"); photoIn.value = ""; }
+    };
     const buildOrder = async () => {
       const address = document.getElementById("o-address").value.trim();
       const phone = document.getElementById("o-phone").value.trim();
@@ -375,7 +395,9 @@ const App = {
         providerName: provider.fullName || provider.companyName || "",
         specialtyKey: svc.key,
         notes: document.getElementById("o-notes").value.trim(),
+        problemPhoto,
       });
+      if (problemPhoto && Store.lastPhotoSkipped) toast("الطلب اتبعت من غير الصورة: رفع الصور لسه مش مفعّل على السيرفر", "err");
       return orderId;
     };
 
@@ -442,11 +464,12 @@ const App = {
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
-          <button class="btn btn-ghost btn-sm">التفاصيل</button>
+          <span>${App.canRebook(o) ? `<button class="btn btn-gold btn-sm" data-rebook="${esc(o.id)}">🔁 احجز نفس الفني</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
         </div>
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
+    list.querySelectorAll("[data-rebook]").forEach(b => b.onclick = e => { e.stopPropagation(); App.rebook(orders.find(x => x.id === b.dataset.rebook)); });
     this.wirePeerBadges(list, true);
   },
 
@@ -526,6 +549,7 @@ const App = {
           ${esc(o.clientAddress || "")}<br>
           تليفون العميل: <bdi>${esc(o.clientPhone || "")}</bdi><br>
           ${o.notes ? "ملاحظات: " + esc(o.notes) + "<br>" : ""}
+          ${App.photoThumb(o)}
           ${fmtDate(o.createdAt)}
           · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
         </div>
@@ -569,11 +593,13 @@ const App = {
         <div class="summary-row"><span>العنوان</span><span>${esc(o.clientAddress || "")}</span></div>
         <div class="summary-row"><span>التليفون</span><span>${esc(o.clientPhone || "")}</span></div>
         ${o.notes ? `<div class="summary-row"><span>ملاحظات</span><span>${esc(o.notes)}</span></div>` : ""}
+        ${o.problemPhoto ? `<div class="summary-row" style="align-items:flex-start"><span>📷 صورة المشكلة</span><span>${App.photoThumb(o, true)}</span></div>` : ""}
         <div class="summary-row"><span>التاريخ</span><span>${fmtDate(o.createdAt)}</span></div>
         <div class="summary-row"><span>السعر</span><span>${o.price} π</span></div>
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
         <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
       </div>
+      <div style="margin-top:12px">${guaranteeHTML()}</div>
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">
@@ -586,8 +612,11 @@ const App = {
       <div class="modal-actions" style="margin-top:16px">
         ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
         ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
+        ${App.canRebook(o) ? `<button class="btn btn-gold" id="d-rebook">🔁 احجز نفس الفني تاني</button>` : ""}
       </div>`;
 
+    const rbBtn = document.getElementById("d-rebook");
+    if (rbBtn) rbBtn.onclick = () => App.rebook(o);
     const payBtn = document.getElementById("d-pay");
     if (payBtn) payBtn.onclick = async () => {
       try {
