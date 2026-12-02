@@ -440,7 +440,7 @@ const App = {
         await Store.markPaid(orderId, pay.paymentId, pay.txid, this.user.uid);
         await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
         closeModal();
-        toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+        toast(tr("تم الدفع بـ Pi بنجاح ✅", "Paid with Pi ✅"), "ok");
       } catch (e) {
         if (e && e.cancelled) toast("الدفع اتلغى — الطلب محفوظ وتقدر تدفع بعدين", "err");
         else if (!PiAuth.available) toast("الدفع بـ Pi بيشتغل من جوه Pi Browser — الطلب اتحفظ", "err");
@@ -487,6 +487,7 @@ const App = {
 
   // دفع طلب اتحفظ من غير دفع (ملاحظة 3): من شاشة طلباتي
   async payOrderById(orderId) {
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     const o = await Store.getOrder(orderId);
     if (!o || o.isPaid) return;
     const svc = serviceByKey(o.specialtyKey);
@@ -497,9 +498,9 @@ const App = {
       await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", o.id);
       toast("تم الدفع بـ Pi بنجاح ✅", "ok");
     } catch (e) {
-      if (e && e.cancelled) toast("الدفع اتلغى — الطلب لسه محفوظ", "err");
-      else if (!PiAuth.available) toast("الدفع بـ Pi بيشتغل من جوه Pi Browser", "err");
-      else toast("حصل خطأ في الدفع — جرب تاني", "err");
+      if (e && e.cancelled) toast(tr("الدفع اتلغى — الطلب لسه محفوظ", "Payment cancelled — your order is saved"), "err");
+      else if (!PiAuth.available) toast(tr("الدفع بـ Pi بيشتغل من جوه Pi Browser", "Pi payments only work inside Pi Browser"), "err");
+      else toast(tr("حصل خطأ في الدفع — جرب تاني", "Payment failed — try again"), "err");
     }
     try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
     if (document.getElementById("olist")) this.viewOrders(); else this.viewOrderDetails(orderId);
