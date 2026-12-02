@@ -125,6 +125,7 @@
           not_found: "مسار الاختبار مقفول على السيرفر (TESTNET_A2U_ENABLED مش متظبط).",
           testnet_a2u_not_configured: "مفاتيح التيستنت مش متظبطة على السيرفر.",
           pi_backend_not_installed: "مكتبة pi-backend لسه مش متثبتة على السيرفر.",
+          testnet_a2u_sdk_init_failed: "السيرفر مش قادر يهيئ مكتبة Pi. غالباً seed المحفظة غلط.",
           ledger_not_configured: "السيرفر مش متظبط على قاعدة البيانات.",
           already_paid: "الحساب ده استلم قبل كده.",
           payment_in_progress: "فيه عملية شغالة بالفعل لنفس الحساب، استنى شوية.",
