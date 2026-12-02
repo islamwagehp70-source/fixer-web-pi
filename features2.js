@@ -12,7 +12,7 @@
   .fx2-splash .fx2-lang { position: absolute; top: 16px; right: 16px; left: auto; background: none;
     border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
     font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
-  .fx2-splash .fx2-hero { width: auto; max-width: min(74vw, 320px); max-height: 34svh; object-fit: contain; }
+  .fx2-splash .fx2-hero { width: auto; max-width: min(90vw, 420px); max-height: 44svh; object-fit: contain; }
   .fx2-splash .fx2-logo { width: 72px; height: 72px; padding: 0; background: transparent; border-radius: 0;
     border: 0; box-shadow: none; }
   .fx2-splash .fx2-word { color: #002048; font-size: 25px; font-weight: 800; letter-spacing: .3px; margin-top: 4px; }

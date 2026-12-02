@@ -306,13 +306,17 @@ const App = {
     const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
-    list.innerHTML = orders.map(o => {
+    let unreadSet = new Set();
+    try { unreadSet = new Set((await Store.myNotifications(this.user.uid)).filter(n => n.type === "chat" && !n.read && n.orderId).map(n => n.orderId)); } catch (_) {}
+    const sorted = orders.map((o, i) => ({ o, i })).sort((a, b) => (unreadSet.has(b.o.id) - unreadSet.has(a.o.id)) || (a.i - b.i)).map(x => x.o);
+    list.innerHTML = sorted.map(o => {
       const svc = serviceByKey(o.specialtyKey);
       const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      const isNew = unreadSet.has(o.id);
       return `
-      <div class="card order-card" data-id="${o.id}">
+      <div class="card order-card${isNew ? " fx-unread" : ""}" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, !isProvChat)} ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
+          <div class="order-title">${isNew ? `<span class="fx-red-dot" aria-label="New"></span>` : ""}<span class="fx-svc-chip">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)}</span> ${this.peerBadge(o, !isProvChat)} ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">${esc(o.clientAddress || "")}</div>
@@ -665,9 +669,10 @@ const App = {
     const notifs = await Store.myNotifications(this.user.uid);
     const list = document.getElementById("nlist");
     if (!notifs.length) { list.innerHTML = `<div class="empty-state">مفيش إشعارات</div>`; return; }
-    list.innerHTML = notifs.map(n => `
+    const orderedN = notifs.map((n, i) => ({ n, i })).sort((a, b) => ((!b.n.read) - (!a.n.read)) || (a.i - b.i)).map(x => x.n);
+    list.innerHTML = orderedN.map(n => `
       <div class="card notif-card ${n.read ? "" : "unread"}">
-        <div class="n-title">${esc(n.title || "")}</div>
+        <div class="n-title">${n.read ? "" : `<span class="fx-red-dot" aria-label="New"></span>`}${esc(n.title || "")}</div>
         <div class="n-body">${esc(n.body || "")} · ${fmtDate(n.createdAt)}</div>
       </div>`).join("");
   },
@@ -688,10 +693,11 @@ const App = {
         </div>
         <input type="file" id="p-photo-input" accept="image/*" hidden>
         <div class="field"><label>اسم المستخدم في Pi</label><input value="@${esc(u.username || "")}" disabled dir="ltr" style="text-align:left"></div>
-        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
-        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
-        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
-        <button class="btn btn-pi" id="p-save">حفظ</button>
+        <div class="fx-pd-head"><button class="btn btn-ghost btn-sm" id="p-edit" type="button">✏️ تعديل</button></div>
+        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}" disabled></div>
+        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}" disabled></div>
+        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}" disabled></div>
+        <button class="btn btn-pi" id="p-save" style="display:none">حفظ</button>
       </div>
       <div class="card" style="margin-top:12px">
         <div class="field"><label>نوع الحساب</label><input value="${(localStorage.getItem("fixer_lang") || "ar") === "ar" ? (localStorage.getItem("fixer_role") === "provider" ? "مقدم خدمة 🧰" : "عميل 👤") : (localStorage.getItem("fixer_role") === "provider" ? "Provider 🧰" : "Client 👤")}" disabled></div>
@@ -726,12 +732,21 @@ const App = {
       };
       rd.readAsDataURL(f);
     };
+    document.getElementById("p-edit").onclick = () => {
+      ["p-name", "p-phone", "p-address"].forEach(id => { document.getElementById(id).disabled = false; });
+      document.getElementById("p-save").style.display = "";
+      document.getElementById("p-edit").style.display = "none";
+      document.getElementById("p-name").focus();
+    };
     document.getElementById("p-save").onclick = async () => {
       u.fullName = document.getElementById("p-name").value.trim();
       u.phone = document.getElementById("p-phone").value.trim();
       u.address = document.getElementById("p-address").value.trim();
       await Store.saveClientProfile(u.uid, u);
       toast("اتحفظ ✅", "ok");
+      ["p-name", "p-phone", "p-address"].forEach(id => { document.getElementById(id).disabled = true; });
+      document.getElementById("p-save").style.display = "none";
+      document.getElementById("p-edit").style.display = "";
     };
   },
 };
@@ -772,12 +787,18 @@ function fmtDate(v) {
     return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
   } catch { return ""; }
 }
+let _toastTimer = null;
 function toast(msg, kind) {
   const t = document.getElementById("toast");
-  t.textContent = msg;
+  t.textContent = "";
+  const sp = document.createElement("span"); sp.className = "toast-msg"; sp.textContent = msg;
+  const x = document.createElement("button"); x.type = "button"; x.className = "toast-x"; x.setAttribute("aria-label", "Close"); x.textContent = "\u2715";
+  x.onclick = () => { t.classList.add("hidden"); clearTimeout(_toastTimer); };
+  t.append(sp, x);
   t.className = kind || "";
   t.classList.remove("hidden");
-  setTimeout(() => t.classList.add("hidden"), 3200);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.add("hidden"), 6000);
 }
 function openModal(html) {
   document.getElementById("modal").innerHTML = html;

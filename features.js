@@ -25,7 +25,7 @@
   }
 
   function openUrgentModal() {
-    const opts = SERVICE_CATALOG.filter(s => s.isLive)
+    const opts = `<option value="" selected disabled>${t("اختر الخدمة", "Choose the service")}</option>` + SERVICE_CATALOG.filter(s => s.isLive)
       .map(s => `<option value="${s.key}">${s.icon} ${t(s.ar, s.en)}</option>`).join("");
     openModal(`
       <h3>🚨 ${t("استغاثة عاجلة", "Urgent help")}</h3>
@@ -43,6 +43,7 @@
       const address = document.getElementById("fx-u-address").value.trim();
       const phone = document.getElementById("fx-u-phone").value.trim();
       if (!address || !phone) { toast(t("اكتب العنوان ورقم التليفون", "Enter the address and phone number"), "err"); return; }
+      if (!key) { toast(t("اختر الخدمة الأول", "Choose the service first"), "err"); return; }
       const svc = serviceByKey(key);
       const providers = await Store.listProviders(key);
       const p = providers.find(x => x.isOnline) || providers[0];

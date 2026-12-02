@@ -167,3 +167,44 @@
 }
 /* visitor "Sign in" tab had no icon, so its label sat at the top of the bar */
 #main-nav button[data-r="login"]::before { content: "🔑"; }
+
+/* ===== UI batch 1 (user notes 1, 2, 5, 6, 7, 8, 11, 12, 13) ===== */
+/* 13: bottom bar follows the theme, same colour as the top bar in every theme/palette */
+#main-nav{background:var(--pi-purple)}
+#main-nav button{color:#E4EAF6}
+#main-nav button.active{background:#F8B020;color:#2B1055;border:2px solid #FFD36B}
+#main-nav button.active::before{filter:none}
+[data-theme="dark"] #main-nav button.active,
+:root:not([data-theme="dark"]) #main-nav button.active{background:#F8B020;color:#2B1055;border:2px solid #FFD36B}
+[data-theme="dark"][data-palette="purple"] #main-nav button.active{background:#F8B020 !important;color:#2B1055 !important}
+/* 1: active controls look raised and clearly clickable */
+.btn{box-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 14px rgba(0,0,0,.14);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.btn:disabled{box-shadow:none}
+.svc-card,.order-card{box-shadow:0 3px 0 rgba(0,0,0,.14),0 8px 18px rgba(0,0,0,.12)}
+.svc-card:active,.order-card:active{transform:translateY(2px)}
+/* 8: tappable parts of the chat/order card */
+.fx-svc-chip,.order-card .fx-peer-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:var(--surface);border:1.5px solid var(--fx-gold,#F8B020);color:var(--text);font-weight:800;
+  box-shadow:0 3px 0 rgba(176,117,0,.55),0 5px 10px rgba(0,0,0,.15);cursor:pointer}
+.order-card .fx-peer-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(176,117,0,.55)}
+/* 2: red dot for new items */
+.fx-red-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#E5322D;box-shadow:0 0 0 2px #fff;margin-inline-end:8px;vertical-align:middle}
+[data-theme="dark"] .fx-red-dot{box-shadow:0 0 0 2px #12233E}
+.order-card.fx-unread{border-color:#E5322D}
+/* 5: toast in the middle of the screen, longer, with a close button */
+#toast{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;
+  max-width:min(88vw,420px);font-size:15px;font-weight:700;line-height:1.6;padding:14px 16px 14px 14px;text-align:start}
+#toast.hidden{display:none}
+#toast .toast-x{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+/* 7: personal data card, edit button on the left */
+.fx-pd-head{display:flex;justify-content:flex-start;margin-bottom:6px}
+html[dir="ltr"] .fx-pd-head{justify-content:flex-end}
+/* 11: map caption */
+.fx3-map-cap{font-size:15px;font-weight:800;color:#B07500;margin-top:8px}
+[data-theme="dark"] .fx3-map-cap{color:#F8B020}
+/* 12: bigger, clearer select arrow */
+.field select{appearance:none;-webkit-appearance:none;padding-inline-end:46px;font-weight:700;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='%23F8B020' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 12px center;background-size:26px}
+html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-position:right 12px center}
