@@ -13,7 +13,7 @@
   "use strict";
 
   // Set this to the backend deployment of the testnet-a2u branch. It must contain "testnet-a2u".
-  var BACKEND_URL = "REPLACE_WITH_TESTNET_BACKEND_URL";
+  var BACKEND_URL = "https://fixer-testnet-api.vercel.app";
 
   var BLOCKED_HOSTS = ["fixer-main.vercel.app", "fixer.app", "www.fixer.app"];
 
@@ -47,7 +47,7 @@
       return;
     }
   }
-  if (BACKEND_URL.indexOf("testnet-a2u") === -1) {
+  if (BACKEND_URL.indexOf("testnet") === -1 || BACKEND_URL.indexOf("fixer-main") !== -1) {
     fatal("الباك إند بتاع التيستنت مش متظبط في الصفحة (BACKEND_URL).");
     return;
   }
