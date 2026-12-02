@@ -289,7 +289,7 @@ const App = {
       <div class="card provider-card" data-i="${i}">
         <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
         <div class="info">
-          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vbadge" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}" style="display:inline-block;font-size:11px;font-weight:700;background:#FFF4D6;color:#5C3D00;border:1px solid #F8B020;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;margin-inline-start:4px">${fxShield(15)}${tr("فني موثّق", "Verified")}</span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vwrap" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}"><span class="fx-vshield">${fxShield(15)}</span><span class="fx-vbadge">${tr("فني موثّق", "Verified")}</span></span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
             ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}

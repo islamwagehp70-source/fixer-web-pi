@@ -209,3 +209,38 @@
 html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-position:right 12px center}
 /* 3: order awaiting payment */
 .order-card.fx-unpaid{border-color:#E5322D}
+/* 15: gold shield sits outside the "Verified" label box */
+.fx-vwrap{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.fx-vshield{display:inline-flex;align-items:center;flex:0 0 auto}
+.fx-vbadge{display:inline-block;font-size:11px;font-weight:700;background:#FFF4D6;color:#5C3D00;
+  border:1px solid #F8B020;border-radius:999px;padding:1px 8px;line-height:1.5}
+[data-theme="dark"] .fx-vbadge{background:#3A2F12;color:#FFD866;border-color:#F8B020}
+
+/* general notes applied to the technician (provider) screens */
+.fx2-req{background:var(--surface)!important;border:1.5px solid var(--border)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.10),0 8px 18px rgba(0,0,0,.10)}
+[data-theme="dark"] .fx2-req{background:linear-gradient(180deg,#152842,#0F1F38)!important;border-color:#22385A!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06)}
+.fx2-req .fx2-req-actions .btn{box-shadow:0 4px 0 var(--depth-light),0 6px 12px rgba(0,0,0,.10)}
+.fx2-req .fx2-req-actions .btn.btn-gold{box-shadow:0 4px 0 var(--depth-gold),0 6px 12px rgba(0,0,0,.12)}
+.fx2-req .fx2-req-actions .btn.btn-pi{box-shadow:0 4px 0 var(--depth-primary),0 6px 12px rgba(0,0,0,.12)}
+.fx2-req .fx2-req-actions .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.fx2-tab{background:var(--surface);box-shadow:0 3px 0 rgba(0,0,0,.12);font-weight:800}
+[data-theme="dark"] .fx2-tab{background:#152842}
+.fx2-tab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.fx2-tab.active{box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.fx2-badge{border:1px solid #E7C86A}
+[data-theme="dark"] .fx2-badge{background:#3A2F12;color:#FFD866;border-color:#8A6A1F}
+.fx2-svc-card{box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(0,0,0,.10)}
+[data-theme="dark"] .fx2-svc-card{box-shadow:0 10px 22px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
+.fx2-svc-card:active{transform:translateY(2px)}
+/* provider job history / wallet numbers stay readable in dark */
+[data-theme="dark"] .fx2-req b{color:#fff}
+/* provider dashboard: availability card + stat tiles readable in both themes */
+.fx2-toggle,.fx2-stat{background:var(--surface)!important;border:1.5px solid var(--border)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.08),0 6px 14px rgba(0,0,0,.08)}
+[data-theme="dark"] .fx2-toggle,[data-theme="dark"] .fx2-stat{background:linear-gradient(180deg,#152842,#0F1F38)!important;border-color:#22385A!important}
+.fx2-toggle b{color:var(--text)}
+#fx2-onoff-lbl{color:var(--fx-text-2)!important}
+.fx2-ob-back{background:var(--surface);color:var(--text)}
+[data-theme="dark"] .fx2-ob-back{background:#152842;border-color:#22385A;color:#EAF0F8}
