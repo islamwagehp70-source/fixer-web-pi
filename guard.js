@@ -1,5 +1,6 @@
-// Fail-closed guard (mainnet-listing only). If the environment is not fully configured for Mainnet,
-// show a neutral screen and stop the page BEFORE any Firebase / Pi / payment script loads.
+// Fail-closed guard (TESTNET branch only, testnet-a2u). Inverse of the mainnet guard: if the environment is not
+// the Testnet one (sandbox, testnet backend, fixer-83ee9), show a neutral screen and stop BEFORE any
+// Firebase / Pi / payment script loads. Never copy this file to mainnet-listing.
 (function () {
   var E = window.FIXER_ENV;
   var bad = [];
@@ -7,12 +8,13 @@
   else {
     var f = E.firebase;
     if (!f || !f.projectId || !f.apiKey || !f.appId) bad.push("firebase-missing");
-    else if (/fixer-83ee9/.test(JSON.stringify(f))) bad.push("firebase-staging");
+    else if (f.projectId !== "fixer-83ee9" || /fixer-mainnet/.test(JSON.stringify(f))) bad.push("firebase-not-testnet");
     var b = String(E.backendUrl || "");
     if (!b) bad.push("backend-missing");
     else if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(b) || /REPLACE|PLACEHOLDER|example/i.test(b)) bad.push("backend-placeholder");
-    else if (/fixer-pi-backend\.vercel\.app/i.test(b)) bad.push("backend-staging");
+    else if (!/fixer-testnet-api\.vercel\.app/i.test(b)) bad.push("backend-not-testnet");
   }
+  if (E && E.sandbox !== true) bad.push("sandbox-off");
   window.FIXER_BLOCKED = bad;
   if (!bad.length) return;
   var ar = (localStorage.getItem("fixer_lang") || "ar") !== "en";
