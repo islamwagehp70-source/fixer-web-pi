@@ -1,3 +1,9 @@
+// Verified badge: gold shield with a navy check (user-approved design, option "ب")
+function fxShield(px) {
+  const n = px || 16;
+  return `<svg class="fx-shield" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;vertical-align:-3px"><defs><linearGradient id="fxsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD36B"/><stop offset="1" stop-color="#F8B020"/></linearGradient></defs><path d="M12 1.6l8.4 3.1v6.3c0 5.1-3.5 9.2-8.4 11.4C7.1 20.2 3.6 16.1 3.6 11V4.7z" fill="url(#fxsg)" stroke="#B07500" stroke-width="1"/><path d="M7.6 12.2l3.1 3.1 5.8-6.2" fill="none" stroke="#002048" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+window.fxShield = fxShield;
 // التطبيق — توجيه الشاشات والعرض (نسخة Pi الويب من فيكسر)
 
 const App = {
@@ -262,7 +268,7 @@ const App = {
   async viewProviders(specialtyKey) {
     const svc = serviceByKey(specialtyKey);
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div><div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title">${svcIconImg(svc, "sm")} ${svc ? svc.ar : ""}</div>${guaranteeHTML()}<div class="list" id="plist"><div class="empty-state">جارٍ التحميل…</div></div>`;
 
     const all = await Store.listProviders(specialtyKey);
     const list = document.getElementById("plist");
@@ -283,7 +289,7 @@ const App = {
       <div class="card provider-card" data-i="${i}">
         <div class="avatar">${p.accountType === "company" ? "🏢" : "👷"}</div>
         <div class="info">
-          <div class="name">${esc(p.fullName || p.companyName || "فني")}</div>
+          <div class="name">${esc(p.fullName || p.companyName || "فني")}${p.verified === true ? ` <span class="fx-vwrap" title="${tr("تمت مراجعة الملف من فريق المُنقذ", "Profile reviewed by the Fixer team")}"><span class="fx-vshield">${fxShield(15)}</span><span class="fx-vbadge">${tr("فني موثّق", "Verified")}</span></span>` : ""}${Number(p.ratingCount) > 0 && p.ratingAvg != null ? ` <span style="font-size:12px;color:#B07500;font-weight:700">⭐ ${Number(p.ratingAvg).toFixed(1)} (${Number(p.ratingCount)})</span>` : ""}</div>
           <div class="meta">
             <span class="${p.isOnline ? "online-dot" : "offline-dot"}"></span>${p.isOnline ? "متاح دلوقتي" : "مش متاح"}
             ${p._km != null ? " · " + Geo.fmtKm(p._km) : ""}
@@ -306,13 +312,17 @@ const App = {
     const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
-    list.innerHTML = orders.map(o => {
+    let unreadSet = new Set();
+    try { unreadSet = new Set((await Store.myNotifications(this.user.uid)).filter(n => n.type === "chat" && !n.read && n.orderId).map(n => n.orderId)); } catch (_) {}
+    const sorted = orders.map((o, i) => ({ o, i })).sort((a, b) => (unreadSet.has(b.o.id) - unreadSet.has(a.o.id)) || (a.i - b.i)).map(x => x.o);
+    list.innerHTML = sorted.map(o => {
       const svc = serviceByKey(o.specialtyKey);
       const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      const isNew = unreadSet.has(o.id);
       return `
-      <div class="card order-card" data-id="${o.id}">
+      <div class="card order-card${isNew ? " fx-unread" : ""}" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, !isProvChat)} ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
+          <div class="order-title">${isNew ? `<span class="fx-red-dot" aria-label="New"></span>` : ""}<span class="fx-svc-chip">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)}</span> ${this.peerBadge(o, !isProvChat)} ${isProvChat ? esc(o.clientName || "عميل") : esc(o.providerName || "فني")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">${esc(o.clientAddress || "")}</div>
@@ -344,6 +354,7 @@ const App = {
         <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
         <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
+      ${guaranteeHTML()}
       <div class="field req">
         <label>العنوان بالتفصيل</label>
         <input id="o-address" placeholder="الشارع، العمارة، الدور…" value="${esc(this.user.address || "")}">
@@ -356,6 +367,12 @@ const App = {
         <label>ملاحظات للفني (اختياري)</label>
         <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
       </div>
+      <div class="field">
+        <label>📷 صورة المشكلة (اختياري)</label>
+        <input type="file" id="o-photo" accept="image/*">
+        <div id="o-photo-prev" style="margin-top:8px"></div>
+        <small style="opacity:.75;line-height:1.6">الصورة بتتصغّر وبتظهر للفني بتاع الطلب بس، عشان يجي مجهّز.</small>
+      </div>
       <div class="modal-actions">
         <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${tot.total} π</button>
         <button class="btn btn-ghost" id="o-just">اطلب بدون دفع دلوقتي</button>
@@ -363,6 +380,19 @@ const App = {
       </div>`);
 
     document.getElementById("o-cancel").onclick = closeModal;
+    let problemPhoto = null;
+    const photoIn = document.getElementById("o-photo"), photoPrev = document.getElementById("o-photo-prev");
+    if (photoIn) photoIn.onchange = async () => {
+      const f = photoIn.files && photoIn.files[0];
+      problemPhoto = null; photoPrev.innerHTML = "";
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { toast("اختار صورة بس", "err"); photoIn.value = ""; return; }
+      try {
+        problemPhoto = await App.compressPhoto(f);
+        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">شيل الصورة</button>`;
+        document.getElementById("o-photo-x").onclick = () => { problemPhoto = null; photoPrev.innerHTML = ""; photoIn.value = ""; };
+      } catch (e) { toast("ما قدرتش أجهّز الصورة. جرّب صورة تانية.", "err"); photoIn.value = ""; }
+    };
     const buildOrder = async () => {
       const address = document.getElementById("o-address").value.trim();
       const phone = document.getElementById("o-phone").value.trim();
@@ -375,7 +405,9 @@ const App = {
         providerName: provider.fullName || provider.companyName || "",
         specialtyKey: svc.key,
         notes: document.getElementById("o-notes").value.trim(),
+        problemPhoto,
       });
+      if (problemPhoto && Store.lastPhotoSkipped) toast("الطلب اتبعت من غير الصورة: رفع الصور لسه مش مفعّل على السيرفر", "err");
       return orderId;
     };
 
@@ -408,7 +440,7 @@ const App = {
         await Store.markPaid(orderId, pay.paymentId, pay.txid, this.user.uid);
         await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", orderId);
         closeModal();
-        toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+        toast(tr("تم الدفع بـ Pi بنجاح ✅", "Paid with Pi ✅"), "ok");
       } catch (e) {
         if (e && e.cancelled) toast("الدفع اتلغى — الطلب محفوظ وتقدر تدفع بعدين", "err");
         else if (!PiAuth.available) toast("الدفع بـ Pi بيشتغل من جوه Pi Browser — الطلب اتحفظ", "err");
@@ -429,10 +461,11 @@ const App = {
     list.innerHTML = orders.map(o => {
       const svc = serviceByKey(o.specialtyKey);
       const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+      const needsPay = !o.isPaid && o.statusKey !== "statusCancelled";
       return `
-      <div class="card order-card" data-id="${o.id}">
+      <div class="card order-card${needsPay ? " fx-unpaid" : ""}" data-id="${o.id}">
         <div class="order-head">
-          <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
+          <div class="order-title">${needsPay ? `<span class="fx-red-dot" aria-label="Unpaid"></span>` : ""}${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="order-meta">
@@ -442,12 +475,35 @@ const App = {
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
-          <button class="btn btn-ghost btn-sm">التفاصيل</button>
+          <span>${needsPay ? `<button class="btn btn-gold btn-sm" data-pay="${esc(o.id)}">π ادفع دلوقتي</button> ` : ""}${App.canRebook(o) ? `<button class="btn btn-gold btn-sm" data-rebook="${esc(o.id)}">🔁 احجز نفس الفني</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
         </div>
       </div>`;
     }).join("");
     list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
+    list.querySelectorAll("[data-rebook]").forEach(b => b.onclick = e => { e.stopPropagation(); App.rebook(orders.find(x => x.id === b.dataset.rebook)); });
+    list.querySelectorAll("[data-pay]").forEach(b => b.onclick = e => { e.stopPropagation(); App.payOrderById(b.dataset.pay); });
     this.wirePeerBadges(list, true);
+  },
+
+  // دفع طلب اتحفظ من غير دفع (ملاحظة 3): من شاشة طلباتي
+  async payOrderById(orderId) {
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+    const o = await Store.getOrder(orderId);
+    if (!o || o.isPaid) return;
+    const svc = serviceByKey(o.specialtyKey);
+    try {
+      const pay = await PiAuth.createPayment(
+        { amount: o.price, memo: `FIXER — ${svc ? svc.ar : o.specialtyKey}`, metadata: { orderId: o.id, service: o.specialtyKey, source: "fixer_web_pi" } }, {});
+      await Store.markPaid(o.id, pay.paymentId, pay.txid, this.user.uid);
+      await Store.notify(this.user.uid, STR.paymentConfirm, STR.paymentConfirmBody, "payment", o.id);
+      toast("تم الدفع بـ Pi بنجاح ✅", "ok");
+    } catch (e) {
+      if (e && e.cancelled) toast(tr("الدفع اتلغى — الطلب لسه محفوظ", "Payment cancelled — your order is saved"), "err");
+      else if (!PiAuth.available) toast(tr("الدفع بـ Pi بيشتغل من جوه Pi Browser", "Pi payments only work inside Pi Browser"), "err");
+      else toast(tr("حصل خطأ في الدفع — جرب تاني", "Payment failed — try again"), "err");
+    }
+    try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
+    if (document.getElementById("olist")) this.viewOrders(); else this.viewOrderDetails(orderId);
   },
 
   // ---------- لوحة الإدارة ----------
@@ -526,6 +582,7 @@ const App = {
           ${esc(o.clientAddress || "")}<br>
           تليفون العميل: <bdi>${esc(o.clientPhone || "")}</bdi><br>
           ${o.notes ? "ملاحظات: " + esc(o.notes) + "<br>" : ""}
+          ${App.photoThumb(o)}
           ${fmtDate(o.createdAt)}
           · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
         </div>
@@ -569,11 +626,13 @@ const App = {
         <div class="summary-row"><span>العنوان</span><span>${esc(o.clientAddress || "")}</span></div>
         <div class="summary-row"><span>التليفون</span><span>${esc(o.clientPhone || "")}</span></div>
         ${o.notes ? `<div class="summary-row"><span>ملاحظات</span><span>${esc(o.notes)}</span></div>` : ""}
+        ${o.problemPhoto ? `<div class="summary-row" style="align-items:flex-start"><span>📷 صورة المشكلة</span><span>${App.photoThumb(o, true)}</span></div>` : ""}
         <div class="summary-row"><span>التاريخ</span><span>${fmtDate(o.createdAt)}</span></div>
         <div class="summary-row"><span>السعر</span><span>${o.price} π</span></div>
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
         <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
       </div>
+      <div style="margin-top:12px">${guaranteeHTML()}</div>
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">
@@ -584,10 +643,13 @@ const App = {
         </div>
       </div>
       <div class="modal-actions" style="margin-top:16px">
-        ${!o.isPaid && o.statusKey === "statusCompleted" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
+        ${!o.isPaid && o.statusKey !== "statusCancelled" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
         ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
+        ${App.canRebook(o) ? `<button class="btn btn-gold" id="d-rebook">🔁 احجز نفس الفني تاني</button>` : ""}
       </div>`;
 
+    const rbBtn = document.getElementById("d-rebook");
+    if (rbBtn) rbBtn.onclick = () => App.rebook(o);
     const payBtn = document.getElementById("d-pay");
     if (payBtn) payBtn.onclick = async () => {
       try {
@@ -636,9 +698,10 @@ const App = {
     const notifs = await Store.myNotifications(this.user.uid);
     const list = document.getElementById("nlist");
     if (!notifs.length) { list.innerHTML = `<div class="empty-state">مفيش إشعارات</div>`; return; }
-    list.innerHTML = notifs.map(n => `
+    const orderedN = notifs.map((n, i) => ({ n, i })).sort((a, b) => ((!b.n.read) - (!a.n.read)) || (a.i - b.i)).map(x => x.n);
+    list.innerHTML = orderedN.map(n => `
       <div class="card notif-card ${n.read ? "" : "unread"}">
-        <div class="n-title">${esc(n.title || "")}</div>
+        <div class="n-title">${n.read ? "" : `<span class="fx-red-dot" aria-label="New"></span>`}${esc(n.title || "")}</div>
         <div class="n-body">${esc(n.body || "")} · ${fmtDate(n.createdAt)}</div>
       </div>`).join("");
   },
@@ -659,10 +722,11 @@ const App = {
         </div>
         <input type="file" id="p-photo-input" accept="image/*" hidden>
         <div class="field"><label>اسم المستخدم في Pi</label><input value="@${esc(u.username || "")}" disabled dir="ltr" style="text-align:left"></div>
-        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}"></div>
-        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}"></div>
-        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}"></div>
-        <button class="btn btn-pi" id="p-save">حفظ</button>
+        <div class="fx-pd-head"><button class="btn btn-ghost btn-sm" id="p-edit" type="button">✏️ تعديل</button></div>
+        <div class="field"><label>الاسم بالكامل</label><input id="p-name" value="${esc(u.fullName || "")}" disabled></div>
+        <div class="field"><label>التليفون</label><input id="p-phone" value="${esc(u.phone || "")}" disabled></div>
+        <div class="field"><label>العنوان</label><input id="p-address" value="${esc(u.address || "")}" disabled></div>
+        <button class="btn btn-pi" id="p-save" style="display:none">حفظ</button>
       </div>
       <div class="card" style="margin-top:12px">
         <div class="field"><label>نوع الحساب</label><input value="${(localStorage.getItem("fixer_lang") || "ar") === "ar" ? (localStorage.getItem("fixer_role") === "provider" ? "مقدم خدمة 🧰" : "عميل 👤") : (localStorage.getItem("fixer_role") === "provider" ? "Provider 🧰" : "Client 👤")}" disabled></div>
@@ -697,12 +761,21 @@ const App = {
       };
       rd.readAsDataURL(f);
     };
+    document.getElementById("p-edit").onclick = () => {
+      ["p-name", "p-phone", "p-address"].forEach(id => { document.getElementById(id).disabled = false; });
+      document.getElementById("p-save").style.display = "";
+      document.getElementById("p-edit").style.display = "none";
+      document.getElementById("p-name").focus();
+    };
     document.getElementById("p-save").onclick = async () => {
       u.fullName = document.getElementById("p-name").value.trim();
       u.phone = document.getElementById("p-phone").value.trim();
       u.address = document.getElementById("p-address").value.trim();
       await Store.saveClientProfile(u.uid, u);
       toast("اتحفظ ✅", "ok");
+      ["p-name", "p-phone", "p-address"].forEach(id => { document.getElementById(id).disabled = true; });
+      document.getElementById("p-save").style.display = "none";
+      document.getElementById("p-edit").style.display = "";
     };
   },
 };
@@ -743,12 +816,18 @@ function fmtDate(v) {
     return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
   } catch { return ""; }
 }
+let _toastTimer = null;
 function toast(msg, kind) {
   const t = document.getElementById("toast");
-  t.textContent = msg;
+  t.textContent = "";
+  const sp = document.createElement("span"); sp.className = "toast-msg"; sp.textContent = msg;
+  const x = document.createElement("button"); x.type = "button"; x.className = "toast-x"; x.setAttribute("aria-label", "Close"); x.textContent = "\u2715";
+  x.onclick = () => { t.classList.add("hidden"); clearTimeout(_toastTimer); };
+  t.append(sp, x);
   t.className = kind || "";
   t.classList.remove("hidden");
-  setTimeout(() => t.classList.add("hidden"), 3200);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.add("hidden"), 6000);
 }
 function openModal(html) {
   document.getElementById("modal").innerHTML = html;

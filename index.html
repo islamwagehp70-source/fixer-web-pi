@@ -1,43 +1,111 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<meta name="robots" content="noindex" />
-<title>Fixer — اختبار Testnet (A2U)</title>
-<style>
-  :root { --ink:#101828; --muted:#475467; --line:#e4e7ec; --warn:#b42318; --ok:#027a48; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background:#f7f8fa; color:var(--ink); }
-  .warn { background:var(--warn); color:#fff; text-align:center; font-weight:700; padding:10px 12px; font-size:14px; line-height:1.5; }
-  main { max-width:520px; margin:0 auto; padding:18px 16px 40px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
-  h1 { font-size:20px; margin:0 0 6px; }
-  p.lead { margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.7; }
-  button { width:100%; border:0; border-radius:10px; padding:14px; font-size:16px; font-weight:700; cursor:pointer; margin-top:10px; }
-  button.primary { background:#6d28d9; color:#fff; }
-  button.primary:disabled { background:#c7c9d1; cursor:not-allowed; }
-  .who { font-size:14px; color:var(--muted); margin:10px 0 0; }
-  .out { margin-top:16px; font-size:14px; line-height:1.8; }
-  .out .ok { color:var(--ok); font-weight:700; }
-  .out .bad { color:var(--warn); font-weight:700; }
-  .kv { margin-top:8px; background:#f9fafb; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; word-break:break-all; }
-  .kv b { display:inline-block; min-width:96px; }
-</style>
+<script>try{if(!localStorage.getItem("fixer_lang"))localStorage.setItem("fixer_lang","en");}catch(e){}</script>
+<script src="env.js?v=20261204-1"></script>
+<script src="guard.js?v=20261204-1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIXER × Pi — خدمات منزلية بعملة Pi</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261204-1">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261204-1">
+<link rel="stylesheet" href="styles.css?v=20261204-1">
+<link rel="stylesheet" href="theme-fix.css?v=20261207-2">
+<link rel="stylesheet" href="purple.css?v=20261204-1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script>
+// الوضع الفاتح هو الافتراضي، واختيار المستخدم (داكن) يتخزن محلياً
+(function () {
+  try {
+    var t = localStorage.getItem("fixer_theme");
+    if (t === "dark") {
+      document.documentElement.dataset.theme = "dark";
+      if (localStorage.getItem("fixer_palette") === "purple") document.documentElement.dataset.palette = "purple";
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
-<div class="warn">TESTNET ONLY — صفحة اختبار منفصلة عن التطبيق. مفيش Pi حقيقي، كله Test-Pi.</div>
-<main>
-  <div class="card">
-    <h1>استلام Test-Pi</h1>
-    <p class="lead">افتح الصفحة من Pi Browser، سجل الدخول بـ Pi، وبعدها اضغط زر الاستلام. بتستلم مبلغ صغير جداً من محفظة تطبيق التيستنت لمحفظتك انت.</p>
-    <button id="login" class="primary">تسجيل الدخول بـ Pi</button>
-    <button id="claim" class="primary" hidden>استلم Test-Pi</button>
-    <p class="who" id="who"></p>
-    <div class="out" id="out"></div>
+<div id="app">
+  <header id="topbar" class="hidden">
+    <div class="brand">FIXER <span class="pi-badge">π</span></div>
+    <div class="hb"><button id="theme-toggle" title="تبديل الوضع الداكن / الفاتح" aria-label="تبديل الوضع الداكن / الفاتح">🌙</button><small class="hb-lbl">وضع داكن</small></div>
+    <div class="hb"><button id="palette-toggle" title="تبديل لون الثيم (كحلي / بنفسجي)" aria-label="تبديل لون الثيم (كحلي / بنفسجي)">🟣</button><small class="hb-lbl">الثيمات</small></div>
+    <nav id="main-nav"></nav>
+    <div id="user-chip"></div>
+  </header>
+
+  <main id="screen"></main>
+
+  <div id="toast" class="hidden"></div>
+
+  <div id="modal-backdrop" class="hidden">
+    <div id="modal"></div>
   </div>
-</main>
+</div>
+
+<!-- Pi Network SDK -->
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
-<script src="testnet-a2u.js?v=2"></script>
+<!-- Firebase compat SDKs (CDN) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// زر الوضع الداكن/الفاتح + زر لون الثيم (كحلي/بنفسجي) منفصلين
+(function () {
+  var b = document.getElementById("theme-toggle"), pb = document.getElementById("palette-toggle");
+  var root = document.documentElement;
+  var paint = function () {
+    var dark = root.dataset.theme === "dark", purple = root.dataset.palette === "purple";
+    var wantPurple = localStorage.getItem("fixer_palette") === "purple";
+    b.textContent = dark ? "☀️" : "🌙";
+    pb.textContent = wantPurple ? "🔵" : "🟣";
+  };
+  b.onclick = function () {
+    var dark = root.dataset.theme === "dark";
+    if (dark) { delete root.dataset.theme; delete root.dataset.palette; localStorage.setItem("fixer_theme", "light"); }
+    else { root.dataset.theme = "dark"; localStorage.setItem("fixer_theme", "dark"); if (localStorage.getItem("fixer_palette") === "purple") root.dataset.palette = "purple"; }
+    paint();
+  };
+  pb.onclick = function () {
+    var toPurple = localStorage.getItem("fixer_palette") !== "purple";
+    localStorage.setItem("fixer_palette", toPurple ? "purple" : "navy");
+    // الألوان دي للوضع الداكن بس: لو الوضع فاتح بنرجع للداكن عشان التغيير يظهر
+    root.dataset.theme = "dark"; localStorage.setItem("fixer_theme", "dark");
+    if (toPurple) root.dataset.palette = "purple"; else delete root.dataset.palette;
+    paint();
+  };
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#lang-switch")) setTimeout(paint, 80); });
+  paint();
+})();
+</script>
+<script src="firebase-config.js?v=20261204-1"></script>
+<script src="data.js?v=20261204-3"></script>
+<script src="pi.js?v=20261204-1"></script>
+<script src="store.js?v=20261205-10"></script>
+<script src="geo.js?v=20261204-1"></script>
+<script src="app.js?v=20261207-2"></script>
+<script src="i18n.js?v=20261207-1"></script>
+<script src="features.js?v=20261206-1"></script>
+<script src="assets/welcome-tech.js?v=20261204-1"></script>
+<script src="assets/login-hero.js?v=20261204-1"></script>
+<script src="features2.js?v=20261207-2"></script>
+<script src="assets/service-photos.js?v=20261204-1"></script>
+<script src="assets/service-photos-2.js?v=20261204-1"></script>
+<script src="assets/service-photos-3.js?v=20261204-1"></script>
+<script src="assets/service-photos-4.js?v=20261204-1"></script>
+<script src="assets/service-photos-5.js?v=20261204-1"></script>
+<script src="assets/service-photos-6.js?v=20261204-1"></script>
+<script src="assets/service-photos-7.js?v=20261204-1"></script>
+<script src="assets/service-photos-8.js?v=20261204-1"></script>
+<script src="admin.js?v=20261204-6"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="chat.js?v=20261207-2"></script>
+<script src="features3.js?v=20261206-1"></script>
+<script src="features4.js?v=20261204-1"></script>
+<script src="features5.js?v=20261207-1"></script>
+<script src="features6.js?v=20261204-1"></script>
 </body>
 </html>

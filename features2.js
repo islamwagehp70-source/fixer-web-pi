@@ -12,7 +12,7 @@
   .fx2-splash .fx2-lang { position: absolute; top: 16px; right: 16px; left: auto; background: none;
     border: 1.5px solid #D5E0F0; color: #002048; border-radius: 999px; padding: 6px 16px;
     font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
-  .fx2-splash .fx2-hero { width: auto; max-width: min(74vw, 320px); max-height: 34svh; object-fit: contain; }
+  .fx2-splash .fx2-hero { width: auto; max-width: min(90vw, 420px); max-height: 44svh; object-fit: contain; }
   .fx2-splash .fx2-logo { width: 72px; height: 72px; padding: 0; background: transparent; border-radius: 0;
     border: 0; box-shadow: none; }
   .fx2-splash .fx2-word { color: #002048; font-size: 25px; font-weight: 800; letter-spacing: .3px; margin-top: 4px; }
@@ -126,40 +126,60 @@
     else if (typeof App !== "undefined" && App.renderLogin) { App.renderLogin(); }
   }
 
-  // ---------- إذن الموقع (بعد اختيار الدور، قبل دخول Pi) ----------
+  // ---------- بوابة الموقع الإجبارية (بعد اختيار الدور، قبل دخول Pi) ----------
+  // مفيش "لاحقاً". لازم موقع محدد: GPS مسموح أو مدينة اختارها المستخدم، وإلا بيفضل على الشاشة دي.
+  function locOk() {
+    try {
+      const st = localStorage.getItem("fixer_loc_state");
+      const j = JSON.parse(localStorage.getItem("fixer_loc") || "null");
+      return (st === "granted" || st === "manual") && j && isFinite(j.lat) && isFinite(j.lon);
+    } catch (_) { return false; }
+  }
+  window.FX2LocOk = locOk;
   function showLocPerm(next) {
     if (localStorage.getItem("fixer_role") === "visitor") { next(); return; }
-    if (localStorage.getItem("fixer_loc_state") || sessionStorage.getItem("fx2_loc_skip") || (Number(localStorage.getItem("fx2_loc_skip_until")) > Date.now())) { next(); return; }
+    if (locOk()) { next(); return; }
+    const prov = localStorage.getItem("fixer_role") === "provider";
+    const why = prov
+      ? t("عشان نوريك الطلبات القريبة منك، ونتأكد إن العميل يقدر يوصله فني قريب فعلاً.", "So we can show you the requests near you, and make sure customers get a technician who can actually reach them.")
+      : t("عشان نوريك الفنيين القريبين منك، ونتأكد إنك مش هتلاقي نفسك مع فني مش قادر يوصلك.", "So we can show you the technicians near you, and make sure you never end up with a technician who cannot reach you.");
+    const privacy = prov
+      ? t("موقعك الدقيق بيفضل على جهازك. موقع خدمتك التقريبي (حوالي 1 كم) مش بيظهر للعملاء غير بعد ما توافق عليه من لوحتك.", "Your exact location stays on your device. Your approximate service area (about 1 km) is shown to customers only after you approve it in your dashboard.")
+      : t("موقعك بيفضل على جهازك بس ومش بيترفع لأي سيرفر.", "Your location stays on your device only and is not uploaded to any server.");
     const d = document.createElement("div");
     d.className = "fx2-loc";
+    d.id = "fx2-loc-gate";
     d.innerHTML = `<button class="fx2-ob-back" id="fx2-loc-back" type="button" aria-label="${t("رجوع", "Back")}">${BACK_SVG}<span>${t("رجوع", "Back")}</span></button><div class="fx2-loc-card">
       <div class="fx2-loc-pin"><svg viewBox="0 0 48 48"><path d="M24 3c-8.3 0-14.5 6-14.5 13.8C9.5 26.6 24 45 24 45s14.5-18.4 14.5-28.2C38.5 9 32.3 3 24 3z" fill="#002048"/><circle cx="24" cy="17" r="5.6" fill="#F8B020"/></svg></div>
-      <h2>${t("شارك موقعك الجغرافي", "Share your location")}</h2>
-      <p>${t("عشان نحسب المسافة بينك وبين مقدم الخدمة ونرشحلك أقرب فني ليك. موقعك بيفضل على جهازك بس ومش بيترفع لأي سيرفر.", "So we can calculate the distance between you and the service provider and suggest the nearest technician. Your location stays on your device only.")}</p>
+      <h2>${t("لازم تشارك موقعك الجغرافي", "Sharing your location is required")}</h2>
+      <p>${why}</p>
+      <p style="font-size:12.5px">${privacy}</p>
+      <div id="fx2-loc-err" role="alert" style="display:none;background:#FDE8E8;color:#8f2b2b;border:1px solid #f0c9c9;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px;line-height:1.7;text-align:start"></div>
       <button class="fx2-loc-allow" id="fx2-loc-allow">${t("السماح بمشاركة الموقع", "Allow location access")}</button>
-      <button class="fx2-loc-later" id="fx2-loc-city" type="button">${t("اختار مدينتك بدل الموقع", "Choose your city instead")}</button>
-      <button class="fx2-loc-later" id="fx2-loc-later">${t("لاحقًا", "Later")}</button>
+      <button class="fx2-loc-later" id="fx2-loc-city" type="button" style="display:none">${t("اختار مدينتك بدل الموقع الدقيق", "Choose your city instead")}</button>
     </div>`;
     document.body.appendChild(d);
+    const errEl = d.querySelector("#fx2-loc-err"), allow = d.querySelector("#fx2-loc-allow"), cityB = d.querySelector("#fx2-loc-city");
     const close = () => { if (!d.parentElement) return; d.classList.add("hide"); setTimeout(() => d.remove(), 350); next(); };
-    d.querySelector("#fx2-loc-allow").onclick = () => {
-      const done = (state, coords) => {
-        try {
-          localStorage.setItem("fixer_loc_state", state);
-          if (coords) localStorage.setItem("fixer_loc", JSON.stringify(coords));
-        } catch (_) {}
-        if ((state === "denied" || state === "unavailable") && window.Geo) { Geo.pickCity(() => close()); return; }
-        close();
-      };
-      if (!navigator.geolocation) { done("unavailable"); return; }
+    const fail = (kind) => {
+      try { localStorage.setItem("fixer_loc_state", kind); } catch (_) {}
+      errEl.style.display = "block";
+      errEl.innerHTML = kind === "unavailable"
+        ? t("جهازك أو المتصفح ما بيدعمش تحديد الموقع. لازم نعرف موقعك عشان نكمّل. اضغط \"حاول تاني\"، أو اختار مدينتك.", "Your device or browser does not support location. We need your location to continue. Tap \"Try again\", or choose your city.")
+        : t("ما قدرناش نحدد موقعك. غالباً الإذن مرفوض. ازاي تحل المشكلة: افتح إعدادات Pi Browser أو الجهاز، ادخل على صلاحيات الموقع، واختار \"السماح\"، وبعدين ارجع هنا واضغط \"حاول تاني\". مينفعش نكمّل من غير موقعك.", "We could not get your location. The permission was probably denied. To fix it: open Pi Browser or device settings, go to location permissions, choose \"Allow\", then come back and tap \"Try again\". We cannot continue without your location.");
+      allow.textContent = t("حاول تاني", "Try again"); allow.disabled = false;
+      cityB.style.display = "block";
+    };
+    allow.onclick = () => {
+      errEl.style.display = "none"; allow.disabled = true;
+      if (!navigator.geolocation) { fail("unavailable"); return; }
       navigator.geolocation.getCurrentPosition(
-        p => done("granted", { lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000, at: Date.now() }),
-        () => done("denied"),
+        p => { try { localStorage.setItem("fixer_loc_state", "granted"); localStorage.setItem("fixer_loc", JSON.stringify({ lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000, at: Date.now() })); } catch (_) {} close(); },
+        () => fail("denied"),
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     };
-    d.querySelector("#fx2-loc-city").onclick = () => { if (window.Geo) Geo.pickCity(() => close()); };
-    d.querySelector("#fx2-loc-later").onclick = () => { try { sessionStorage.setItem("fx2_loc_skip", "1"); localStorage.setItem("fx2_loc_skip_until", String(Date.now() + 86400000)); } catch (_) {} close(); };
+    cityB.onclick = () => { if (window.Geo) Geo.pickCity(() => { if (locOk()) close(); }); };
     d.querySelector("#fx2-loc-back").onclick = () => { d.remove(); try { localStorage.removeItem("fixer_role"); } catch (_) {} maybeShowRole(() => showLocPerm(proceedToApp)); };
   }
 
@@ -467,7 +487,7 @@
     const realCard = (o, btns) => {
       const sv = serviceByKey(o.specialtyKey);
       return `<div class="fx2-req" data-id="${escH(o.id)}"><div class="fx2-req-top"><span class="fx2-req-svc">${sv ? t(sv.ar, sv.en) : escH(o.specialtyKey || "")} — ${escH(o.clientName || t("عميل", "Client"))}</span><span class="fx2-req-price">${escH(String(o.providerNetAmount != null ? o.providerNetAmount : o.price))} π</span></div>
-        <div class="fx2-req-meta">${o.clientAddress ? "📍 " + escH(o.clientAddress) + " · " : ""}${o.notes ? escH(o.notes) : ""}</div>
+        <div class="fx2-req-meta">${o.clientAddress ? "📍 " + escH(o.clientAddress) + " · " : ""}${o.notes ? escH(o.notes) : ""}${App.photoThumb(o)}</div>
         <div class="fx2-req-actions">${btns}</div></div>`;
     };
     const bindReal = (rerender) => body.querySelectorAll("[data-ract]").forEach(b => b.onclick = async () => {
@@ -520,7 +540,7 @@
       const verified = vst === "verified";
       body.innerHTML = `
         <div class="fx2-req"><div class="fx2-req-top"><span class="fx2-req-svc">👷 ${escH((me && me.fullName) || (App.user && App.user.fullName) || (App.user && App.user.username) || "")}</span></div>
-        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: <span class="fx2-badge">${verified ? "✅ " + t("موثق", "Verified") : vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span></div>
+        <div class="fx2-req-meta">${t("حالة التوثيق", "Verification")}: ${verified ? `<span class="fx-vwrap"><span class="fx-vshield">${window.fxShield ? fxShield(14) : "✅"}</span><span class="fx2-badge">${t("موثق", "Verified")}</span></span>` : `<span class="fx2-badge">${vst === "pending" ? "⏳ " + t("قيد المراجعة", "Under review") : vst === "rejected" ? "❌ " + t("مرفوض", "Rejected") : t("غير موثق", "Not verified")}</span>`}</div>
         ${me ? `<div class="fx2-req-meta">${t("التخصصات", "Specialties")}: ${(me.specialties || []).map(k => { const sv = serviceByKey(k); return sv ? t(sv.ar, sv.en) : k; }).join("، ")}</div>` : ""}
         <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" id="fx2-verif-btn">${t("تفاصيل التوثيق في الرئيسية", "Verification details on Home")}</button></div></div>
         <div class="fx2-req" id="fx2-c-wallet"><div class="fx2-req-top"><span class="fx2-req-svc">💰 ${t("المحفظة", "Wallet")}</span></div>
@@ -810,6 +830,10 @@
         const rating = { stars, comment, at: new Date().toISOString() };
         const demo = (typeof DEMO_MODE !== "undefined" && DEMO_MODE) || !(typeof db === "function" && db());
         try {
+          // تقييم واحد فقط لكل طلب مكتمل: نعيد قراءة الطلب والتقييم قبل أي كتابة
+          const fresh = await Store.getOrder(orderId);
+          if (!fresh || fresh.statusKey !== "statusCompleted" || (App.user && App.user.uid) !== fresh.clientId) { toast(t("التقييم متاح بعد اكتمال طلبك بس", "Reviews are only available after your order is completed"), "err"); return; }
+          if (fresh.rating || await Store.hasReview(orderId)) { toast(t("قيّمت الطلب ده قبل كده", "You already reviewed this order"), "err"); App.viewOrderDetails(orderId); return; }
           if (demo) {
             const ord = Store._demo.orders.find(x => x.id === orderId);
             if (ord) ord.rating = rating;
@@ -830,6 +854,8 @@
             } catch (_) { viaBackend = false; }
             if (!viaBackend) await db().collection("orders").doc(orderId).update({ rating });
           }
+          // نسخة عامة من التقييم (reviews/{orderId}) تظهر على ملف الفني. لو القواعد لسه مش مفعّلة بتفشل بهدوء.
+          try { await Store.submitReview(Object.assign({}, fresh, { id: orderId }), stars, comment); } catch (_) {}
           toast(t("شكراً! وصل تقييمك ✅", "Thanks! Rating received ✅"), "ok");
           App.viewOrderDetails(orderId);
         } catch (e) { toast(t("فشل حفظ التقييم: ", "Rating save failed: ") + e.message, "err"); }
@@ -887,7 +913,8 @@
   function pinBottom() {
     const s = document.getElementById("screen");
     if (!s || !document.getElementById("p-save")) return;
-    s.appendChild(changeBtn());
+    // NOTE 4 (user-approved): the duplicate "تغيير نوع الحساب / الموقع" button was removed here.
+    // The account-type switch (#p-switch-role) and the separate location card (#fx2-profile-loc) stay.
     s.appendChild(logoutBtn());
     const rw = document.getElementById("fx-rewards-btn");
     if (rw) s.appendChild(rw);
@@ -916,5 +943,107 @@
       s.appendChild(card);
       pinBottom();
     }).catch(() => {});
+  };
+})();
+
+
+// ---------- حسابي: بند مستقل "تغيير الموقع الجغرافي" (منفصل عن تبديل نوع الحساب) ----------
+(function () {
+  const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+  const prevProfile = App.viewProfile.bind(App);
+  App.viewProfile = function () {
+    prevProfile();
+    try {
+      if (document.getElementById("fx2-profile-loc")) return;
+      const sw = document.getElementById("p-switch-role");
+      if (!sw || !window.Geo) return;
+      const card = document.createElement("div");
+      card.className = "card"; card.id = "fx2-profile-loc"; card.style.marginTop = "12px";
+      const draw = () => {
+        card.innerHTML = `<div class="section-title">📍 ${t("الموقع الجغرافي", "Location")}</div>
+          <div class="field"><label>${t("موقعك الحالي في التطبيق", "Your current location in the app")}</label><input value="${String(Geo.locLabel()).replace(/"/g, "&quot;")}" disabled></div>
+          <button class="btn btn-ghost btn-block" id="p-change-loc" type="button">📍 ${t("تغيير الموقع الجغرافي", "Change location")}</button>`;
+        card.querySelector("#p-change-loc").onclick = open;
+      };
+      const open = () => {
+        openModal(`<h3>📍 ${t("تغيير الموقع الجغرافي", "Change location")}</h3>
+          <p style="font-size:13px;line-height:1.7">${t("بنستخدم موقعك عشان نوريك الأقرب ليك. موقعك بيفضل على جهازك.", "We use your location to show you what is nearest. Your location stays on your device.")}</p>
+          <div id="p-loc-err" role="alert" style="display:none;background:#FDE8E8;color:#8f2b2b;border:1px solid #f0c9c9;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7"></div>
+          <div class="modal-actions">
+            <button class="btn btn-gold" id="p-loc-gps" type="button">${t("استخدم موقعي الحالي", "Use my current location")}</button>
+            <button class="btn btn-ghost" id="p-loc-city" type="button">${t("اختار مدينتي", "Choose my city")}</button>
+            <button class="btn btn-danger" id="p-loc-x" type="button">${t("إلغاء", "Cancel")}</button>
+          </div>`);
+        document.getElementById("p-loc-x").onclick = closeModal;
+        document.getElementById("p-loc-city").onclick = () => { closeModal(); Geo.pickCity(() => { toast(t("اتغيّر الموقع ✅", "Location updated ✅"), "ok"); draw(); }); };
+        document.getElementById("p-loc-gps").onclick = () => {
+          const err = document.getElementById("p-loc-err");
+          const bad = () => { err.style.display = "block"; err.textContent = t("ما قدرناش نحدد موقعك. فعّل إذن الموقع من إعدادات Pi Browser أو الجهاز وحاول تاني، أو اختار مدينتك. موقعك القديم لسه زي ما هو.", "We could not get your location. Enable location permission in Pi Browser or device settings and try again, or choose your city. Your previous location is unchanged."); };
+          if (!navigator.geolocation) { bad(); return; }
+          navigator.geolocation.getCurrentPosition(p => {
+            try { localStorage.setItem("fixer_loc_state", "granted"); localStorage.setItem("fixer_loc", JSON.stringify({ lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000, at: Date.now() })); } catch (_) {}
+            closeModal(); toast(t("اتغيّر الموقع ✅", "Location updated ✅"), "ok"); draw();
+          }, bad, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+        };
+      };
+      draw();
+      const host = sw.closest(".card");
+      host.parentNode.insertBefore(card, host);
+    } catch (_) {}
+  };
+})();
+
+
+// ---------- المرحلة 2: صورة المشكلة + إعادة حجز نفس الفني ----------
+(function () {
+  const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
+  const okSrc = s => typeof s === "string" && s.indexOf("data:image/jpeg;base64,") === 0;
+  // تصغير الصورة: أطول ضلع 800px، JPEG، لحد ~180KB. بتتخزن جوه الطلب نفسه (من غير أي خدمة تخزين مدفوعة)
+  App.compressPhoto = function (file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let scale = Math.min(1, 800 / Math.max(img.width, img.height)), q = 0.7, out = "";
+          for (let i = 0; i < 5; i++) {
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            out = cv.toDataURL("image/jpeg", q);
+            if (out.length <= 180000) return resolve(out);
+            scale *= 0.8; q = Math.max(0.5, q - 0.05);
+          }
+          out.length <= 250000 ? resolve(out) : reject(new Error("too_big"));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  };
+  App.photoThumb = function (o, inline) {
+    if (!o || !okSrc(o.problemPhoto)) return "";
+    return `<span style="display:${inline ? "inline" : "block"};margin:6px 0"><img class="fx-prob-img" src="${o.problemPhoto}" alt="${t("صورة المشكلة", "Problem photo")}" style="width:${inline ? 120 : 96}px;height:${inline ? 90 : 72}px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid rgba(128,128,128,.35)"></span>`;
+  };
+  document.addEventListener("click", e => {
+    const im = e.target && e.target.closest && e.target.closest(".fx-prob-img");
+    if (!im) return;
+    e.stopPropagation();
+    openModal(`<h3>📷 ${t("صورة المشكلة", "Problem photo")}</h3><img src="${im.getAttribute("src")}" alt="" style="width:100%;border-radius:12px;display:block"><div class="modal-actions" style="margin-top:12px"><button class="btn btn-ghost" id="fx-prob-x" type="button">${t("إغلاق", "Close")}</button></div>`);
+    const x = document.getElementById("fx-prob-x"); if (x) x.onclick = closeModal;
+  }, true);
+
+  // إعادة الحجز: للعميل صاحب الطلب بس، بعد ما الطلب يخلص أو يتلغي. بتفتح نافذة الطلب العادية (نفس السعر والعمولة والضمان) والعميل بيأكد منها.
+  App.canRebook = function (o) {
+    return !!(o && App.user && !App.user.visitor && o.clientId === App.user.uid && o.providerId && (o.statusKey === "statusCompleted" || o.statusKey === "statusCancelled") && serviceByKey(o.specialtyKey));
+  };
+  App.rebook = async function (o) {
+    if (!App.canRebook(o)) return;
+    const p = await Store.getProvider(o.providerId);
+    if (!p || p.verified !== true || p.suspended === true) { toast(t("الفني ده مش متاح للحجز دلوقتي", "This technician is not available right now"), "err"); return; }
+    if (Array.isArray(p.specialties) && p.specialties.length && !p.specialties.includes(o.specialtyKey)) { toast(t("الفني ده مبقاش بيقدّم الخدمة دي", "This technician no longer offers this service"), "err"); return; }
+    App.openOrderModal(Object.assign({ uid: o.providerId }, p), serviceByKey(o.specialtyKey));
   };
 })();

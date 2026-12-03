@@ -59,7 +59,7 @@
     wrap.innerHTML = `
       <div class="order-title" style="margin-bottom:8px">🗺️ ${t("الخريطة", "Map")}</div>
       <div id="fx3-map" style="height:220px;border-radius:14px;overflow:hidden"></div>
-      <div style="font-size:12px;color:#8A97AB;margin-top:8px">${client
+      <div class="fx3-map-cap">${client
         ? t("موقعك وموقع الفني على الخريطة", "Your location and the technician on the map")
         : t("موقع الفني التقريبي — شارك موقعك عشان تشوفه قدامك", "Approximate technician location — share your location to see it on the map")}</div>`;
     const backBtn = document.getElementById("back");

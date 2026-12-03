@@ -155,3 +155,92 @@
   .modal-actions{flex-direction:column;gap:14px}
   .modal-actions .btn{width:100%;flex:none;white-space:normal}
 }
+
+/* ===== desktop layout (>= 900px): smaller service cards + bottom bar aligned with the content column ===== */
+@media (min-width: 900px) {
+  #screen .fx2-svc-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  #screen .fx2-svc-photo { aspect-ratio: 16/10; }
+  #screen .fx2-svc-fb svg { width: 44px; height: 44px; }
+  #screen .fx2-svc-info { padding: 8px 10px 10px; }
+  #screen .fx2-svc-info b { font-size: 14px; }
+  #main-nav { max-width: 960px; margin: 0 auto; border-radius: 18px 18px 0 0; }
+}
+/* visitor "Sign in" tab had no icon, so its label sat at the top of the bar */
+#main-nav button[data-r="login"]::before { content: "🔑"; }
+
+/* ===== UI batch 1 (user notes 1, 2, 5, 6, 7, 8, 11, 12, 13) ===== */
+/* 13: bottom bar follows the theme, same colour as the top bar in every theme/palette */
+#main-nav{background:var(--pi-purple)}
+#main-nav button{color:#E4EAF6}
+#main-nav button.active{background:#F8B020;color:#2B1055;border:2px solid #FFD36B}
+#main-nav button.active::before{filter:none}
+[data-theme="dark"] #main-nav button.active,
+:root:not([data-theme="dark"]) #main-nav button.active{background:#F8B020;color:#2B1055;border:2px solid #FFD36B}
+[data-theme="dark"][data-palette="purple"] #main-nav button.active{background:#F8B020 !important;color:#2B1055 !important}
+/* 1: active controls look raised and clearly clickable */
+.btn{box-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 14px rgba(0,0,0,.14);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.btn:disabled{box-shadow:none}
+.svc-card,.order-card{box-shadow:0 3px 0 rgba(0,0,0,.14),0 8px 18px rgba(0,0,0,.12)}
+.svc-card:active,.order-card:active{transform:translateY(2px)}
+/* 8: tappable parts of the chat/order card */
+.fx-svc-chip,.order-card .fx-peer-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:var(--surface);border:1.5px solid var(--fx-gold,#F8B020);color:var(--text);font-weight:800;
+  box-shadow:0 3px 0 rgba(176,117,0,.55),0 5px 10px rgba(0,0,0,.15);cursor:pointer}
+.order-card .fx-peer-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(176,117,0,.55)}
+/* 2: red dot for new items */
+.fx-red-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#E5322D;box-shadow:0 0 0 2px #fff;margin-inline-end:8px;vertical-align:middle}
+[data-theme="dark"] .fx-red-dot{box-shadow:0 0 0 2px #12233E}
+.order-card.fx-unread{border-color:#E5322D}
+/* 5: toast in the middle of the screen, longer, with a close button */
+#toast{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;
+  max-width:min(88vw,420px);font-size:15px;font-weight:700;line-height:1.6;padding:14px 16px 14px 14px;text-align:start}
+#toast.hidden{display:none}
+#toast .toast-x{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+/* 7: personal data card, edit button on the left */
+.fx-pd-head{display:flex;direction:ltr;justify-content:flex-start;margin-bottom:6px}
+/* 11: map caption */
+.fx3-map-cap{font-size:15px;font-weight:800;color:#B07500;margin-top:8px}
+[data-theme="dark"] .fx3-map-cap{color:#F8B020}
+/* 12: bigger, clearer select arrow */
+.field select{appearance:none;-webkit-appearance:none;padding-inline-end:46px;font-weight:700;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='%23F8B020' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 12px center;background-size:26px}
+html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-position:right 12px center}
+/* 3: order awaiting payment */
+.order-card.fx-unpaid{border-color:#E5322D}
+/* 15: gold shield sits outside the "Verified" label box */
+.fx-vwrap{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.fx-vshield{display:inline-flex;align-items:center;flex:0 0 auto}
+.fx-vbadge{display:inline-block;font-size:11px;font-weight:700;background:#FFF4D6;color:#5C3D00;
+  border:1px solid #F8B020;border-radius:999px;padding:1px 8px;line-height:1.5}
+[data-theme="dark"] .fx-vbadge{background:#3A2F12;color:#FFD866;border-color:#F8B020}
+
+/* general notes applied to the technician (provider) screens */
+.fx2-req{background:var(--surface)!important;border:1.5px solid var(--border)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.10),0 8px 18px rgba(0,0,0,.10)}
+[data-theme="dark"] .fx2-req{background:linear-gradient(180deg,#152842,#0F1F38)!important;border-color:#22385A!important;
+  box-shadow:0 10px 24px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.06)}
+.fx2-req .fx2-req-actions .btn{box-shadow:0 4px 0 var(--depth-light),0 6px 12px rgba(0,0,0,.10)}
+.fx2-req .fx2-req-actions .btn.btn-gold{box-shadow:0 4px 0 var(--depth-gold),0 6px 12px rgba(0,0,0,.12)}
+.fx2-req .fx2-req-actions .btn.btn-pi{box-shadow:0 4px 0 var(--depth-primary),0 6px 12px rgba(0,0,0,.12)}
+.fx2-req .fx2-req-actions .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.fx2-tab{background:var(--surface);box-shadow:0 3px 0 rgba(0,0,0,.12);font-weight:800}
+[data-theme="dark"] .fx2-tab{background:#152842}
+.fx2-tab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.fx2-tab.active{box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.fx2-badge{border:1px solid #E7C86A}
+[data-theme="dark"] .fx2-badge{background:#3A2F12;color:#FFD866;border-color:#8A6A1F}
+.fx2-svc-card{box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(0,0,0,.10)}
+[data-theme="dark"] .fx2-svc-card{box-shadow:0 10px 22px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)}
+.fx2-svc-card:active{transform:translateY(2px)}
+/* provider job history / wallet numbers stay readable in dark */
+[data-theme="dark"] .fx2-req b{color:#fff}
+/* provider dashboard: availability card + stat tiles readable in both themes */
+.fx2-toggle,.fx2-stat{background:var(--surface)!important;border:1.5px solid var(--border)!important;
+  box-shadow:0 3px 0 rgba(0,0,0,.08),0 6px 14px rgba(0,0,0,.08)}
+[data-theme="dark"] .fx2-toggle,[data-theme="dark"] .fx2-stat{background:linear-gradient(180deg,#152842,#0F1F38)!important;border-color:#22385A!important}
+.fx2-toggle b{color:var(--text)}
+#fx2-onoff-lbl{color:var(--fx-text-2)!important}
+.fx2-ob-back{background:var(--surface);color:var(--text)}
+[data-theme="dark"] .fx2-ob-back{background:#152842;border-color:#22385A;color:#EAF0F8}
