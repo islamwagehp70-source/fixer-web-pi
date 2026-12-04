@@ -616,6 +616,14 @@ const App = {
     if (!o) { s.innerHTML = `<div class="empty-state">الطلب مش موجود</div>`; return; }
     const svc = serviceByKey(o.specialtyKey);
     const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+    // ضمان 48 ساعة: الزرار للعميل صاحب الطلب فقط، لطلب مكتمل جوه المهلة، ومرة واحدة (reports/g_{orderId}).
+    const isOwnerClient = !!(this.user && o.clientId === this.user.uid);
+    const gWin = Store.guaranteeWindow(o);
+    const gClaim = isOwnerClient && o.statusKey === "statusCompleted" ? await Store.getGuaranteeClaim(orderId) : null;
+    const gHTML = !isOwnerClient || o.statusKey !== "statusCompleted" ? ""
+      : gClaim ? `<div class="adm-note" style="margin-top:10px">🛡️ طلبت الزيارة التانية المجانية. الفني والإدارة وصلهم الطلب.</div>`
+      : gWin.eligible ? `<button class="btn btn-gold" id="d-guarantee" style="margin-top:10px">🛡️ المشكلة رجعت</button>`
+      : "";
     s.innerHTML = `
       <div class="section-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : ""} — تفاصيل الطلب</div>
       <div class="card">
@@ -632,7 +640,7 @@ const App = {
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
         <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
       </div>
-      <div style="margin-top:12px">${guaranteeHTML()}</div>
+      <div style="margin-top:12px">${guaranteeHTML()}${gHTML}</div>
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">
@@ -650,6 +658,19 @@ const App = {
 
     const rbBtn = document.getElementById("d-rebook");
     if (rbBtn) rbBtn.onclick = () => App.rebook(o);
+    const gBtn = document.getElementById("d-guarantee");
+    if (gBtn) gBtn.onclick = async () => {
+      gBtn.disabled = true;
+      try {
+        await Store.claimGuarantee(o, this.user.uid);
+        toast("اتسجل طلب الزيارة التانية المجانية 🛡️", "ok");
+        if (window.RealChat) RealChat.open(o.id);
+        else this.viewOrderDetails(orderId);
+      } catch (e) {
+        gBtn.disabled = false;
+        toast("ما اتسجلش. ممكن المهلة خلصت أو الطلب ده اتطلب عليه قبل كده.", "err");
+      }
+    };
     const payBtn = document.getElementById("d-pay");
     if (payBtn) payBtn.onclick = async () => {
       try {

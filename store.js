@@ -442,19 +442,66 @@ const Store = {
     if (DEMO_MODE || !db()) {
       const o = this._demo.orders.find(x => x.id === orderId);
       if (o) o.statusKey = statusKey;
+      if (o && statusKey === "statusCompleted" && !o.completedAt) o.completedAt = new Date().toISOString();
       if (o) {
         const target = actorUid === o.clientId ? o.providerId : o.clientId;
         await this.notify(target, STR.orderUpdated, STR.orderUpdatedBody, "statusUpdate", orderId);
       }
       return;
     }
-    await db().collection("orders").doc(orderId).update({ statusKey });
+    if (statusKey === "statusCompleted") {
+      // completedAt = server time, written once with the completion (it starts the 48h guarantee window).
+      // If the rules do not know the field yet, fall back to the plain status update so completing never breaks.
+      try { await db().collection("orders").doc(orderId).update({ statusKey, completedAt: serverTimestamp() }); }
+      catch (e) {
+        if (e && e.code === "permission-denied") await db().collection("orders").doc(orderId).update({ statusKey });
+        else throw e;
+      }
+    } else {
+      await db().collection("orders").doc(orderId).update({ statusKey });
+    }
     try {
       const d = await db().collection("orders").doc(orderId).get();
       const data = d.data() || {};
       const target = actorUid === data.clientId ? data.providerId : data.clientId;
       await this.notify(target, STR.orderUpdated, STR.orderUpdatedBody, "statusUpdate", orderId);
     } catch (_) { /* الإشعار مش ضروري يوقف الحفظ */ }
+  },
+
+  // ---------- ضمان 48 ساعة: مطالبة واحدة لكل طلب = reports/g_{orderId} ----------
+  GUARANTEE_HOURS: 48,
+  _ms(v) { try { if (!v) return 0; if (v.toMillis) return v.toMillis(); const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; } catch (_) { return 0; } },
+  // eligible = طلب مكتمل وفيه completedAt ولسه جوه المهلة (الحكم النهائي للقواعد، ده للعرض بس)
+  guaranteeWindow(o) {
+    const at = o && o.statusKey === "statusCompleted" ? this._ms(o.completedAt) : 0;
+    if (!at) return { eligible: false, expiresAt: 0 };
+    const expiresAt = at + this.GUARANTEE_HOURS * 3600 * 1000;
+    return { eligible: Date.now() <= expiresAt, expiresAt };
+  },
+  async getGuaranteeClaim(orderId) {
+    if (DEMO_MODE || !db()) return (this._demo.guarantees || {})[orderId] || null;
+    try {
+      const d = await db().collection("reports").doc("g_" + orderId).get();
+      return d.exists ? d.data() : null;
+    } catch (_) { return null; }
+  },
+  async claimGuarantee(o, actorUid) {
+    if (!o || !o.id || !actorUid) throw new Error("guarantee_args");
+    if (DEMO_MODE || !db()) {
+      this._demo.guarantees = this._demo.guarantees || {};
+      this._demo.guarantees[o.id] = { orderId: o.id, reporterId: actorUid, kind: "guarantee" };
+    } else {
+      await db().collection("reports").doc("g_" + o.id).set({
+        orderId: o.id, reporterId: actorUid, reporterRole: "client", createdAt: serverTimestamp(), kind: "guarantee",
+      });
+      try {
+        await db().collection("chats").doc(o.id).collection("messages").add({
+          senderId: actorUid, senderRole: "client", type: "guarantee", createdAt: serverTimestamp(),
+          text: "🛡️ ضمان المُنقذ: المشكلة رجعت، وبطلب الزيارة التانية المجانية.",
+        });
+      } catch (_) { /* المطالبة اتسجلت، الرسالة مش لازم توقفها */ }
+    }
+    await this.notify(o.providerId, "ضمان المُنقذ", "العميل طلب الزيارة التانية المجانية (المشكلة رجعت).", "guarantee", o.id);
   },
 
   async markPaid(orderId, paymentId, txid, actorUid) {
