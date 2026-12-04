@@ -476,7 +476,7 @@ const App = {
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
-          <span>${needsPay ? `<button class="btn btn-gold btn-sm" data-pay="${esc(o.id)}">π ادفع دلوقتي</button> ` : ""}${App.canRebook(o) ? `<button class="btn btn-gold btn-sm" data-rebook="${esc(o.id)}">🔁 احجز نفس الفني</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
+          <span>${needsPay ? `<button class="btn btn-gold btn-sm" data-pay="${esc(o.id)}">π ادفع دلوقتي</button> ` : ""}${App.showRebook(o) ? `<button class="btn btn-ghost btn-sm" data-rebook="${esc(o.id)}">طلب خدمة جديدة (مدفوعة)</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
         </div>
       </div>`;
     }).join("");
@@ -605,7 +605,7 @@ const App = {
       btn.disabled = true;
       if (act === "accept") { await Store.updateOrderStatus(id, "statusInProgress", this.user.uid); toast("قبلت الطلب ✅", "ok"); }
       if (act === "complete") { await Store.updateOrderStatus(id, "statusCompleted", this.user.uid); toast("اتسجل إن الشغل خلص — في انتظار دفع العميل", "ok"); }
-      if (act === "reject") { await Store.cancelOrder(id, this.user.uid); toast("اتعتذر عن الطلب", "ok"); }
+      if (act === "reject") { await Store.cancelOrder(id, this.user.uid); toast("اتعتذر عن الطلب", "info"); }
       this.viewIncoming();
     });
   },
@@ -654,7 +654,7 @@ const App = {
       <div class="modal-actions" style="margin-top:16px">
         ${!o.isPaid && o.statusKey !== "statusCancelled" ? `<button class="btn btn-gold" id="d-pay">π ادفع ${o.price} π</button>` : ""}
         ${o.statusKey === "statusPending" ? `<button class="btn btn-danger" id="d-cancel">إلغاء الطلب</button>` : ""}
-        ${App.canRebook(o) ? `<button class="btn btn-gold" id="d-rebook">🔁 احجز نفس الفني تاني</button>` : ""}
+        ${App.showRebook(o) ? `<button class="btn btn-ghost btn-sm" id="d-rebook">طلب خدمة جديدة (مدفوعة)</button>` : ""}
       </div>`;
 
     const rbBtn = document.getElementById("d-rebook");
@@ -856,7 +856,7 @@ function toast(msg, kind) {
   t.className = kind || "";
   t.classList.remove("hidden");
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => t.classList.add("hidden"), 6000);
+  _toastTimer = setTimeout(() => t.classList.add("hidden"), kind === "info" ? 3500 : 6000);
 }
 function openModal(html) {
   document.getElementById("modal").innerHTML = html;

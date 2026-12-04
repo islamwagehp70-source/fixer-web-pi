@@ -194,6 +194,9 @@
 
   // ---------- كارت "موقع خدمتي" في لوحة الفني ----------
   const round2 = x => Math.round(Number(x) * 100) / 100;
+  // صياغة سطر الموقع المحفوظ (سهلة التغيير): الجملة العربية بالمسافة + سطر ثانوي للإحداثيات
+  const APPROX_AR = "حوالي ١ كم حول موقعك";
+  const APPROX_EN = "about 1 km around your location";
   const CONSENT_AR = "موقع خدمتك (تقريبي لحوالي 1 كم، مش عنوانك بالظبط) هيظهر للعملاء علشان نرشحك لأقرب طلباتهم. تقدر تغيره أو تمسحه في أي وقت من هنا. موقعك الدقيق مش بيتحفظ.";
   const CONSENT_EN = "Your service area (approximate, about 1 km, not your exact address) will be visible to customers so we can match you with nearby requests. You can change or remove it any time here. Your exact location is never saved.";
 
@@ -206,7 +209,7 @@
     try { saved = await Store.getProviderLocation(uid); } catch (_) { loadErr = true; }
     const draw = () => {
       const st = saved
-        ? `${escH(saved.city || t("موقع محدد", "Location set"))} · ${t("تقريبي ~1 كم", "approx. ~1 km")} (${saved.lat.toFixed(2)}, ${saved.lon.toFixed(2)})`
+        ? `${escH(saved.city || t("موقع محدد", "Location set"))} · ${t(APPROX_AR, APPROX_EN)}<div style="font-size:11.5px;margin-top:3px;opacity:.8">${t("الإحداثيات", "Coordinates")}: <bdi dir="ltr">${saved.lat.toFixed(2)}, ${saved.lon.toFixed(2)}</bdi></div>`
         : (loadErr ? t("مش قادر أقرا الحالة دلوقتي", "Could not read the current status") : t("غير محدد، العملاء مش هيشوفوك على الخريطة", "Not set, customers cannot find you by location"));
       host.innerHTML = `<div class="card" style="padding:14px;margin-bottom:12px">
         <div style="font-weight:800;margin-bottom:4px">📍 ${t("موقع خدمتي", "My service location")}</div>

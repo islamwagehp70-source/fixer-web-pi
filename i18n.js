@@ -10,6 +10,7 @@
 
   // [عربي, English]
   const PAIRS = [
+    ["طلب خدمة جديدة (مدفوعة)", "New paid service request"],
     ["ضمان المُنقذ", "Fixer guarantee"],
     ["🛡️ المشكلة رجعت", "🛡️ The problem is back"],
     ["🛡️ طلبت الزيارة التانية المجانية. الفني والإدارة وصلهم الطلب.", "🛡️ You requested the free second visit. The provider and the admins have your request."],

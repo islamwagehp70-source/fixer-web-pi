@@ -1039,6 +1039,13 @@
   App.canRebook = function (o) {
     return !!(o && App.user && !App.user.visitor && o.clientId === App.user.uid && o.providerId && (o.statusKey === "statusCompleted" || o.statusKey === "statusCancelled") && serviceByKey(o.specialtyKey));
   };
+  // الزرار الظاهر: بعد انتهاء مهلة الضمان (48 ساعة من الإكمال) أو لطلب ملغي. جوه المهلة مخفي علشان ما ينافسش زرار الضمان،
+  // وبعد المطالبة بيفضل مخفي لحد انتهاء المهلة. القرار من الطلب نفسه (completedAt) من غير قراءة إضافية.
+  App.showRebook = function (o) {
+    if (!App.canRebook(o)) return false;
+    if (o.statusKey !== "statusCompleted") return true;
+    return !Store.guaranteeWindow(o).eligible;
+  };
   App.rebook = async function (o) {
     if (!App.canRebook(o)) return;
     const p = await Store.getProvider(o.providerId);

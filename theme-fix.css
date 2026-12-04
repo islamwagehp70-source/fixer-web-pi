@@ -244,3 +244,13 @@ html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-po
 #fx2-onoff-lbl{color:var(--fx-text-2)!important}
 .fx2-ob-back{background:var(--surface);color:var(--text)}
 [data-theme="dark"] .fx2-ob-back{background:#152842;border-color:#22385A;color:#EAF0F8}
+
+/* 2026-12-05: compact neutral info toast (decline), away from action buttons, 3.5s */
+#toast.info{top:72px;bottom:auto;background:#475569;color:#fff;font-size:13px;font-weight:700;padding:8px 10px 8px 12px;gap:8px;max-width:min(80vw,300px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast.info .toast-x{width:22px;height:22px;font-size:12px}
+[data-theme="dark"] #toast.info{background:#334155;border:1px solid rgba(255,255,255,.25)}
+/* user avatar button on order card: clear frame, gold border, 36x36, focus state */
+.order-card .fx-peer-btn{box-sizing:border-box;width:36px;height:36px;min-width:36px;padding:0;gap:0;justify-content:center;border:2px solid #F8B020;border-radius:50%;background:var(--surface)}
+.order-card .fx-peer-btn .fx-avatar{width:28px;height:28px;font-size:13px}
+.order-card .fx-peer-btn:hover{box-shadow:0 0 0 3px rgba(248,176,32,.35),0 3px 0 rgba(176,117,0,.55)}
+.order-card .fx-peer-btn:focus-visible{outline:3px solid var(--text);outline-offset:2px;box-shadow:0 0 0 5px rgba(248,176,32,.6)}
