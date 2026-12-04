@@ -813,7 +813,7 @@ function fmtDate(v) {
   try {
     const d = v && v.toDate ? v.toDate() : new Date(v);
     if (isNaN(d)) return "";
-    return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+    return d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
   } catch { return ""; }
 }
 let _toastTimer = null;

@@ -488,7 +488,7 @@
     try {
       const d = v && v.toDate ? v.toDate() : new Date(v);
       if (isNaN(d)) return "";
-      return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+      return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
     } catch { return ""; }
   };
 
