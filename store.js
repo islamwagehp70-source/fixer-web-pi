@@ -491,15 +491,28 @@ const Store = {
       this._demo.guarantees = this._demo.guarantees || {};
       this._demo.guarantees[o.id] = { orderId: o.id, reporterId: actorUid, kind: "guarantee" };
     } else {
-      await db().collection("reports").doc("g_" + o.id).set({
+      // كتابة واحدة ذرّية: المطالبة + رسالة الشات + إشعار الفني. يا الكل يتسجل يا ولا حاجة، فمحاولة العميل الوحيدة مش بتضيع
+      // لو الاتصال قطع في النص، والفني دايمًا بيتبلّغ مع المطالبة. معرّفات ثابتة: إعادة نفس الكتابة بتترفض من غير تكرار.
+      const batch = db().batch();
+      batch.set(db().collection("reports").doc("g_" + o.id), {
         orderId: o.id, reporterId: actorUid, reporterRole: "client", createdAt: serverTimestamp(), kind: "guarantee",
       });
-      try {
-        await db().collection("chats").doc(o.id).collection("messages").add({
-          senderId: actorUid, senderRole: "client", type: "guarantee", createdAt: serverTimestamp(),
-          text: "🛡️ ضمان المُنقذ: المشكلة رجعت، وبطلب الزيارة التانية المجانية.",
+      batch.set(db().collection("chats").doc(o.id).collection("messages").doc("guarantee"), {
+        senderId: actorUid, senderRole: "client", type: "guarantee", createdAt: serverTimestamp(),
+        text: "🛡️ ضمان المُنقذ: المشكلة رجعت، وبطلب الزيارة التانية المجانية.",
+      });
+      if (o.providerId) {
+        batch.set(db().collection("notifications").doc("g_" + o.id), {
+          userId: o.providerId, title: "ضمان المُنقذ", body: "العميل طلب الزيارة التانية المجانية (المشكلة رجعت).",
+          type: "guarantee", orderId: o.id, read: false, createdAt: serverTimestamp(),
         });
-      } catch (_) { /* المطالبة اتسجلت، الرسالة مش لازم توقفها */ }
+      }
+      // لو الشبكة واقعة commit ممكن يفضل معلّق: نقطع الانتظار بعد 20 ثانية والزرار يرجع (الكتابة كلها أو ولا حاجة).
+      await Promise.race([
+        batch.commit(),
+        new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("guarantee_timeout"), { code: "guarantee-timeout" })), 20000)),
+      ]);
+      return;
     }
     await this.notify(o.providerId, "ضمان المُنقذ", "العميل طلب الزيارة التانية المجانية (المشكلة رجعت).", "guarantee", o.id);
   },

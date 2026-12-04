@@ -661,15 +661,22 @@ const App = {
     const gBtn = document.getElementById("d-guarantee");
     if (gBtn) gBtn.onclick = async () => {
       gBtn.disabled = true;
-      try {
-        await Store.claimGuarantee(o, this.user.uid);
-        toast("اتسجل طلب الزيارة التانية المجانية 🛡️", "ok");
-        if (window.RealChat) RealChat.open(o.id);
-        else this.viewOrderDetails(orderId);
-      } catch (e) {
-        gBtn.disabled = false;
-        toast("ما اتسجلش. ممكن المهلة خلصت أو الطلب ده اتطلب عليه قبل كده.", "err");
+      let done = false;
+      try { await Store.claimGuarantee(o, this.user.uid); done = true; }
+      catch (e) {
+        // ممكن الكتابة نجحت والرد اتأخر: نتأكد من السيرفر قبل ما نقول للعميل إنها فشلت.
+        try { done = !!(await Store.getGuaranteeClaim(orderId)); } catch (_) {}
+        if (!done) {
+          gBtn.disabled = false;
+          const net = e && (e.code === "guarantee-timeout" || e.code === "unavailable");
+          toast(net ? "ما اتسجلش. تأكد من النت وجرّب تاني." : "ما اتسجلش. ممكن المهلة خلصت أو الطلب ده اتطلب عليه قبل كده.", "err");
+          return;
+        }
       }
+      // الرسالة دي بتظهر بس بعد نجاح الكتابة المجمّعة (مطالبة + شات + إشعار الفني)
+      toast("اتسجل طلب الزيارة التانية المجانية 🛡️ والفني اتبلّغ", "ok");
+      if (window.RealChat) RealChat.open(o.id);
+      else this.viewOrderDetails(orderId);
     };
     const payBtn = document.getElementById("d-pay");
     if (payBtn) payBtn.onclick = async () => {

@@ -10,6 +10,14 @@
 
   // [عربي, English]
   const PAIRS = [
+    ["ضمان المُنقذ", "Fixer guarantee"],
+    ["🛡️ المشكلة رجعت", "🛡️ The problem is back"],
+    ["🛡️ طلبت الزيارة التانية المجانية. الفني والإدارة وصلهم الطلب.", "🛡️ You requested the free second visit. The provider and the admins have your request."],
+    ["اتسجل طلب الزيارة التانية المجانية 🛡️ والفني اتبلّغ", "Free second visit requested 🛡️ and the provider has been notified"],
+    ["ما اتسجلش. تأكد من النت وجرّب تاني.", "Not saved. Check your connection and try again."],
+    ["ما اتسجلش. ممكن المهلة خلصت أو الطلب ده اتطلب عليه قبل كده.", "Not saved. The 48 hours may have passed, or this order was already claimed."],
+    ["🛡️ ضمان المُنقذ: المشكلة رجعت، وبطلب الزيارة التانية المجانية.", "🛡️ Fixer guarantee: the problem is back, and I am requesting the free second visit."],
+    ["العميل طلب الزيارة التانية المجانية (المشكلة رجعت).", "The client requested the free second visit (the problem came back)."],
     ["وضع داكن", "Dark mode"],
     ["الثيمات", "Themes"],
     ["تبديل الوضع الداكن / الفاتح", "Toggle dark / light mode"],
