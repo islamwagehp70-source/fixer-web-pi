@@ -492,7 +492,7 @@ const Store = {
       this._demo.guarantees[o.id] = { orderId: o.id, reporterId: actorUid, kind: "guarantee" };
     } else {
       // كتابة واحدة ذرّية: المطالبة + رسالة الشات + إشعار الفني. يا الكل يتسجل يا ولا حاجة، فمحاولة العميل الوحيدة مش بتضيع
-      // لو الاتصال قطع في النص، والفني دايمًا بيتبلّغ مع المطالبة. معرّفات ثابتة: إعادة نفس الكتابة بتترفض من غير تكرار.
+      // لو الاتصال قطع في النص، والفني دايمًا بيتبلّغ مع المطالبة. المطالبة والرسالة بمعرّف ثابت (إعادة الكتابة بتترفض من غير تكرار). الإشعار بمعرّف عشوائي: ما يتحرقش مسبقًا من حد تاني، والتكرار بيمنعه إن المطالبة نفسها بمعرّف ثابت.
       const batch = db().batch();
       batch.set(db().collection("reports").doc("g_" + o.id), {
         orderId: o.id, reporterId: actorUid, reporterRole: "client", createdAt: serverTimestamp(), kind: "guarantee",
@@ -502,7 +502,7 @@ const Store = {
         text: "🛡️ ضمان المُنقذ: المشكلة رجعت، وبطلب الزيارة التانية المجانية.",
       });
       if (o.providerId) {
-        batch.set(db().collection("notifications").doc("g_" + o.id), {
+        batch.set(db().collection("notifications").doc(), {
           userId: o.providerId, title: "ضمان المُنقذ", body: "العميل طلب الزيارة التانية المجانية (المشكلة رجعت).",
           type: "guarantee", orderId: o.id, read: false, createdAt: serverTimestamp(),
         });
