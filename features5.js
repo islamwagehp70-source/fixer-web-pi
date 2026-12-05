@@ -28,8 +28,8 @@
       const obtn = document.querySelector('#main-nav button[data-r="orders"]');
       if (obtn) {
         const list = await Store.myOrders(App.user.uid);
-        const weekAgo = Date.now() - 7 * 24 * 3600 * 1000; // الشارة بتعدّ طلبات آخر 7 أيام بس (النقطة الحمراء على كل طلب بتفضل زي ما هي)
-        const unpaid = list.filter(o => !o.isPaid && o.statusKey !== "statusCancelled" && Store._ms(o.createdAt) >= weekAgo).length;
+        // الأساس المشترك: نفس دالة العدّ بتاعة فلتر «بانتظار الدفع» في «طلباتي» (نافذة آخر 7 أيام)
+        const unpaid = App.countUnpaidRecent(list);
         const ob = obtn.querySelector(".fx5-badge-red");
         if (unpaid > 0) {
           const badge = ob || document.createElement("span");

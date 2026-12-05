@@ -491,18 +491,66 @@ const App = {
   },
   payLineHTML(o, role) { const p = this.payLine(o, role, false); return p ? ` · <span class="${p.cls}">${p.text}</span>` : ""; },
 
+  // ---------- الأساس المشترك: تصنيف حالة الطلب وعدّ غير المدفوع ----------
+  // مصدر واحد للتصنيف والعدّ، عشان «طلباتي» والشارة والرئيسية ما يختلفوش على نفس الرقم.
+  orderTabKey(o) {
+    if (o.statusKey === "statusCancelled") return "cancelled";
+    if (o.statusKey === "statusCompleted") return "done";
+    return "active"; // قيد الانتظار / جارٍ التنفيذ
+  },
+  // نافذة السبعة أيام: الشارة وفلتر «بانتظار الدفع» بيعدّوا نفس الحاجة بالظبط
+  unpaidWeekMs() { return 7 * 24 * 3600 * 1000; },
+  isUnpaidRecent(o) {
+    return !o.isPaid && o.statusKey !== "statusCancelled" && Store._ms(o.createdAt) >= Date.now() - this.unpaidWeekMs();
+  },
+  countUnpaidRecent(orders) { return (orders || []).filter(o => this.isUnpaidRecent(o)).length },
+
   // ---------- طلباتي ----------
   async viewOrders() {
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">طلباتي</div><div class="list" id="olist"><div class="empty-state">جارٍ التحميل…</div></div>`;
+    s.innerHTML = `<div class="section-title">طلباتي</div><div id="otabs"></div><div class="list" id="olist"><div class="empty-state">جارٍ التحميل…</div></div>`;
     const orders = await Store.myOrders(this.user.uid);
     const list = document.getElementById("olist");
+    const tabsEl = document.getElementById("otabs");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">لسه مفيش طلبات — اطلب أول خدمة من الصفحة الرئيسية</div>`; return; }
-    list.innerHTML = orders.map(o => {
-      const svc = serviceByKey(o.specialtyKey);
-      const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
-      const needsPay = !o.isPaid && o.statusKey !== "statusCancelled";
-      return `
+    const self = this;
+    // التاب المختار محفوظ في الذاكرة: الرجوع من التفاصيل بيرجّعك لنفس التاب
+    const paint = () => {
+      const tab = self._ordersTab || "active";
+      const buckets = { active: [], done: [], cancelled: [], all: orders.slice() };
+      orders.forEach(o => buckets[self.orderTabKey(o)].push(o));
+      const unpaid = self.countUnpaidRecent(orders);
+      const tabs = [
+        { key: "active", label: "جارية", n: buckets.active.length },
+        { key: "done", label: "منتهية", n: buckets.done.length },
+        { key: "cancelled", label: "ملغية", n: buckets.cancelled.length },
+        { key: "all", label: "الكل", n: orders.length },
+      ];
+      tabsEl.innerHTML = `<div class="ord-tabs" role="tablist">${tabs.map(x => `<button type="button" class="ord-tab${x.key === tab ? " on" : ""}" role="tab" aria-selected="${x.key === tab}" data-otab="${x.key}"><span class="ord-tab-lbl">${x.label}</span><span class="ord-tab-n">(${x.n})</span></button>`).join("")}</div>` +
+        (tab === "active" ? `<div class="ord-filters"><button type="button" class="ord-filter${self._ordersFilter ? " on" : ""}" data-ofilter="1" aria-pressed="${!!self._ordersFilter}"><span class="ord-filter-lbl">بانتظار الدفع</span><span class="ord-filter-n">(${unpaid})</span></button><span class="ord-note">آخر ٧ أيام</span></div>` : "");
+      let items = buckets[tab];
+      if (tab === "active" && self._ordersFilter) items = items.filter(o => self.isUnpaidRecent(o));
+      const emptyAll = { active: "مفيش طلبات جارية", done: "مفيش طلبات منتهية", cancelled: "مفيش طلبات ملغية", all: "مفيش طلبات" }[tab];
+      list.innerHTML = items.length
+        ? items.map(o => self.orderCardHTML(o)).join("")
+        : `<div class="empty-state">${tab === "active" && self._ordersFilter ? "مفيش طلبات بانتظار الدفع في آخر ٧ أيام" : emptyAll}</div>`;
+      tabsEl.querySelectorAll("[data-otab]").forEach(b => b.onclick = () => { self._ordersTab = b.dataset.otab; self._ordersFilter = false; paint(); });
+      const fbtn = tabsEl.querySelector("[data-ofilter]");
+      if (fbtn) fbtn.onclick = () => { self._ordersFilter = !self._ordersFilter; paint(); };
+      list.querySelectorAll(".order-card").forEach(c => c.onclick = () => self.go("orderDetails", c.dataset.id));
+      list.querySelectorAll("[data-rebook]").forEach(b => b.onclick = e => { e.stopPropagation(); App.rebook(orders.find(x => x.id === b.dataset.rebook)); });
+      list.querySelectorAll("[data-pay]").forEach(b => b.onclick = e => { e.stopPropagation(); App.payOrderById(b.dataset.pay); });
+      self.wirePeerBadges(list, true);
+    };
+    paint();
+  },
+
+  // كارت الطلب في «طلباتي» — نفس الماركب القديم بالحرف، مفيش تغيير في الشكل
+  orderCardHTML(o) {
+    const svc = serviceByKey(o.specialtyKey);
+    const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+    const needsPay = !o.isPaid && o.statusKey !== "statusCancelled";
+    return `
       <div class="card order-card${needsPay ? " fx-unpaid" : ""}" data-id="${o.id}">
         <div class="order-head">
           <div class="order-title">${needsPay ? `<span class="fx-red-dot" aria-label="Unpaid"></span>` : ""}${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, true)} ${esc(o.providerName || "")}</div>
@@ -518,11 +566,6 @@ const App = {
           <span>${needsPay ? `<button class="btn btn-gold btn-sm" data-pay="${esc(o.id)}">π ادفع دلوقتي</button> ` : ""}${App.showRebook(o) ? `<button class="btn btn-ghost btn-sm" data-rebook="${esc(o.id)}">طلب خدمة جديدة (مدفوعة)</button> ` : ""}<button class="btn btn-ghost btn-sm">التفاصيل</button></span>
         </div>
       </div>`;
-    }).join("");
-    list.querySelectorAll(".order-card").forEach(c => c.onclick = () => this.go("orderDetails", c.dataset.id));
-    list.querySelectorAll("[data-rebook]").forEach(b => b.onclick = e => { e.stopPropagation(); App.rebook(orders.find(x => x.id === b.dataset.rebook)); });
-    list.querySelectorAll("[data-pay]").forEach(b => b.onclick = e => { e.stopPropagation(); App.payOrderById(b.dataset.pay); });
-    this.wirePeerBadges(list, true);
   },
 
   // دفع طلب اتحفظ من غير دفع (ملاحظة 3): من شاشة طلباتي

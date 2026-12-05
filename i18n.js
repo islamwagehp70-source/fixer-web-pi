@@ -10,6 +10,17 @@
 
   // [عربي, English]
   const PAIRS = [
+    ["جارية", "Active"],
+    ["منتهية", "Completed"],
+    ["ملغية", "Cancelled"],
+    ["الكل", "All"],
+    ["بانتظار الدفع", "Awaiting payment"],
+    ["آخر ٧ أيام", "Last 7 days"],
+    ["مفيش طلبات جارية", "No active orders"],
+    ["مفيش طلبات منتهية", "No completed orders"],
+    ["مفيش طلبات ملغية", "No cancelled orders"],
+    ["مفيش طلبات", "No orders"],
+    ["مفيش طلبات بانتظار الدفع في آخر ٧ أيام", "No orders awaiting payment in the last 7 days"],
     ["طلب خدمة جديدة (مدفوعة)", "New paid service request"],
     ["ضمان المُنقذ", "Fixer guarantee"],
     ["🛡️ المشكلة رجعت", "🛡️ The problem is back"],
