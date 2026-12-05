@@ -54,11 +54,11 @@ const App = {
       if (!PiAuth.available) return toast("افتح التطبيق من جوه Pi Browser", "err");
       this._loginBusy = true;
       const cur = document.getElementById("btn-pi-login");
-      if (cur) { cur.disabled = true; cur.textContent = "⏳ جارٍ تسجيل الدخول…"; }
+      if (cur) { cur.disabled = true; cur.textContent = "⏳ بنسجّل دخولك… استنى"; }
       const slow = setTimeout(() => toast("لسه بنكمّل تسجيل الدخول… ثواني", "ok"), 8000);
       const release = () => { clearTimeout(slow); clearTimeout(wd); this._loginBusy = false; const b = document.getElementById("btn-pi-login"); if (b) { b.disabled = false; b.textContent = piLabel; } };
       // لو Pi ما ردّش خالص، نفك الزر بعد 45 ثانية ونوضّح بدل ما يفضل معلّق
-      const wd = setTimeout(() => { if (this._loginBusy) { toast("تسجيل الدخول اتأخر. اضغط تاني للمحاولة", "err"); release(); } }, 45000);
+      const wd = setTimeout(() => { if (this._loginBusy) { toast("الدخول بياخد وقت أطول من المعتاد — استنى ومتقفلش الصفحة", "err"); release(); } }, 45000);
       try {
         // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
         const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
