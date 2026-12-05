@@ -41,6 +41,7 @@
           <button class="btn btn-pi btn-sm" id="rc-send">➤</button>
         </div>`;
       Store.markChatRead(me, orderId).then(() => { if (window.FX5) FX5.refresh(); });
+      RealChat._watchNotifs(me, orderId, demo);
       document.getElementById("rc-peer").onclick = () => RealChat.showPeer(o, isClient, otherName);
       document.getElementById("rc-back").onclick = () => { RealChat.close(); App.go("orderDetails", orderId); };
 
@@ -149,7 +150,33 @@
       const x = document.getElementById("fx-peer-x"); if (x) x.onclick = () => closeModal();
     },
 
+    // طول ما شاشة الشات مفتوحة: أي إشعار شات جديد للأوردر ده بيتعلّم مقروء أول ما يوصل (فرسالة جاية جوه المحادثة المفتوحة ما بتسيبش شارة).
+    // بيقف لوحده لو الشاشة اتغيّرت. على الحي: مستمع لحظي على إشعارات المستخدم للأوردر ده. في demo: فحص كل 1.5 ثانية.
+    _watchNotifs(me, orderId, demo) {
+      this._stopWatch();
+      const alive = () => !!document.getElementById("rc-box");
+      const sweep = async () => { if (!alive()) { this._stopWatch(); return; } await Store.markChatRead(me, orderId); if (window.FX5) FX5.refresh(); };
+      if (demo) {
+        this._wt = setInterval(async () => {
+          if (!alive()) { this._stopWatch(); return; }
+          try { if ((await Store.myNotifications(me)).some(n => n.type === "chat" && !n.read && n.orderId === orderId)) await sweep(); } catch (_) {}
+        }, 1500);
+        return;
+      }
+      try {
+        this._wu = db().collection("notifications").where("userId", "==", me).where("orderId", "==", orderId).onSnapshot(snap => {
+          if (!alive()) { this._stopWatch(); return; }
+          if (snap.docs.some(d => { const n = d.data(); return n.type === "chat" && n.read === false; })) sweep();
+        }, () => {});
+      } catch (_) {}
+    },
+    _stopWatch() {
+      if (this._wu) { try { this._wu(); } catch (_) {} this._wu = null; }
+      if (this._wt) { clearInterval(this._wt); this._wt = null; }
+    },
+
     close() {
+      this._stopWatch();
       if (unsubscribe) { try { unsubscribe(); } catch (_) {} unsubscribe = null; }
     },
   };

@@ -8,9 +8,11 @@
     box-shadow: 0 0 0 2px #002048; pointer-events: none; }
   .fx5-badge.fx5-badge-red { background: #E5322D; color: #fff; box-shadow: 0 0 0 2px #fff; }`;
   document.head.appendChild(css);
-  let busy = false;
+  const fmt = n => (n > 99 ? "99+" : String(n)); // العدد الحقيقي لحد 99
+  let busy = false, again = false;
   async function refresh() {
-    if (busy || typeof App === "undefined" || !App.user || App.user.visitor || !App.user.uid) return;
+    if (typeof App === "undefined" || !App.user || App.user.visitor || !App.user.uid) return;
+    if (busy) { again = true; return; } // طلب تحديث جه أثناء تحديث شغال: نعيده بعده (ما يضيعش)
     busy = true;
     try {
       const n = await Store.unreadChatOrders(App.user.uid);
@@ -18,7 +20,7 @@
       document.querySelectorAll(".fx5-badge").forEach(e => e.remove());
       if (btn && n > 0) {
         const b = document.createElement("span");
-        b.className = "fx5-badge"; b.textContent = n > 9 ? "9+" : String(n);
+        b.className = "fx5-badge"; b.textContent = fmt(n);
         b.setAttribute("aria-label", n + " unread");
         btn.appendChild(b);
       }
@@ -32,16 +34,21 @@
         if (unpaid > 0) {
           const badge = ob || document.createElement("span");
           badge.className = "fx5-badge fx5-badge-red";
-          badge.textContent = unpaid > 9 ? "9+" : String(unpaid);
+          badge.textContent = fmt(unpaid);
           badge.setAttribute("aria-label", unpaid + " unpaid");
           if (!ob) obtn.appendChild(badge);
         } else if (ob) ob.remove();
       }
-    } catch (_) {} finally { busy = false; }
+    } catch (_) {} finally { busy = false; if (again) { again = false; setTimeout(refresh, 0); } }
   }
   if (typeof App !== "undefined" && typeof App.renderShell === "function") {
     const orig = App.renderShell.bind(App);
     App.renderShell = function () { const r = orig.apply(this, arguments); setTimeout(refresh, 400); return r; };
+  }
+  // تحديث الشارات عند كل تنقل بين الشاشات
+  if (typeof App !== "undefined" && typeof App.go === "function") {
+    const origGo = App.go.bind(App);
+    App.go = function () { const r = origGo.apply(this, arguments); setTimeout(refresh, 250); return r; };
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
