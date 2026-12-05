@@ -335,6 +335,7 @@ const App = {
 
   // ---------- إنشاء طلب ----------
   async openOrderModal(provider, svc) {
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     const base = priceFor(svc.key);
     // النسبتين من config/global — نفس اللي createOrder بيستخدمه، عشان اللي العميل يشوفه يساوي اللي بيتحفظ واللي بيتدفع
     let rate = COMMISSION_RATE, feeRate = 0;
