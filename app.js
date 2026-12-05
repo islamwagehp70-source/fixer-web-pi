@@ -464,6 +464,15 @@ const App = {
     };
   },
 
+  // سطر حالة الدفع: بيقول الحالة الحقيقية بس. مدفوع، أو في انتظار الدفع (لطلب جديد/جاري/مكتمل غير مدفوع)، أو مفيش سطر لطلب ملغي غير مدفوع.
+  // role: "client" أو "provider". detail=true في شاشة التفاصيل (هناك الملغي بيعرض "لا يوجد دفع").
+  payLine(o, role, detail) {
+    if (o.isPaid) return { cls: "paid-flag", text: role === "provider" ? "✅ العميل دفع بـ Pi" : "✅ مدفوع بـ Pi" };
+    if (o.statusKey === "statusCancelled") return detail ? { cls: "unpaid-flag", text: "✖ لا يوجد دفع (الطلب ملغي)" } : null;
+    return { cls: "unpaid-flag", text: role === "provider" ? "⏳ في انتظار دفع العميل" : "⏳ في انتظار الدفع بـ Pi" };
+  },
+  payLineHTML(o, role) { const p = this.payLine(o, role, false); return p ? ` · <span class="${p.cls}">${p.text}</span>` : ""; },
+
   // ---------- طلباتي ----------
   async viewOrders() {
     const s = document.getElementById("screen");
@@ -484,7 +493,7 @@ const App = {
         <div class="order-meta">
           ${esc(o.clientAddress || "")}<br>
           ${fmtDate(o.createdAt)}
-          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" : "⏳ في انتظار الدفع بـ Pi"}</span>
+          ${this.payLineHTML(o, "client")}
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
@@ -502,7 +511,7 @@ const App = {
   async payOrderById(orderId) {
     const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     const o = await Store.getOrder(orderId);
-    if (!o || o.isPaid) return;
+    if (!o || o.isPaid || o.statusKey === "statusCancelled") return;
     const svc = serviceByKey(o.specialtyKey);
     try {
       const pay = await PiAuth.createPayment(
@@ -558,7 +567,7 @@ const App = {
               <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${esc(o.clientName || "")} ← ${esc(o.providerName || "")}</div>
               <span class="st ${st.css}">${st.ar}</span>
             </div>
-            <div class="order-meta">${fmtDate(o.createdAt)} · ${o.price} π · عمولة ${o.commissionAmount} π · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "مدفوع" : "غير مدفوع"}</span></div>
+            <div class="order-meta">${fmtDate(o.createdAt)} · ${o.price} π · عمولة ${o.commissionAmount} π${this.payLineHTML(o, "provider")}</div>
           </div>`;
         }).join("") || `<div class="empty-state">مفيش طلبات</div>`}
       </div>`;
@@ -597,7 +606,7 @@ const App = {
           ${o.notes ? "ملاحظات: " + esc(o.notes) + "<br>" : ""}
           ${App.photoThumb(o)}
           ${fmtDate(o.createdAt)}
-          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ في انتظار الدفع بـ Pi"}</span>
+          ${this.payLineHTML(o, "provider")}
         </div>
         <div class="order-head" style="margin-top:10px">
           <span class="order-price">صافيك ${o.providerNetAmount != null ? o.providerNetAmount : o.price} π</span>
@@ -651,7 +660,7 @@ const App = {
         <div class="summary-row"><span>التاريخ</span><span>${fmtDate(o.createdAt)}</span></div>
         <div class="summary-row"><span>السعر</span><span>${o.price} π</span></div>
         <div class="summary-row"><span>عمولة التطبيق</span><span>${o.commissionAmount} π</span></div>
-        <div class="summary-row"><span>الدفع</span><span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" + (o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : "") : "⏳ لسه مدفعتش"}</span></div>
+        <div class="summary-row"><span>الدفع</span>${(() => { const p = App.payLine(o, isOwnerClient ? "client" : "provider", true); return `<span class="${p.cls}">${p.text}${o.isPaid && o.piTxid ? " (tx: " + String(o.piTxid).slice(0, 10) + "…)" : ""}</span>`; })()}</div>
       </div>
       <div style="margin-top:12px">${guaranteeHTML()}${gHTML}</div>
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>

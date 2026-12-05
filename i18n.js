@@ -149,6 +149,8 @@
     ["السعر", "Price"],
     ["الدفع", "Payment"],
     ["⏳ لسه مدفعتش", "⏳ Not paid yet"],
+    ["⏳ في انتظار دفع العميل", "⏳ Waiting for the client to pay"],
+    ["✖ لا يوجد دفع (الطلب ملغي)", "✖ No payment (order cancelled)"],
     ["π ادفع ", "π Pay "],
     ["مفيش إشعارات", "No notifications"],
     ["اسم المستخدم في Pi", "Pi username"],
