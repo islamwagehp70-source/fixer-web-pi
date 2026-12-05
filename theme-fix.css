@@ -254,3 +254,13 @@ html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-po
 .order-card .fx-peer-btn .fx-avatar{width:28px;height:28px;font-size:13px}
 .order-card .fx-peer-btn:hover{box-shadow:0 0 0 3px rgba(248,176,32,.35),0 3px 0 rgba(176,117,0,.55)}
 .order-card .fx-peer-btn:focus-visible{outline:3px solid var(--text);outline-offset:2px;box-shadow:0 0 0 5px rgba(248,176,32,.6)}
+
+/* 2026-12-05 v2: default peer avatar = glossy gold person (inline SVG), no plate; with a photo = photo inside the gold ring. 44x44 hit area */
+.fx-peer-btn.fx-peer-badge,.order-card .fx-peer-btn.fx-peer-badge{box-sizing:border-box;width:44px;height:44px;min-width:44px;padding:0;gap:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;line-height:0;cursor:pointer;background:transparent;border:0;box-shadow:none;vertical-align:middle}
+.fx-peer-btn.fx-peer-badge.fx-peer-photo,.order-card .fx-peer-btn.fx-peer-badge.fx-peer-photo{border:2px solid #F8B020;background:var(--surface)}
+.fx-peer-btn.fx-peer-badge .fx-avatar,.order-title .fx-peer-badge .fx-avatar{width:36px;height:36px;font-size:15px}
+.fx-peer-badge.fx-peer-default svg{display:block;filter:drop-shadow(0 2px 2px rgba(120,80,0,.35));transition:transform .12s}
+.fx-peer-btn.fx-peer-badge:hover svg,.order-card .fx-peer-btn.fx-peer-badge:hover svg{transform:scale(1.06)}
+.order-card .fx-peer-btn.fx-peer-badge:active{transform:translateY(1px);box-shadow:none}
+.fx-peer-btn.fx-peer-badge:focus-visible,.order-card .fx-peer-btn.fx-peer-badge:focus-visible{outline:3px solid var(--text);outline-offset:2px;box-shadow:0 0 0 5px rgba(248,176,32,.6)}
+[data-theme="dark"] .fx-peer-badge.fx-peer-default svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}

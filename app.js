@@ -200,6 +200,23 @@ const App = {
   },
 
 
+  // الأفاتار الافتراضي (من غير صورة): شخص رأس وكتفين بدهبي لامع، SVG داخلي من غير خلفية ولا لوحة.
+  // إضاءة من فوق: تدرج دهبي فاتح ← غامق، لمعة معدنية على الرأس والكتف، وحافة غامقة خفيفة للعمق. معرّفات التدرج فريدة لكل نسخة.
+  defaultAvatarSVG(size) {
+    const n = (App._avSeq = (App._avSeq || 0) + 1), id = "fxav" + n, s = size || 44;
+    return `<svg class="fx-avatar-default" width="${s}" height="${s}" viewBox="0 0 44 44" role="img" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".45" stop-color="#F8B020"/><stop offset="1" stop-color="#A86A00"/></linearGradient>
+        <radialGradient id="${id}h" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFF6CF"/><stop offset=".4" stop-color="#FFC93C"/><stop offset="1" stop-color="#B27300"/></radialGradient>
+        <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <path d="M5.5 41c0-9.2 7-14.6 16.5-14.6S38.5 31.8 38.5 41c0 .9-.7 1.5-1.6 1.5H7.1c-.9 0-1.6-.6-1.6-1.5z" fill="url(#${id}b)" stroke="#8A5A00" stroke-opacity=".55" stroke-width=".8"/>
+      <path d="M9.2 36.6c1.2-5.2 5.6-8.2 12.8-8.2 3.3 0 6 .6 8 1.9-2-.7-4.4-1-7.2-1-6.9 0-11.6 2.4-13.6 7.3z" fill="url(#${id}s)" opacity=".7"/>
+      <circle cx="22" cy="14.2" r="9" fill="url(#${id}h)" stroke="#8A5A00" stroke-opacity=".55" stroke-width=".8"/>
+      <ellipse cx="18.6" cy="9.6" rx="4.6" ry="2.7" transform="rotate(-24 18.6 9.6)" fill="url(#${id}s)"/>
+    </svg>`;
+  },
+
   // علامة بروفايل جنب اسم الطرف التاني في كارت الطلب: بتفتح ملفه (عرض فقط، نفس نافذة الشات)
   peerBadge(o, viewerIsClient) {
     const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
@@ -208,7 +225,7 @@ const App = {
     this._peerOrders = this._peerOrders || {}; this._peerOrders[o.id] = o;
     const photo = (this._peerPhoto && this._peerPhoto[uid]) || "";
     const lbl = viewerIsClient ? t("ملف مقدم الخدمة", "Provider profile") : t("ملف العميل", "Client profile");
-    return `<button type="button" class="fx-peer-btn fx-peer-badge" data-oid="${esc(o.id)}" data-peer="${esc(uid || "")}" aria-label="${lbl}" title="${lbl}">${this.avatarHTML({ fullName: name, photo }, "fx-avatar-sm")}</button>`;
+    return `<button type="button" class="fx-peer-btn fx-peer-badge ${photo ? "fx-peer-photo" : "fx-peer-default"}" data-oid="${esc(o.id)}" data-peer="${esc(uid || "")}" aria-label="${lbl}" title="${lbl}">${photo ? this.avatarHTML({ fullName: name, photo }, "fx-avatar-sm") : this.defaultAvatarSVG(44)}</button>`;
   },
   wirePeerBadges(root, viewerIsClient) {
     this._peerPhoto = this._peerPhoto || {};
@@ -232,6 +249,7 @@ const App = {
         if (!ph) return;
         root.querySelectorAll('.fx-peer-badge[data-peer="' + uid + '"]').forEach(x => {
           const o = (this._peerOrders || {})[x.dataset.oid] || {};
+          x.classList.remove("fx-peer-default"); x.classList.add("fx-peer-photo");
           x.innerHTML = this.avatarHTML({ fullName: viewerIsClient ? o.providerName : o.clientName, photo: ph }, "fx-avatar-sm");
         });
       }).catch(() => { this._peerPhoto[uid] = ""; });
@@ -650,7 +668,7 @@ const App = {
       <div class="section-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : ""} — تفاصيل الطلب</div>
       <div class="card">
         <div class="order-head" style="margin-bottom:12px">
-          <div class="order-title">${esc(o.providerName || "")}</div>
+          <div class="order-title">${this.peerBadge(o, isOwnerClient)} ${esc((isOwnerClient ? o.providerName : o.clientName) || "")}</div>
           <span class="st ${st.css}">${st.ar}</span>
         </div>
         <div class="summary-row"><span>العنوان</span><span>${esc(o.clientAddress || "")}</span></div>
@@ -678,6 +696,7 @@ const App = {
         ${App.showRebook(o) ? `<button class="btn btn-ghost btn-sm" id="d-rebook">طلب خدمة جديدة (مدفوعة)</button>` : ""}
       </div>`;
 
+    this.wirePeerBadges(s, isOwnerClient);
     const rbBtn = document.getElementById("d-rebook");
     if (rbBtn) rbBtn.onclick = () => App.rebook(o);
     const gBtn = document.getElementById("d-guarantee");
