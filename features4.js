@@ -2,6 +2,9 @@
 // المصدر: CoinGecko (سعر Pi/USD من البورصات، تغير 24 ساعة) + ExchangeRate-API (USD/EGP، بيتحدث يوميًا).
 // بدون مفاتيح API. بيتنادى من المتصفح بعد تحميل الصفحة وبشكل غير متزامن، مع كاش محلي.
 (function () {
+  // شريط السعر للتست نت بس: على mainnet (env.sandbox مش true) مفيش نداء لـ CoinGecko ولا ER-API ولا الشريط بيتركّب.
+  const SANDBOX = !!(window.FIXER_ENV && window.FIXER_ENV.sandbox === true);
+  if (!SANDBOX) return;
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const lang = () => (localStorage.getItem("fixer_lang") || "ar");
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -148,8 +151,8 @@
         : `<div class="empty-state">${t("مفيش بيانات لسه. جرّب بعد شوية.", "No data yet. Try again shortly.")}</div>`}
       ${row(t("المصدر", "Source"), "CoinGecko · ExchangeRate-API")}
       <div class="fx4-note">${t(
-        "للعلم فقط. ده سعر Pi المتداول في السوق (Mainnet) على البورصات، مش سعر الخدمات داخل المُنقذ. التطبيق شغال على Pi Testnet وأسعار الخدمات بـ π ما بتتأثرش بالسعر ده. سعر الجنيه = سعر Pi بالدولار × سعر الدولار بالجنيه، وسعر الصرف بيتحدث مرة يوميًا.",
-        "For information only. This is the market price of Pi (Mainnet) on exchanges, not a Fixer service price. The app runs on Pi Testnet and service prices in π are not affected by it. EGP = Pi price in USD × USD/EGP rate, which updates once a day.")}</div>
+        "للعلم فقط. ده سعر Pi المتداول في السوق (Mainnet) على البورصات، مش سعر الخدمات داخل المُنقذ. " + (SANDBOX ? "التطبيق شغال على Pi Testnet وأسعار الخدمات بـ π ما بتتأثرش بالسعر ده." : "أسعار الخدمات بـ π ما بتتأثرش بالسعر ده.") + " سعر الجنيه = سعر Pi بالدولار × سعر الدولار بالجنيه، وسعر الصرف بيتحدث مرة يوميًا.",
+        "For information only. This is the market price of Pi (Mainnet) on exchanges, not a Fixer service price. " + (SANDBOX ? "The app runs on Pi Testnet and service prices in π are not affected by it." : "Service prices in π are not affected by it.") + " EGP = Pi price in USD × USD/EGP rate, which updates once a day.")}</div>
       <button class="btn btn-ghost btn-block" id="fx4-close" type="button">${t("إغلاق", "Close")}</button></div>`);
     const c = document.getElementById("fx4-close");
     if (c) c.onclick = () => closeModal();

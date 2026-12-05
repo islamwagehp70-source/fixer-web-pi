@@ -312,8 +312,20 @@ const App = {
     const orders = isProvChat ? await Store.providerOrders(this.user.uid) : await Store.myOrders(this.user.uid);
     const list = document.getElementById("clist");
     if (!orders.length) { list.innerHTML = `<div class="empty-state">${isProvChat ? "مفيش محادثات لسه — هتظهر هنا أول ما يوصلك طلب" : "مفيش محادثات لسه — اطلب خدمة الأول من الصفحة الرئيسية"}</div>`; return; }
-    let unreadSet = new Set();
-    try { unreadSet = new Set((await Store.myNotifications(this.user.uid)).filter(n => n.type === "chat" && !n.read && n.orderId).map(n => n.orderId)); } catch (_) {}
+    let unreadSet = new Set(), unreadChatCount = 0;
+    try { const ns = (await Store.myNotifications(this.user.uid)).filter(n => n.type === "chat" && !n.read); unreadChatCount = ns.length; unreadSet = new Set(ns.filter(n => n.orderId).map(n => n.orderId)); } catch (_) {}
+    const oldMark = document.getElementById("mark-chats-read"); if (oldMark) oldMark.remove();
+    if (unreadChatCount > 0) {
+      list.insertAdjacentHTML("beforebegin", `<button class="btn btn-ghost btn-sm" id="mark-chats-read" type="button" style="margin-bottom:10px">تعليم الكل كمقروء</button>`);
+      const mb = document.getElementById("mark-chats-read");
+      mb.onclick = async () => {
+        mb.disabled = true;
+        try { await Store.markAllChatRead(this.user.uid); toast("تم تعليم رسائل الشات كمقروء ✅", "ok"); }
+        catch (_) { toast("مش قادر أعلّم الرسائل كمقروءة دلوقتي", "err"); mb.disabled = false; return; }
+        try { if (window.FX5 && FX5.refresh) FX5.refresh(); } catch (_) {}
+        this.viewChats();
+      };
+    }
     const sorted = orders.map((o, i) => ({ o, i })).sort((a, b) => (unreadSet.has(b.o.id) - unreadSet.has(a.o.id)) || (a.i - b.i)).map(x => x.o);
     list.innerHTML = sorted.map(o => {
       const svc = serviceByKey(o.specialtyKey);
@@ -472,7 +484,7 @@ const App = {
         <div class="order-meta">
           ${esc(o.clientAddress || "")}<br>
           ${fmtDate(o.createdAt)}
-          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
+          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ مدفوع بـ Pi" : "⏳ في انتظار الدفع بـ Pi"}</span>
         </div>
         <div class="order-head" style="margin-top:8px">
           <span class="order-price">${o.price} π</span>
@@ -585,7 +597,7 @@ const App = {
           ${o.notes ? "ملاحظات: " + esc(o.notes) + "<br>" : ""}
           ${App.photoThumb(o)}
           ${fmtDate(o.createdAt)}
-          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ الدفع عند الإتمام"}</span>
+          · <span class="${o.isPaid ? "paid-flag" : "unpaid-flag"}">${o.isPaid ? "✅ العميل دفع بـ Pi" : "⏳ في انتظار الدفع بـ Pi"}</span>
         </div>
         <div class="order-head" style="margin-top:10px">
           <span class="order-price">صافيك ${o.providerNetAmount != null ? o.providerNetAmount : o.price} π</span>

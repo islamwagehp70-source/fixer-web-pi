@@ -581,6 +581,24 @@ const Store = {
     return docs.length;
   },
 
+  // تعليم إشعارات الشات (type=="chat") فقط كمقروءة، على دفعات. بتلمس حقل read بس (نفس تحديث مسح الإشعارات الحالي)، ومفيش حذف.
+  async markAllChatRead(userId) {
+    if (!userId) return 0;
+    if (DEMO_MODE || !db()) {
+      let c = 0;
+      this._demo.notifications.forEach(n => { if (n.userId === userId && n.type === "chat" && !n.read) { n.read = true; c++; } });
+      return c;
+    }
+    const snap = await db().collection("notifications").where("userId", "==", userId).get();
+    const docs = snap.docs.filter(d => { const x = d.data(); return x.type === "chat" && !x.read; });
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = db().batch();
+      docs.slice(i, i + 400).forEach(d => batch.update(d.ref, { read: true }));
+      await batch.commit();
+    }
+    return docs.length;
+  },
+
   async myNotifications(userId) {
     if (DEMO_MODE || !db()) return this._demo.notifications.filter(n => n.userId === userId);
     const snap = await db().collection("notifications").where("userId", "==", userId).get();
