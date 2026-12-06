@@ -13,14 +13,8 @@ const App = {
   _backStack: [],    // سجل التنقل الداخلي لزر الرجوع العام
 
   async boot() {
-    // MEASURE-ONLY
-    const _tBoot = (window.performance && performance.now) ? performance.now() : Date.now();
     const piReady = PiAuth.init();
     const fbReady = initFirebase();
-    window.FX_TIMING = Object.assign(window.FX_TIMING || {}, {
-      bootMs: Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - _tBoot),
-      fbOk: !!fbReady, piReady: !!piReady, t0: _tBoot
-    });
     // وضع العرض: لو Pi SDK مش متاح، أو لو ?demo=1 موجود (للتطوير والتصوير فقط)
     const forceDemo = new URLSearchParams(location.search).get("demo") === "1";
     DEMO_MODE = !piReady || forceDemo;
@@ -67,15 +61,9 @@ const App = {
       const wd = setTimeout(() => { if (this._loginBusy) { toast("تسجيل الدخول اتأخر. اضغط تاني للمحاولة", "err"); release(); } }, 45000);
       try {
         // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
-        const _tPi = (window.performance && performance.now) ? performance.now() : Date.now();
         const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
-        // MEASURE-ONLY
-        try { window.FX_TIMING = Object.assign(window.FX_TIMING || {}, { piMs: Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - _tPi) }); } catch (_) {}
         // دخول Firebase بتوكن مخصص من الباك إند (pi_<uid>) — مطلوب لقواعد Firestore قبل أي قراءة
-        const _tFb = (window.performance && performance.now) ? performance.now() : Date.now();
         await PiAuth.signInToFirebase();
-        // MEASURE-ONLY
-        try { window.FX_TIMING = Object.assign(window.FX_TIMING || {}, { fbAuthMs: Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - _tFb) }); } catch (_) {}
         await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
         release();
       } catch (e) { release(); toast("فشل تسجيل الدخول: " + (e.message || e), "err"); }
@@ -664,26 +652,6 @@ const App = {
     let orders = await Store.providerOrders(this.user.uid);
     const self = this;
     if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش طلبات واردة لحسابك حاليا</div>`; return; }
-    // MEASURE-ONLY: سطر القياس المؤقت (بيتشال بالرجوع بعد القياس)
-    try {
-      const T = window.FX_TIMING || {}, M = window.FX_MEASURE || {};
-      const nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
-      const total = T.t0 ? Math.round(nowMs - T.t0) : null;
-      const parts = [];
-      if (T.bootMs != null) parts.push("تهيئة " + (T.fbOk ? "Firebase" : "التطبيق") + " " + T.bootMs + " مللي");
-      if (T.piMs != null) parts.push("دخول Pi " + T.piMs + " مللي");
-      if (T.fbAuthMs != null) parts.push("تحقق الباك إند " + T.fbAuthMs + " مللي");
-      if (M.fetchMs != null) parts.push("جلب الطلبات " + M.fetchMs + " مللي");
-      if (M.kb != null) parts.push("حجم " + M.kb + " كيلوبايت");
-      if (M.orders != null) parts.push(M.orders + " طلب" + (M.demo ? " (تجريبي)" : ""));
-      if (total != null) parts.push("من التشغيل لحد هنا " + total + " مللي");
-      const box = document.createElement("div");
-      box.className = "card";
-      box.id = "fx-measure-line";
-      box.style.cssText = "margin-bottom:10px;font-size:13px;line-height:1.9;text-align:start";
-      box.textContent = "قياس مؤقت — " + parts.join(" · ");
-      s.insertBefore(box, tabsEl);
-    } catch (_) {}
     // نفس نمط تبويبات «طلباتي» (Track 2): واردة = قيد الانتظار + جارِ التنفيذ، وهي الافتراضية عند الفتح
     const paint = () => {
       const tab = self._incomingTab || "active";
