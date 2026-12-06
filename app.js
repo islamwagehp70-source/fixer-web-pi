@@ -26,6 +26,19 @@ const App = {
       return;
     }
     this.renderLogin();
+    // تسخين الباك إند في الخلفية: دالة فيرسل بتنام، وأول نداء بعد السكون بيدفع تمن الإقلاع.
+    // بنبعته بدل ما نستناه، فمش بيأخر فتح الشاشة ولا بيمنع المستخدم من أي حاجة.
+    this.warmBackend();
+  },
+
+  // نداء تسخين واحد لكل جلسة: بيصحّي دالة الباك إند قبل ما المستخدم يدوس دخول
+  warmBackend() {
+    try {
+      if (sessionStorage.getItem("fx_backend_warm")) return;
+      sessionStorage.setItem("fx_backend_warm", "1");
+      if (typeof PI_BACKEND_URL !== "string" || !PI_BACKEND_URL) return;
+      fetch(PI_BACKEND_URL + "/", { method: "GET", cache: "no-store", mode: "cors" }).catch(() => {});
+    } catch (_) {}
   },
 
   // ---------- دخول ----------
@@ -62,6 +75,8 @@ const App = {
       try {
         // استرجاع أي دفعة سابقة غير مكتملة قبل الدخول (نفس تدفق صفحة التجربة)
         const piUser = await PiAuth.authenticate((payment) => PiAuth.handleIncompletePayment(payment));
+        // نص واضح بدل الزر الصامت: الخطوة الجاية بتحصل على الباك إند وممكن تاخد ثواني
+        try { const st = document.getElementById("btn-pi-login"); if (st) st.textContent = "بنجهز حسابك…"; } catch (_) {}
         // دخول Firebase بتوكن مخصص من الباك إند (pi_<uid>) — مطلوب لقواعد Firestore قبل أي قراءة
         await PiAuth.signInToFirebase();
         await this.finishLogin(Store.piUid(piUser.uid), piUser.username);
