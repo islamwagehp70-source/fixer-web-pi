@@ -138,10 +138,13 @@
   }
 
   async function viewRewards() {
-    let orders = [];
-    try { orders = await Store.myOrders(App.user && App.user.uid); } catch (_) { orders = []; }
-    const b = pointsBreakdown(orders);
-    const pts = b.total;
+    // الرصيد من الجانبين: كعميل (طلباتي) وكفني (الطلبات المسندة ليّ). قراءة بس، بدون أي كتابة.
+    let clientOrders = [], providerOrders = [];
+    try { clientOrders = await Store.myOrders(App.user && App.user.uid); } catch (_) { clientOrders = []; }
+    try { providerOrders = await Store.providerOrders(App.user && App.user.uid); } catch (_) { providerOrders = []; }
+    const asClient = pointsBreakdown(clientOrders);
+    const asProvider = pointsBreakdown(providerOrders);
+    const pts = asClient.total + asProvider.total;
     const rows = [
       ["🛠️", t("أكمل طلب", "Complete an order"), "+" + PTS_PER_COMPLETED + " " + t("نقطة", "pts")],
       ["⭐", t("قيّم 5 نجوم", "Rate 5 stars"), "+" + PTS_PER_FIVE_STAR + " " + t("نقطة", "pts")],
@@ -160,8 +163,14 @@
         ${rows.map(r => `<div class="card order-head"><div class="order-title">${r[0]} ${r[1]}</div><span class="order-price">${r[2]}</span></div>`).join("")}
       </div>
       <div class="empty-state" style="padding-top:14px">${t(
-        "الرصيد محسوب من طلباتك: " + b.completed + " طلب مكتمل ومدفوع × ٢٠، و" + b.fiveStar + " تقييم ٥ نجوم × ١٥. الدعوات مش بتتحسب لحد ما يبقى فيه إحالة موثقة.",
-        "Your balance comes from your orders: " + b.completed + " completed and paid × 20, and " + b.fiveStar + " five-star ratings × 15. Invites are not counted until there is a verified referral.")}</div>
+        "كعميل: " + asClient.completed + " طلب مكتمل ومدفوع × ٢٠، و" + asClient.fiveStar + " تقييم ٥ نجوم × ١٥ = " + asClient.total + " نقطة.",
+        "As a client: " + asClient.completed + " completed and paid × 20, and " + asClient.fiveStar + " five-star ratings × 15 = " + asClient.total + " pts.")}</div>
+      <div class="empty-state" style="padding-top:4px">${t(
+        "كفني: " + asProvider.completed + " طلب مكتمل ومدفوع × ٢٠، و" + asProvider.fiveStar + " تقييم ٥ نجوم استقبلته × ١٥ = " + asProvider.total + " نقطة.",
+        "As a technician: " + asProvider.completed + " completed and paid × 20, and " + asProvider.fiveStar + " five-star ratings received × 15 = " + asProvider.total + " pts.")}</div>
+      <div class="empty-state" style="padding-top:4px">${t(
+        "الدعوات مش بتتحسب لحد ما يبقى فيه إحالة موثقة.",
+        "Invites are not counted until there is a verified referral.")}</div>
       <div class="empty-state" style="padding-top:6px">${t("تقدر تستبدل النقاط بخصومات قريبًا", "You'll be able to redeem points for discounts soon")}</div>`;
     document.getElementById("fx-back").onclick = () => App.go("profile");
     document.getElementById("fx-redeem").onclick = () => toast(t("الاستبدال هيتفعل قريبًا 🎁", "Redemption is coming soon 🎁"), "ok");
