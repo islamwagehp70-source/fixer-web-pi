@@ -748,9 +748,14 @@ const App = {
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">
-          ${orderTimeline(o).map(h => {
+          ${orderTimeline(o).map((h, i, arr) => {
             const hs = ORDER_STATUSES[h.key] || ORDER_STATUSES.statusPending;
-            return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b><div class="tl-time">${h.done ? (h.at ? fmtDate(h.at) : "الحالة الحالية") : "قادم"}</div></div></div>`;
+            // «الحالة الحالية» تتحط على آخر خطوة مكتملة بس (الحالة الفعلية)، مش على كل خطوة من غير وقت
+            const isCurrent = h.done && !arr.slice(i + 1).some(x => x.done);
+            const when = !h.done ? `<div class="tl-time">قادم</div>`
+              : h.at ? `<div class="tl-time">${fmtDate(h.at)}</div>`
+              : isCurrent ? `<div class="tl-time">الحالة الحالية</div>` : "";
+            return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b>${when}</div></div>`;
           }).join("")}
         </div>
       </div>
@@ -932,7 +937,7 @@ function orderTimeline(o) {
     if (cur === "statusCancelled") steps.push({ key: "statusCancelled", at: o.updatedAt, done: true });
     else {
       const idx = seq.indexOf(cur);
-      for (let i = 1; i <= idx; i++) steps.push({ key: seq[i], at: i === idx ? o.updatedAt : null, done: true });
+      for (let i = 1; i <= idx; i++) steps.push({ key: seq[i], at: i === idx ? ((seq[i] === "statusCompleted" && o.completedAt) ? o.completedAt : o.updatedAt) : null, done: true });
       for (let i = idx + 1; i < seq.length; i++) steps.push({ key: seq[i], at: null, done: false });
     }
   }
