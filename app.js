@@ -651,6 +651,16 @@ const App = {
     const tabsEl = document.getElementById("itabs");
     let orders = await Store.providerOrders(this.user.uid);
     const self = this;
+    // سطر القياس المؤقت (فرع معاينة فقط): بيتشال من فرع التست نت قبل أي نشر
+    const _m = window.FX_MEASURE;
+    if (_m) {
+      const box = document.createElement("div");
+      box.className = "card";
+      box.id = "fx-measure-line";
+      box.style.cssText = "margin-bottom:10px;font-size:13px;line-height:1.8;text-align:start";
+      box.textContent = "قياس: " + _m.orders + " طلب، " + Math.round(_m.bytes / 1024) + " كيلوبايت استجابة، " + _m.ms + " مللي للجلب، صور " + _m.photos + " (" + Math.round(_m.photoBytes / 1024) + " كيلوبايت)";
+      s.insertBefore(box, tabsEl);
+    }
     if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش طلبات واردة لحسابك حاليا</div>`; return; }
     // نفس نمط تبويبات «طلباتي» (Track 2): واردة = قيد الانتظار + جارِ التنفيذ، وهي الافتراضية عند الفتح
     const paint = () => {

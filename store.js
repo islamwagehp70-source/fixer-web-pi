@@ -422,9 +422,21 @@ const Store = {
 
   async providerOrders(providerUid) {
     if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.filter(o => o.providerId === providerUid); }
+    const _t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     const snap = await db().collection("orders").where("providerId", "==", providerUid).get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    // قياس مؤقت (فرع معاينة فقط، بند ٢ج): زمن جلب طلبات الفني وحجم الاستجابة والصور
+    try {
+      const _ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - _t0);
+      let _bytes = 0; try { _bytes = new Blob([JSON.stringify(rows)]).size; } catch (_) {}
+      const _photos = rows.filter(o => o && o.problemPhoto);
+      window.FX_MEASURE = { orders: rows.length, ms: _ms, bytes: _bytes,
+        photos: _photos.length, photoBytes: _photos.reduce((a, o) => a + (o.problemPhoto || "").length, 0),
+        at: new Date().toISOString() };
+      console.info("[measure] providerOrders", window.FX_MEASURE);
+    } catch (_) {}
+    return rows;
   },
 
   // ---------- التقييمات: محسوبة من الطلبات اللي عليها تقييم فعلي ----------
