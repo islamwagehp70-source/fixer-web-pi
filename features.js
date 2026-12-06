@@ -121,13 +121,30 @@
   }
 
   // ---------- المكافآت ----------
-  function getPoints() { return parseInt(localStorage.getItem("fixer_points") || "450", 10); }
+  // الرصيد بيتحسب من أحداث كسب موثقة في طلبات العميل نفسها، قراءة بس:
+  // طلب مكتمل ومدفوع = +٢٠، وتقييم ٥ نجوم على طلب = +١٥. مفيش قيمة افتراضية ومفيش كتابة في المتصفح،
+  // فأي حساب من غير أحداث بيبدأ من صفر. نقاط الدعوة = صفر لحد ما يبقى فيه إحالة موثقة (مفيش بيانات إحالة).
+  const PTS_PER_COMPLETED = 20;
+  const PTS_PER_FIVE_STAR = 15;
 
-  function viewRewards() {
-    const pts = getPoints();
+  function pointsBreakdown(orders) {
+    let completed = 0, fiveStar = 0;
+    (orders || []).forEach(o => {
+      if (!o) return;
+      if (o.statusKey === "statusCompleted" && o.isPaid) completed++;
+      if (o.rating && Number(o.rating.stars) === 5) fiveStar++;
+    });
+    return { completed, fiveStar, invites: 0, total: completed * PTS_PER_COMPLETED + fiveStar * PTS_PER_FIVE_STAR };
+  }
+
+  async function viewRewards() {
+    let orders = [];
+    try { orders = await Store.myOrders(App.user && App.user.uid); } catch (_) { orders = []; }
+    const b = pointsBreakdown(orders);
+    const pts = b.total;
     const rows = [
-      ["🛠️", t("أكمل طلب", "Complete an order"), "+20 " + t("نقطة", "pts")],
-      ["⭐", t("قيّم 5 نجوم", "Rate 5 stars"), "+15 " + t("نقطة", "pts")],
+      ["🛠️", t("أكمل طلب", "Complete an order"), "+" + PTS_PER_COMPLETED + " " + t("نقطة", "pts")],
+      ["⭐", t("قيّم 5 نجوم", "Rate 5 stars"), "+" + PTS_PER_FIVE_STAR + " " + t("نقطة", "pts")],
       ["👥", t("دعوة صديق", "Invite a friend"), "+25 " + t("نقطة", "pts")],
     ];
     document.getElementById("screen").innerHTML = `
@@ -142,7 +159,10 @@
       <div class="list">
         ${rows.map(r => `<div class="card order-head"><div class="order-title">${r[0]} ${r[1]}</div><span class="order-price">${r[2]}</span></div>`).join("")}
       </div>
-      <div class="empty-state" style="padding-top:18px">${t("تقدر تستبدل النقاط بخصومات قريبًا", "You'll be able to redeem points for discounts soon")}</div>`;
+      <div class="empty-state" style="padding-top:14px">${t(
+        "الرصيد محسوب من طلباتك: " + b.completed + " طلب مكتمل ومدفوع × ٢٠، و" + b.fiveStar + " تقييم ٥ نجوم × ١٥. الدعوات مش بتتحسب لحد ما يبقى فيه إحالة موثقة.",
+        "Your balance comes from your orders: " + b.completed + " completed and paid × 20, and " + b.fiveStar + " five-star ratings × 15. Invites are not counted until there is a verified referral.")}</div>
+      <div class="empty-state" style="padding-top:6px">${t("تقدر تستبدل النقاط بخصومات قريبًا", "You'll be able to redeem points for discounts soon")}</div>`;
     document.getElementById("fx-back").onclick = () => App.go("profile");
     document.getElementById("fx-redeem").onclick = () => toast(t("الاستبدال هيتفعل قريبًا 🎁", "Redemption is coming soon 🎁"), "ok");
   }

@@ -646,16 +646,49 @@ const App = {
   // ---------- الطلبات الواردة (شاشة الفني) ----------
   async viewIncoming() {
     const s = document.getElementById("screen");
-    s.innerHTML = `<div class="section-title">الطلبات الواردة ليك كفني</div><div class="list" id="ilist"><div class="empty-state">جارٍ التحميل…</div></div>`;
-    const orders = await Store.providerOrders(this.user.uid);
+    s.innerHTML = `<div class="section-title">الطلبات الواردة</div><div id="itabs"></div><div class="list" id="ilist"><div class="empty-state">جارٍ التحميل…</div></div>`;
     const list = document.getElementById("ilist");
+    const tabsEl = document.getElementById("itabs");
+    let orders = await Store.providerOrders(this.user.uid);
+    const self = this;
     if (!orders.length) { list.innerHTML = `<div class="empty-state">مفيش طلبات واردة لحسابك حاليا</div>`; return; }
-    list.innerHTML = orders.map(o => {
-      const svc = serviceByKey(o.specialtyKey);
-      const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
-      const canAccept = o.statusKey === "statusPending";
-      const canComplete = o.statusKey === "statusInProgress";
-      return `
+    // نفس نمط تبويبات «طلباتي» (Track 2): واردة = قيد الانتظار + جارِ التنفيذ، وهي الافتراضية عند الفتح
+    const paint = () => {
+      const tab = self._incomingTab || "active";
+      const buckets = { active: [], done: [], cancelled: [] };
+      orders.forEach(o => buckets[self.orderTabKey(o)].push(o));
+      const tabs = [
+        { key: "active", label: "واردة", n: buckets.active.length },
+        { key: "done", label: "منتهية", n: buckets.done.length },
+        { key: "cancelled", label: "ملغية", n: buckets.cancelled.length },
+      ];
+      tabsEl.innerHTML = `<div class="ord-tabs" role="tablist">${tabs.map(x => `<button type="button" class="ord-tab${x.key === tab ? " on" : ""}" role="tab" aria-selected="${x.key === tab}" data-itab="${x.key}"><span class="ord-tab-lbl">${x.label}</span><span class="ord-tab-n">(${x.n})</span></button>`).join("")}</div>`;
+      const empty = { active: "مفيش طلبات واردة", done: "مفيش طلبات منتهية", cancelled: "مفيش طلبات ملغية" }[tab];
+      list.innerHTML = buckets[tab].length ? buckets[tab].map(o => self.incomingCardHTML(o)).join("") : `<div class="empty-state">${empty}</div>`;
+      tabsEl.querySelectorAll("[data-itab]").forEach(b => b.onclick = () => { self._incomingTab = b.dataset.itab; paint(); });
+      self.wirePeerBadges(list, false);
+      list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = async (e) => {
+        e.stopPropagation();
+        const id = btn.closest(".order-card").dataset.id;
+        const act = btn.dataset.act;
+        btn.disabled = true;
+        if (act === "accept") { await Store.updateOrderStatus(id, "statusInProgress", self.user.uid); toast("قبلت الطلب ✅", "ok"); }
+        if (act === "complete") { await Store.updateOrderStatus(id, "statusCompleted", self.user.uid); toast("اتسجل إن الشغل خلص — في انتظار دفع العميل", "ok"); }
+        if (act === "reject") { await Store.cancelOrder(id, self.user.uid); toast("اتعتذر عن الطلب", "info"); }
+        try { orders = await Store.providerOrders(self.user.uid); } catch (_) {}
+        paint();
+      });
+    };
+    paint();
+  },
+
+  // كارت الطلب في شاشة الفني (نفس الماركب القديم بالحرف)
+  incomingCardHTML(o) {
+    const svc = serviceByKey(o.specialtyKey);
+    const st = ORDER_STATUSES[o.statusKey] || ORDER_STATUSES.statusPending;
+    const canAccept = o.statusKey === "statusPending";
+    const canComplete = o.statusKey === "statusInProgress";
+    return `
       <div class="card order-card" data-id="${o.id}">
         <div class="order-head">
           <div class="order-title">${svc ? svcIconImg(svc, "sm") + " " + svc.ar : esc(o.specialtyKey)} — ${this.peerBadge(o, false)} ${esc(o.clientName || "عميل")}</div>
@@ -678,18 +711,6 @@ const App = {
           </span>
         </div>
       </div>`;
-    }).join("");
-    this.wirePeerBadges(list, false);
-    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = async (e) => {
-      e.stopPropagation();
-      const id = btn.closest(".order-card").dataset.id;
-      const act = btn.dataset.act;
-      btn.disabled = true;
-      if (act === "accept") { await Store.updateOrderStatus(id, "statusInProgress", this.user.uid); toast("قبلت الطلب ✅", "ok"); }
-      if (act === "complete") { await Store.updateOrderStatus(id, "statusCompleted", this.user.uid); toast("اتسجل إن الشغل خلص — في انتظار دفع العميل", "ok"); }
-      if (act === "reject") { await Store.cancelOrder(id, this.user.uid); toast("اتعتذر عن الطلب", "info"); }
-      this.viewIncoming();
-    });
   },
 
   // ---------- تفاصيل الطلب ----------
@@ -727,9 +748,14 @@ const App = {
       <div class="section-title" style="margin-top:20px">🕑 سجل حالة الطلب</div>
       <div class="card">
         <div class="timeline">
-          ${orderTimeline(o).map(h => {
+          ${orderTimeline(o).map((h, i, arr) => {
             const hs = ORDER_STATUSES[h.key] || ORDER_STATUSES.statusPending;
-            return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b><div class="tl-time">${h.done ? (h.at ? fmtDate(h.at) : "الحالة الحالية") : "قادم"}</div></div></div>`;
+            // «الحالة الحالية» تتحط على آخر خطوة مكتملة بس (الحالة الفعلية)، مش على كل خطوة من غير وقت
+            const isCurrent = h.done && !arr.slice(i + 1).some(x => x.done);
+            const when = !h.done ? `<div class="tl-time">قادم</div>`
+              : isCurrent ? `<div class="tl-time">الحالة الحالية${h.at ? " · " + fmtDate(h.at) : ""}</div>`
+              : h.at ? `<div class="tl-time">${fmtDate(h.at)}</div>` : "";
+            return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b>${when}</div></div>`;
           }).join("")}
         </div>
       </div>
@@ -911,7 +937,7 @@ function orderTimeline(o) {
     if (cur === "statusCancelled") steps.push({ key: "statusCancelled", at: o.updatedAt, done: true });
     else {
       const idx = seq.indexOf(cur);
-      for (let i = 1; i <= idx; i++) steps.push({ key: seq[i], at: i === idx ? o.updatedAt : null, done: true });
+      for (let i = 1; i <= idx; i++) steps.push({ key: seq[i], at: i === idx ? ((seq[i] === "statusCompleted" && o.completedAt) ? o.completedAt : o.updatedAt) : null, done: true });
       for (let i = idx + 1; i < seq.length; i++) steps.push({ key: seq[i], at: null, done: false });
     }
   }
