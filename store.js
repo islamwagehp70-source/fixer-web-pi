@@ -421,10 +421,25 @@ const Store = {
   },
 
   async providerOrders(providerUid) {
-    if (DEMO_MODE || !db()) { this.seedDemo(); return this._demo.orders.filter(o => o.providerId === providerUid); }
-    const snap = await db().collection("orders").where("providerId", "==", providerUid).get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    // MEASURE-ONLY: توقيت وحجم جلب طلبات الفني (بيتشال بالرجوع بعد القياس)
+    const _t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    let _rows;
+    if (DEMO_MODE || !db()) {
+      this.seedDemo();
+      _rows = this._demo.orders.filter(o => o.providerId === providerUid);
+    } else {
+      const snap = await db().collection("orders").where("providerId", "==", providerUid).get();
+      _rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    }
+    try {
+      const _ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - _t0);
+      let _bytes = 0; try { _bytes = new Blob([JSON.stringify(_rows)]).size; } catch (_) {}
+      window.FX_MEASURE = Object.assign(window.FX_MEASURE || {}, {
+        orders: _rows.length, fetchMs: _ms, kb: Math.round(_bytes / 1024), demo: !!(DEMO_MODE || !db())
+      });
+    } catch (_) {}
+    return _rows;
   },
 
   // ---------- التقييمات: محسوبة من الطلبات اللي عليها تقييم فعلي ----------
