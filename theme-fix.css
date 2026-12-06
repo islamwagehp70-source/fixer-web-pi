@@ -282,3 +282,12 @@ html[dir="ltr"] .field select, html:not([dir="rtl"]) .field select{background-po
 [data-theme="dark"] .ord-filter{border-color:#9DB2CC;color:#fff}
 [data-theme="dark"] .ord-filter.on{border-color:var(--fx-gold);background:rgba(248,176,32,.22)}
 [data-theme="dark"] .ord-note{color:#B7C6DB}
+
+/* نجوم التقييم: كل نجمة هدف لمس مستقل، والمختار ذهبي بحد خارجي داكن للتباين (قرار المالك ٦ ديسمبر) */
+.fx2-stars{display:flex;align-items:center;gap:2px;margin:2px 0 4px;flex-wrap:wrap}
+.fx2-star{appearance:none;background:transparent;border:0;margin:0;padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;font-size:28px;line-height:1;color:var(--fx-text-2);cursor:default;-webkit-tap-highlight-color:transparent}
+button.fx2-star{cursor:pointer}
+.fx2-star.on{color:var(--fx-gold);text-shadow:0 0 1px var(--fx-gold-d),0 1px 0 var(--fx-gold-d),0 -1px 0 var(--fx-gold-d),1px 0 0 var(--fx-gold-d),-1px 0 0 var(--fx-gold-d)}
+button.fx2-star:focus-visible{outline:3px solid var(--fx-gold);outline-offset:2px;border-radius:8px}
+[data-theme="dark"] .fx2-star{color:#8FA6C2}
+[data-theme="dark"] .fx2-star.on{color:var(--fx-gold);text-shadow:0 0 1px #000,0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
