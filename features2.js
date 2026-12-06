@@ -805,11 +805,11 @@
       if (o.rating) {
         const got = Math.max(0, Math.min(5, Number(o.rating.stars) || 0));
         card.innerHTML = `<div class="section-title">${t("تقييمك", "Your rating")}</div>
-          <div class="fx2-stars" aria-label="${t("تقييمك", "Your rating")}">${[1,2,3,4,5].map(v => `<span class="fx2-star${v <= got ? " on" : ""}" aria-hidden="true">★</span>`).join("")}</div>
+          <div class="fx2-stars" aria-label="${t("تقييمك", "Your rating")}">${[1,2,3,4,5].map(v => `<span class="fx2-star${v <= got ? " on" : ""}" aria-hidden="true">${v <= got ? "★" : "☆"}</span>`).join("")}</div>
           ${o.rating.comment ? `<div style="color:#777;font-size:13px;margin-top:4px">${escH2(o.rating.comment)}</div>` : ""}`;
       } else {
         card.innerHTML = `<div class="section-title">${t("قيّم الفني", "Rate the technician")}</div>
-          <div id="fx2-stars" class="fx2-stars" role="radiogroup" aria-label="${t("قيّم الفني", "Rate the technician")}">${[1,2,3,4,5].map(v => `<button type="button" class="fx2-star" role="radio" aria-checked="false" aria-label="${v}" data-v="${v}">★</button>`).join("")}</div>
+          <div id="fx2-stars" class="fx2-stars" role="radiogroup" aria-label="${t("قيّم الفني", "Rate the technician")}">${[1,2,3,4,5].map(v => `<button type="button" class="fx2-star" role="radio" aria-checked="false" aria-label="${v}" data-v="${v}">☆</button>`).join("")}</div>
           <div class="field" style="margin-top:8px"><textarea id="fx2-rate-comment" rows="2" placeholder="${t("تعليق اختياري", "Optional comment")}"></textarea></div>
           <button class="btn btn-pi btn-block" id="fx2-rate-send">${t("إرسال التقييم", "Submit rating")}</button>`;
       }
@@ -820,6 +820,7 @@
       const paint = () => starBtns.forEach(b => {
         const on = Number(b.dataset.v) <= stars;
         b.classList.toggle("on", on);
+        b.textContent = on ? "★" : "☆"; // المختارة نجمة مليانة، والغير مختارة إطار فاضي
         b.setAttribute("aria-checked", on ? "true" : "false");
       });
       starBtns.forEach(b => b.onclick = () => { stars = Number(b.dataset.v) || 0; paint(); });

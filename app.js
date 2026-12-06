@@ -753,8 +753,8 @@ const App = {
             // «الحالة الحالية» تتحط على آخر خطوة مكتملة بس (الحالة الفعلية)، مش على كل خطوة من غير وقت
             const isCurrent = h.done && !arr.slice(i + 1).some(x => x.done);
             const when = !h.done ? `<div class="tl-time">قادم</div>`
-              : h.at ? `<div class="tl-time">${fmtDate(h.at)}</div>`
-              : isCurrent ? `<div class="tl-time">الحالة الحالية</div>` : "";
+              : isCurrent ? `<div class="tl-time">الحالة الحالية${h.at ? " · " + fmtDate(h.at) : ""}</div>`
+              : h.at ? `<div class="tl-time">${fmtDate(h.at)}</div>` : "";
             return `<div class="tl-row ${h.done ? "done" : "upcoming"}"><span class="tl-dot"></span><div><b>${hs.ar}</b>${when}</div></div>`;
           }).join("")}
         </div>
