@@ -781,20 +781,6 @@ const App = {
       </div>`;
 
     this.wirePeerBadges(s, isOwnerClient);
-    // TAMPER-ONLY: سطر تشخيص مؤقت لإثبات تصحيح السيرفر (بيتشال بالرجوع بعد النافذة)
-    try {
-      const _pf = o.pricingFixed;
-      const _box = document.createElement("div");
-      _box.className = "card";
-      _box.id = "fx-tamper-line";
-      _box.style.cssText = "margin-top:12px;font-size:13px;line-height:1.9;text-align:start";
-      _box.textContent = "تشخيص مؤقت — عمولة الأوردر دلوقتي " + o.commissionAmount + " π · صافي الفني " + o.providerNetAmount + " π · تصحيح من السيرفر: "
-        + (_pf ? "نعم (" + (_pf.before && _pf.before.commissionAmount) + " ← " + (_pf.after && _pf.after.commissionAmount) + ")" : "لأ")
-        + " · المصدر: " + ((_pf && _pf.source) || "-")
-        + " · السعر المعتمد: " + (o.approvedPrice == null ? "-" : o.approvedPrice + " π")
-        + " · الحالة: " + (o.paymentState || "-");
-      s.appendChild(_box);
-    } catch (_) {}
     const rbBtn = document.getElementById("d-rebook");
     if (rbBtn) rbBtn.onclick = () => App.rebook(o);
     const gBtn = document.getElementById("d-guarantee");

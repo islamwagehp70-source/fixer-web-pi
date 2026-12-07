@@ -317,10 +317,10 @@ const Store = {
       price: t.total,
       basePrice: t.base,
       commissionRate: t.commissionRate,
-      commissionAmount: 0, // TAMPER-ONLY: تصفير العمولة عمدًا لإثبات تحصين الباك إند (بيتشال بالرجوع)
+      commissionAmount: t.commission,
       customerFeeRate: t.customerFeeRate,
       customerFee: t.customerFee,
-      providerNetAmount: t.base, // TAMPER-ONLY: الفني ياخد السعر كله، عشان العمولة تبان صفر في الأوردر
+      providerNetAmount: t.providerNet,
       distanceKm: distanceKm || null,
       paymentMethod: "pi",
       isPaid: false,
