@@ -391,7 +391,7 @@ const App = {
     const tot = orderTotals(base, rate, feeRate);
     const pct = v => Math.round(v * 10000) / 100;
     openModal(`
-      <h3>طلب ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
+      <h3>${tr("طلب", "Request")} ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
       <div class="card" style="margin-bottom:14px">
         <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
         <div class="summary-row"><span>سعر الخدمة</span><span>${tot.base} π</span></div>
