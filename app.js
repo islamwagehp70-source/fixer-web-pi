@@ -435,7 +435,7 @@ const App = {
       if (!/^image\//.test(f.type)) { toast("اختار صورة بس", "err"); photoIn.value = ""; return; }
       try {
         problemPhoto = await App.compressPhoto(f);
-        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">شيل الصورة</button>`;
+        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">${tr("شيل الصورة", "Remove photo")}</button>`;
         document.getElementById("o-photo-x").onclick = () => { problemPhoto = null; photoPrev.innerHTML = ""; photoIn.value = ""; };
       } catch (e) { toast("ما قدرتش أجهّز الصورة. جرّب صورة تانية.", "err"); photoIn.value = ""; }
     };
