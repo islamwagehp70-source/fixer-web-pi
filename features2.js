@@ -218,12 +218,12 @@
       <h2>${t("اختر نوع الحساب", "Choose account type")}</h2>
       <p>${t("اختر نوع الحساب الذي يناسبك", "Pick the account type that suits you")}</p>
       <button class="fx2-role-opt" data-role="client">
-        <img class="role-photo" src="assets/role-client.jpg" alt="${t('عميل', 'Client')}" loading="lazy">
+        <img class="role-photo" src="assets/role-client.jpg?v=2026dec08-1" alt="${t('عميل', 'Client')}" loading="lazy">
         <div><b>${t("عميل", "Client")}</b><span>${t("اطلب الخدمات المنزلية بسهولة", "Request home services easily")}</span></div>
         <div class="fx2-chev">‹</div>
       </button>
       <button class="fx2-role-opt gold" data-role="provider">
-        <img class="role-photo" src="assets/role-provider.jpg" alt="${t('مقدم خدمة', 'Provider')}" loading="lazy">
+        <img class="role-photo" src="assets/role-provider.jpg?v=2026dec08-1" alt="${t('مقدم خدمة', 'Provider')}" loading="lazy">
         <div><b>${t("مقدم خدمة", "Provider")}</b><span>${t("قدم خدماتك واكسب المزيد", "Offer your services and earn more")}</span></div>
         <div class="fx2-chev">‹</div>
       </button>

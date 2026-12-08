@@ -111,7 +111,7 @@ const App = {
       <button data-r="notifications">الإشعارات</button>
       <button data-r="profile">حسابي</button>`;
     nav.querySelectorAll("button").forEach(b => b.onclick = () => this.go(b.dataset.r));
-    document.getElementById("user-chip").innerHTML = `π <b>@${esc(this.user.username || "")}</b>`;
+    document.getElementById("user-chip").innerHTML = `<b>@${esc(this.user.username || "")}</b>`;
   },
 
   go(route, arg, _isBack) {
