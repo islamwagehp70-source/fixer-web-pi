@@ -192,7 +192,7 @@
     d.innerHTML = `<button class="fx2-lang" id="fx2-lang">${((localStorage.getItem("fixer_lang") || "ar") === "ar" ? "EN" : "عربي")}</button>
       <img class="fx2-hero" src="${heroSrc}" onerror="this.style.display='none'" alt="${t("فني المُنقذ", "FIXER technician")}">
       <div class="fx2-word">${t("مرحبًا بك في المُنقذ", "Welcome to FIXER")}</div>
-      <img class="fx2-logo" src="assets/logo-shield.png?v=20261130-28" alt="FIXER">
+      <img class="fx2-logo" src="assets/logo-shield.png?v=2026dec08-2" alt="FIXER">
       <div class="fx2-tag">${t("منصتك الشاملة للعثور على مزوّدي خدمات منزلية موثوقين بالقرب منك", "Your one-stop platform for trusted home-service providers near you")}</div>
       <button class="fx2-start" id="fx2-start">${t("التالي", "Next")}</button>`;
     document.body.appendChild(d);
