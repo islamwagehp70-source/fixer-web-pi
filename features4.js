@@ -2,6 +2,9 @@
 // المصدر: CoinGecko (سعر Pi/USD من البورصات، تغير 24 ساعة) + ExchangeRate-API (USD/EGP، بيتحدث يوميًا).
 // بدون مفاتيح API. بيتنادى من المتصفح بعد تحميل الصفحة وبشكل غير متزامن، مع كاش محلي.
 (function () {
+  // شريط السعر للتست نت بس: على mainnet (env.sandbox مش true) مفيش نداء لـ CoinGecko ولا ER-API ولا الشريط بيتركّب.
+  const SANDBOX = !!(window.FIXER_ENV && window.FIXER_ENV.sandbox === true);
+  if (!SANDBOX) return;
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const lang = () => (localStorage.getItem("fixer_lang") || "ar");
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
