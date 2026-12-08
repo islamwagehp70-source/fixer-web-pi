@@ -2,6 +2,9 @@
 // lib/features/services/data/service_catalog.dart + lib/core/localization/app_strings.dart
 
 const COMMISSION_RATE = 0.05; // نفس ServiceCatalog.commissionRate — يتغير من الأدمن لاحقا
+// وضع العرض (Firestore مقفول فيه): نفس قيمة config/global الحالية على الإنتاج — عمولة 15% ورسوم عميل 0.
+// الافتراضي الحقيقي بيتقرأ من config/global عن طريق Store.getCommissionRate().
+const DEMO_COMMISSION_RATE = 0.15;
 
 // مؤقتًا للتجربة: سعر موحد 5π لكل الخدمات — للرجوع للأسعار الأصلية خلّي USE_FLAT_PRICE = false
 const USE_FLAT_PRICE = true;
@@ -39,6 +42,8 @@ if (USE_FLAT_PRICE) SERVICE_CATALOG.forEach(s => { s.basePrice = FLAT_PRICE_PI; 
 
 // ---------- ضمان المُنقذ (النص معتمد من المالك): زيارة تانية مجانية خلال 48 ساعة لو المشكلة رجعت ----------
 function guaranteeHTML(extraStyle) {
+  // الضمان بيظهر على Testnet بس: على mainnet الضمان مش شغال فعلياً، فالتطبيق ما يوعدش بيه (قرار الإخفاء 2026-12-05).
+  if (!(window.FIXER_ENV && window.FIXER_ENV.sandbox === true)) return "";
   const ar = (localStorage.getItem("fixer_lang") || "ar") === "ar";
   const title = ar ? "ضمان المُنقذ" : "Fixer guarantee";
   const body = ar ? "زيارة تانية مجانية خلال 48 ساعة لو المشكلة رجعت." : "A free second visit within 48 hours if the problem returns.";

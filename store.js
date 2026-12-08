@@ -3,7 +3,7 @@
 // مُعرّف المستخدم في نسخة Pi: "pi_" + uid بتاع Pi (مفيش Firebase Auth — دخول Pi فقط)
 
 const Store = {
-  _demo: { providers: [], orders: [], notifications: [], myServices: {}, seq: 1 },
+  _demo: { providers: [], orders: [], notifications: [], myServices: {}, seq: 1, commissionRate: DEMO_COMMISSION_RATE },
 
   piUid(uid) { return "pi_" + uid; },
 
@@ -118,9 +118,9 @@ const Store = {
         notes: "في تسريب في الحنفية بتاعة المطبخ",
         statusKey: "statusPending",
         price: 200,
-        commissionRate: 0.05,
-        commissionAmount: 10,
-        providerNetAmount: 190,
+        commissionRate: DEMO_COMMISSION_RATE,
+        commissionAmount: 30,
+        providerNetAmount: 170,
         distanceKm: null,
         paymentMethod: "pi",
         isPaid: false,
@@ -140,9 +140,9 @@ const Store = {
         notes: "السخان مش بيسخن خالص",
         statusKey: "statusInProgress",
         price: 200,
-        commissionRate: 0.05,
-        commissionAmount: 10,
-        providerNetAmount: 190,
+        commissionRate: DEMO_COMMISSION_RATE,
+        commissionAmount: 30,
+        providerNetAmount: 170,
         distanceKm: null,
         paymentMethod: "pi",
         isPaid: false,
@@ -562,9 +562,9 @@ const Store = {
     };
   },
 
-  // نسبة العمولة من config/global — الافتراضي 5% زي التطبيق
+  // نسبة العمولة من config/global — في وضع العرض بنستخدم نفس قيمة الإنتاج (15%) لأن Firestore مقفول
   async getCommissionRate() {
-    if (DEMO_MODE || !db()) return this._demo.commissionRate || COMMISSION_RATE;
+    if (DEMO_MODE || !db()) return this._demo.commissionRate || DEMO_COMMISSION_RATE;
     try {
       const d = await db().collection("config").doc("global").get();
       const r = d.exists ? d.data().commissionRate : null;
