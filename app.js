@@ -32,11 +32,13 @@ const App = {
   renderLogin() {
     document.getElementById("topbar").classList.add("hidden");
     const s = document.getElementById("screen");
+    // شاشة الدخول: نعلّم الصفحة عشان زر اللغة يبعد عن زر الرجوع (theme-fix.css)
+    document.documentElement.classList.add("fx-on-login");
     s.innerHTML = `
       <div class="login-wrap">
         <button class="fx2-ob-back fx-login-back" id="login-back" type="button" aria-label="رجوع / Back"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5 L8 12 L15 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="login-hero">🛠️</div>
-        <h1>FIXER <span style="color:var(--pi-purple)">×</span> π</h1>
+        <h1>Fixer</h1>
         <div class="tagline">${STR.appTagline}</div>
         <div class="login-card">
           <button class="btn btn-pi btn-block" id="btn-pi-login">π تسجيل الدخول بحساب Pi</button>
@@ -89,6 +91,7 @@ const App = {
 
   // ---------- الهيكل ----------
   renderShell() {
+    document.documentElement.classList.remove("fx-on-login");
     this._backStack = [];
     document.getElementById("topbar").classList.remove("hidden");
     const nav = document.getElementById("main-nav");
@@ -335,6 +338,7 @@ const App = {
 
   // ---------- إنشاء طلب ----------
   async openOrderModal(provider, svc) {
+    const tr = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
     const base = priceFor(svc.key);
     // النسبتين من config/global — نفس اللي createOrder بيستخدمه، عشان اللي العميل يشوفه يساوي اللي بيتحفظ واللي بيتدفع
     let rate = COMMISSION_RATE, feeRate = 0;
@@ -345,13 +349,13 @@ const App = {
     const tot = orderTotals(base, rate, feeRate);
     const pct = v => Math.round(v * 10000) / 100;
     openModal(`
-      <h3>طلب ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
+      <h3>${tr("طلب", "Order")} ${svcIconImg(svc, "sm")} ${svc.ar}</h3>
       <div class="card" style="margin-bottom:14px">
         <div class="summary-row"><span>الفني</span><span>${esc(provider.fullName || provider.companyName || "")}</span></div>
         <div class="summary-row"><span>سعر الخدمة</span><span>${tot.base} π</span></div>
         <div class="summary-row"><span>عمولة التطبيق (${pct(tot.commissionRate)}%)</span><span>${tot.commission} π</span></div>
         ${tot.customerFee > 0 ? `<div class="summary-row"><span>رسوم خدمة (${pct(tot.customerFeeRate)}%)</span><span>${tot.customerFee} π</span></div>` : ""}
-        <div class="summary-row total"><span>الإجمالي</span><span>${tot.total} π</span></div>
+        <div class="summary-row total"><span>${tr("الإجمالي", "Total")}</span><span>${tot.total} π</span></div>
         <div class="summary-row"><span>صافي الفني</span><span>${tot.providerNet} π</span></div>
       </div>
       ${guaranteeHTML()}
@@ -368,10 +372,12 @@ const App = {
         <textarea id="o-notes" placeholder="اشرح المشكلة أو المطلوب…"></textarea>
       </div>
       <div class="field">
-        <label>📷 صورة المشكلة (اختياري)</label>
-        <input type="file" id="o-photo" accept="image/*">
+        <label>${tr("📷 صورة المشكلة (اختياري)", "📷 Problem photo (optional)")}</label>
+        <input type="file" id="o-photo" accept="image/*" hidden style="display:none">
+        <button type="button" class="btn btn-ghost btn-block" id="o-photo-btn">${tr("📷 اختار صورة", "📷 Choose photo")}</button>
+        <div id="o-photo-name" style="margin-top:8px;font-size:13px;opacity:.8">${tr("مفيش صورة مختارة", "No photo chosen")}</div>
         <div id="o-photo-prev" style="margin-top:8px"></div>
-        <small style="opacity:.75;line-height:1.6">الصورة بتتصغّر وبتظهر للفني بتاع الطلب بس، عشان يجي مجهّز.</small>
+        <small style="opacity:.75;line-height:1.6">${tr("الصورة بتتصغّر وبتظهر للفني بتاع الطلب بس، عشان يجي مجهّز.", "The photo is compressed and shown only to the provider of this order, so they come prepared.")}</small>
       </div>
       <div class="modal-actions">
         <button class="btn btn-gold" id="o-pay">π اطلب وادفع ${tot.total} π</button>
@@ -381,17 +387,21 @@ const App = {
 
     document.getElementById("o-cancel").onclick = closeModal;
     let problemPhoto = null;
-    const photoIn = document.getElementById("o-photo"), photoPrev = document.getElementById("o-photo-prev");
+    const photoIn = document.getElementById("o-photo"), photoPrev = document.getElementById("o-photo-prev"), photoName = document.getElementById("o-photo-name"), photoBtn = document.getElementById("o-photo-btn");
+    // زر بشكل التطبيق بدل input الملف الخام: نفس الحقل ونفس التحقق، الزر بيفتح مستكشف الملفات بس
+    const resetPhoto = () => { if (photoName) photoName.textContent = tr("مفيش صورة مختارة", "No photo chosen"); };
+    if (photoBtn && photoIn) photoBtn.onclick = () => photoIn.click();
     if (photoIn) photoIn.onchange = async () => {
       const f = photoIn.files && photoIn.files[0];
-      problemPhoto = null; photoPrev.innerHTML = "";
+      problemPhoto = null; photoPrev.innerHTML = ""; resetPhoto();
       if (!f) return;
-      if (!/^image\//.test(f.type)) { toast("اختار صورة بس", "err"); photoIn.value = ""; return; }
+      if (!/^image\//.test(f.type)) { toast(tr("اختار صورة بس", "Choose an image file only"), "err"); photoIn.value = ""; return; }
       try {
         problemPhoto = await App.compressPhoto(f);
-        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">شيل الصورة</button>`;
-        document.getElementById("o-photo-x").onclick = () => { problemPhoto = null; photoPrev.innerHTML = ""; photoIn.value = ""; };
-      } catch (e) { toast("ما قدرتش أجهّز الصورة. جرّب صورة تانية.", "err"); photoIn.value = ""; }
+        if (photoName) photoName.textContent = tr("تم اختيار صورة ✓", "Photo chosen ✓");
+        photoPrev.innerHTML = `<img src="${problemPhoto}" alt="" style="max-width:100%;max-height:160px;border-radius:12px;display:block"><button class="btn btn-ghost btn-sm" id="o-photo-x" type="button" style="margin-top:6px">${tr("شيل الصورة", "Remove photo")}</button>`;
+        document.getElementById("o-photo-x").onclick = () => { problemPhoto = null; photoPrev.innerHTML = ""; photoIn.value = ""; resetPhoto(); };
+      } catch (e) { toast(tr("ما قدرتش أجهّز الصورة. جرّب صورة تانية.", "Couldn't prepare the photo. Try another one."), "err"); photoIn.value = ""; resetPhoto(); }
     };
     const buildOrder = async () => {
       const address = document.getElementById("o-address").value.trim();
