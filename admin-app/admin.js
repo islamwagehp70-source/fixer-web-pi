@@ -246,7 +246,7 @@
             <span class="adm-badge ${suspended ? "err" : (p.isOnline ? "ok" : "")}">${suspended ? t("موقوف", "Suspended") : (p.isOnline ? t("متاح", "Online") : t("غير متاح", "Offline"))}</span>
           </div>
           <div class="adm-row" style="margin-top:8px">
-            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · ${escH(p.phone || "")}</span>
+            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · <span data-contact-uid="${escH(p.uid)}"></span></span>
             <span class="adm-badge ${verified ? "ok" : "warn"}">${verified ? t("موثق ✓", "Verified ✓") : t("قيد المراجعة", "Under review")}</span>
           </div>
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
@@ -255,6 +255,18 @@
           </div>
         </div>`;
       }).join("") : `<div class="adm-empty">${t("مفيش مقدمي خدمة لسه", "No providers yet")}</div>`;
+      // الهاتف اتنقل للمستند الخاص providers/{uid}/private/contact: الأدمن بس بيقراه، ومفيش نسخة منه في المستند العام.
+      if (!demo) {
+        const contactEls = body.querySelectorAll("[data-contact-uid]");
+        await Promise.all(Array.from(contactEls).map(async el => {
+          try {
+            const cd = await db().collection("providers").doc(el.dataset.contactUid)
+              .collection("private").doc("contact").get();
+            const cv = cd.exists ? cd.data() : null;
+            el.textContent = (cv && cv.phone) ? cv.phone : "";
+          } catch (_) { el.textContent = ""; }
+        }));
+      }
       body.querySelectorAll(".adm-btn").forEach(b => b.onclick = async () => {
         const id = b.dataset.id;
         if (demo) {
