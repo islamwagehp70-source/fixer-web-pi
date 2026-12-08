@@ -1,7 +1,8 @@
 // كتالوج الخدمات والنصوص — منقول حرفيا من fixer-flutter-app:
 // lib/features/services/data/service_catalog.dart + lib/core/localization/app_strings.dart
 
-const COMMISSION_RATE = 0.05; // نفس ServiceCatalog.commissionRate — يتغير من الأدمن لاحقا
+// آخر حل فقط لو config/global ما اتقراش: نفس قيمة الإنتاج الحالية (15%). القيمة الحقيقية بتتقرأ من config/global.
+const COMMISSION_RATE = 0.15;
 // وضع العرض (Firestore مقفول فيه): نفس قيمة config/global الحالية على الإنتاج — عمولة 15% ورسوم عميل 0.
 // الافتراضي الحقيقي بيتقرأ من config/global عن طريق Store.getCommissionRate().
 const DEMO_COMMISSION_RATE = 0.15;
