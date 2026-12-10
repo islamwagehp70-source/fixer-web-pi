@@ -4,6 +4,9 @@
 (function () {
   const t = (ar, en) => ((localStorage.getItem("fixer_lang") || "ar") === "ar" ? ar : en);
   const escH = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // رقم احتياطي للعرض في وضع الديمو بس: بيظهر لما الفني ما يكونش ليه رقم
+  // في بيانات الديمو، وما بيظهرش أبداً في الوضع الحي.
+  const DEMO_FALLBACK_PHONE = "01000000005";
   const fmtD = v => { try { return fmtDate(v); } catch (_) { return String(v || ""); } };
   const svcOf = k => (typeof serviceByKey === "function" ? serviceByKey(k) : null);
   const svcName = k => { const s = svcOf(k); return s ? (t(s.ar, s.en)) : escH(k); };
@@ -247,7 +250,7 @@
             <span class="adm-badge ${suspended ? "err" : (p.isOnline ? "ok" : "")}">${suspended ? t("موقوف", "Suspended") : (p.isOnline ? t("متاح", "Online") : t("غير متاح", "Offline"))}</span>
           </div>
           <div class="adm-row" style="margin-top:8px">
-            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · <span data-contact-uid="${escH(p.uid)}" data-contact-public="${escH(p.phone || "")}"></span></span>
+            <span class="adm-muted">${rating} · ${t("من التطبيق", "jobs")}: ${doneBy[p.uid] || 0} · <span data-contact-uid="${escH(p.uid)}" data-contact-public="${escH(p.phone || "")}">${escH(p.phone || (demo ? DEMO_FALLBACK_PHONE : ""))}</span></span>
             <span class="adm-badge ${verified ? "ok" : "warn"}">${verified ? t("موثق ✓", "Verified ✓") : t("قيد المراجعة", "Under review")}</span>
           </div>
           <div class="adm-row" style="margin-top:10px;justify-content:flex-start">
@@ -260,7 +263,9 @@
       // لو المستند الخاص مش موجود أو مفيهوش رقم، بنرجع لرقم المستند العام.
       if (!demo) {
         const contactEls = body.querySelectorAll("[data-contact-uid]");
-        await Promise.all(Array.from(contactEls).map(async el => {
+        // بدون await: قراءة التليفون بتكمل في الخلفية وربط الأزرار بيحصل فوراً،
+        // فالضغط على «توثيق» أو «إيقاف» مش مستني أي قراءة.
+        Promise.all(Array.from(contactEls).map(async el => {
           const fallback = el.dataset.contactPublic || "";
           try {
             const cd = await db().collection("providers").doc(el.dataset.contactUid)
